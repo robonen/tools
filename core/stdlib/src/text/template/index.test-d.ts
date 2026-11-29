@@ -1,6 +1,12 @@
 import { describe, expectTypeOf, it } from 'vitest';
-import type { ClearPlaceholder, ExtractPlaceholders, GenerateTypes } from './index';
-import { templateObject } from './index';
+import type { ClearPlaceholder, ExtractPlaceholders, GenerateTypes, TemplateArgs } from './index';
+import { compileTemplate, templateObject } from './index';
+
+// `{k0.x} {k1.x} … {k<N-1>.x} ` built at the type level.
+type ManyPlaceholders<N extends number, Acc extends unknown[] = [], Out extends string = ''>
+  = Acc['length'] extends N
+    ? Out
+    : ManyPlaceholders<N, [...Acc, 0], `${Out}{k${Acc['length']}.x} `>;
 
 describe('template', () => {
   describe('ClearPlaceholder', () => {
@@ -102,6 +108,18 @@ describe('template', () => {
 
       expectTypeOf<actual>().toEqualTypeOf<expected>();
     });
+
+    it('treats an empty {} as text, like the runtime', () => {
+      expectTypeOf<ExtractPlaceholders<'{}'>>().toEqualTypeOf<never>();
+      expectTypeOf<ExtractPlaceholders<'{} {a} {{}'>>().toEqualTypeOf<'a'>();
+    });
+
+    it('handles hundreds of placeholders without TS2589', () => {
+      type Args = TemplateArgs<ManyPlaceholders<300>>;
+
+      expectTypeOf<{ k0: { x: 'a' }; k299: { x: 'b' } }>().toExtend<Args>();
+      expectTypeOf<{ k299: 5 }>().not.toExtend<Args>();
+    });
   });
 
   describe('GenerateTypes', () => {
@@ -133,6 +151,24 @@ describe('template', () => {
     it('accepts a string or factory fallback', () => {
       expectTypeOf(templateObject('Hello, {name}!', {}, 'Guest')).toEqualTypeOf<string>();
       expectTypeOf(templateObject('Hello, {name}!', {}, key => `<${key}>`)).toEqualTypeOf<string>();
+    });
+  });
+
+  describe('compileTemplate', () => {
+    it('returns a renderer that type-checks args against the template', () => {
+      const render = compileTemplate('Hi {user.name}, {user.tags.0}');
+
+      expectTypeOf(render({ user: { name: 'John', tags: ['a'] } })).toEqualTypeOf<string>();
+      expectTypeOf(render({}, key => `<${key}>`)).toEqualTypeOf<string>();
+
+      // @ts-expect-error `user` must be an object
+      render({ user: 5 });
+    });
+
+    it('accepts any args for a template without placeholders', () => {
+      const render = compileTemplate('plain');
+
+      expectTypeOf(render({ anything: 1 })).toEqualTypeOf<string>();
     });
   });
 });

@@ -22,7 +22,7 @@ pnpm install @robonen/stdlib
 | **patterns**    | `Command`, `PubSub`, `StateMachine`                                                 |
 | **structs**     | `BinaryHeap`, `CircularBuffer`, `Deque`, `LinkedList`, `PriorityQueue`, `Queue`, `Stack` |
 | **sync**        | `mutex`                                                                            |
-| **text**        | `levenshteinDistance`, `trigramDistance`, `templateObject`                          |
+| **text**        | `levenshteinDistance`, `trigramDistance`, `templateObject`, `compileTemplate`       |
 | **types**       | JS & TS type utilities                                                             |
 | **utils**       | `timestamp`, `noop`                                                                |
 

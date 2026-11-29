@@ -1,7 +1,6 @@
 import { computed, reactive, readonly, ref, toValue } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
 import { get, isEqual, isObject, set, toArray } from '@robonen/stdlib';
-import type { Collection } from '@robonen/stdlib';
 import { cloneFnDefault } from '@/composables/reactivity/useCloned';
 import { tryOnMounted } from '@/composables/lifecycle/tryOnMounted';
 import { provideFormContext } from './context';
@@ -125,7 +124,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
   const knownFields = new Set<string>();
 
   function readPath(path: string): unknown {
-    return get(values as Collection, path);
+    return get(values, path);
   }
 
   // ---- derived state ----------------------------------------------------
@@ -182,7 +181,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
     // Merge per-field function validators on top of schema/resolver errors.
     for (const [path, validators] of fieldValidators) {
       for (const validator of validators) {
-        const messages = normalizeFieldResult(await validator(get(values as Collection, path), values as Record<string, unknown>));
+        const messages = normalizeFieldResult(await validator(get(values, path), values as Record<string, unknown>));
         if (messages.length > 0)
           (resultErrors[path] ??= []).push(...messages);
       }
@@ -235,7 +234,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
   }
 
   function isFieldDirty(path: FieldPath<TInput>): boolean {
-    return !isEqual(readPath(path as string), get(initialSnapshot as Collection, path as string));
+    return !isEqual(readPath(path as string), get(initialSnapshot, path as string));
   }
 
   function isFieldTouched(path: FieldPath<TInput>): boolean {
@@ -253,7 +252,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
     value: FieldPathValue<TInput, P>,
     setOptions?: SetValueOptions,
   ): void {
-    set(values as Collection, path as string, value);
+    set(values, path as string, value);
 
     if (setOptions?.shouldTouch) {
       touchedMap[path as string] = true;
@@ -325,8 +324,8 @@ export function useForm<TInput extends object, TOutput = TInput>(
   }
 
   function resetField<P extends FieldPath<TInput>>(path: P, value?: FieldPathValue<TInput, P>): void {
-    const next = value !== undefined ? value : get(initialSnapshot as Collection, path as string);
-    set(values as Collection, path as string, cloneFnDefault(next));
+    const next = value !== undefined ? value : get(initialSnapshot, path as string);
+    set(values, path as string, cloneFnDefault(next));
     delete errorsMap.value[path as string];
     delete touchedMap[path as string];
   }

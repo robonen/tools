@@ -1,3 +1,5 @@
+import { capitalize } from '@robonen/stdlib';
+
 /**
  * Write-time cookie attributes (the `Set-Cookie` half of RFC 6265).
  *
@@ -295,7 +297,7 @@ export function serializeCookie(name: string, value: string, attributes: CookieA
   if (domain)
     cookie += `; Domain=${domain}`;
 
-  cookie += `; SameSite=${sameSite.charAt(0).toUpperCase()}${sameSite.slice(1)}`;
+  cookie += `; SameSite=${capitalize(sameSite)}`;
 
   if (maxAge !== undefined)
     cookie += `; Max-Age=${Math.floor(maxAge)}`;

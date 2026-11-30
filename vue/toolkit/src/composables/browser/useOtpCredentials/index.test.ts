@@ -27,8 +27,7 @@ function abortableGet() {
         fail();
       else
         signal.addEventListener('abort', fail);
-    }),
-  );
+    }));
 }
 
 function withScope<T>(fn: () => T): { result: T; stop: () => void } {
@@ -65,8 +64,7 @@ describe(useOtpCredentials, () => {
       useOtpCredentials({
         window: undefined as unknown as Window,
         navigator: undefined as unknown as Navigator,
-      }),
-    );
+      }));
     expect(result.isSupported.value).toBeFalsy();
     await expect(result.receive()).resolves.toBeUndefined();
     expect(result.code.value).toBeNull();
@@ -174,8 +172,7 @@ describe(useOtpCredentials, () => {
         // The second call resolves so the test can await a settled value.
         if (signals.length === 2)
           resolve({ code: '654321' });
-      }),
-    );
+      }));
     const { window, navigator } = createOtpEnv(get as never);
     const { result, stop } = withScope(() => useOtpCredentials({ window, navigator }));
 

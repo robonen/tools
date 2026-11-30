@@ -91,8 +91,7 @@ const popperProps = computed(() => {
 const as = computed(() => props.as ?? ctx.contentDefaults.value?.as ?? 'div');
 
 const computedAriaLabel = computed(() =>
-  props.ariaLabel ?? ctx.contentDefaults.value?.ariaLabel ?? currentElement.value?.textContent ?? '',
-);
+  props.ariaLabel ?? ctx.contentDefaults.value?.ariaLabel ?? currentElement.value?.textContent ?? '');
 
 function onDocumentTooltipOpen() {
   ctx.onClose();

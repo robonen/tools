@@ -48,9 +48,9 @@ export interface StandardSchemaProps<Input = unknown, Output = Input> {
  * The result of validating a value: either a success carrying the typed output
  * or a failure carrying a list of issues.
  */
-export type StandardSchemaResult<Output>
-  = | StandardSchemaSuccessResult<Output>
-    | StandardSchemaFailureResult;
+export type StandardSchemaResult<Output> =
+  | StandardSchemaSuccessResult<Output>
+  | StandardSchemaFailureResult;
 
 /**
  * A successful validation result.

@@ -239,8 +239,7 @@ function toggleExpanded(value: T): void {
 // --- Flattened visible items ---------------------------------------------
 
 const flatItems = computed<Array<FlatItem<T>>>(() =>
-  flattenVisible(items, getKey, getChildren, expandedSet.value),
-);
+  flattenVisible(items, getKey, getChildren, expandedSet.value));
 
 // Full key→item map over the WHOLE tree (ignores expansion). Built lazily and
 // only when bubble/indeterminate features are active, so plain trees pay

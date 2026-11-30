@@ -34,15 +34,15 @@ export interface TransformBoxValue {
 }
 
 /** The 8 resize handle positions: 4 edges + 4 corners. */
-export type TransformBoxHandlePosition
-  = | 'top'
-    | 'right'
-    | 'bottom'
-    | 'left'
-    | 'top-left'
-    | 'top-right'
-    | 'bottom-right'
-    | 'bottom-left';
+export type TransformBoxHandlePosition =
+  | 'top'
+  | 'right'
+  | 'bottom'
+  | 'left'
+  | 'top-left'
+  | 'top-right'
+  | 'bottom-right'
+  | 'bottom-left';
 
 /**
  * Pivot the box rotates about and that symmetric (Alt) resize anchors to.

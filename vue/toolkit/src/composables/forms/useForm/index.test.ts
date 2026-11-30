@@ -158,7 +158,7 @@ describe(useForm, () => {
 
     await form.handleSubmit(vi.fn())(event);
 
-    expect((event.preventDefault as ReturnType<typeof vi.fn>)).toHaveBeenCalled();
+    expect(event.preventDefault as ReturnType<typeof vi.fn>).toHaveBeenCalled();
   });
 
   it('setValues merges by default and replaces when asked', () => {

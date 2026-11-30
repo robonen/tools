@@ -6,15 +6,15 @@ import type { ConfigurableWindow } from '@/types';
 import { useEventListener } from '@/composables/browser/useEventListener';
 import { useSupported } from '@/composables/utilities/useSupported';
 
-export type NetworkType
-  = | 'bluetooth'
-    | 'cellular'
-    | 'ethernet'
-    | 'none'
-    | 'wifi'
-    | 'wimax'
-    | 'other'
-    | 'unknown';
+export type NetworkType =
+  | 'bluetooth'
+  | 'cellular'
+  | 'ethernet'
+  | 'none'
+  | 'wifi'
+  | 'wimax'
+  | 'other'
+  | 'unknown';
 
 export type NetworkEffectiveType = 'slow-2g' | '2g' | '3g' | '4g' | undefined;
 

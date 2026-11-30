@@ -168,8 +168,7 @@ export function useOtpCredentials(options: UseOtpCredentialsOptions = {}): UseOt
     !!window
     && 'OTPCredential' in window
     && !!navigator
-    && 'credentials' in navigator,
-  );
+    && 'credentials' in navigator);
 
   const code = shallowRef<string | null>(null);
   const isReceiving = shallowRef(false);

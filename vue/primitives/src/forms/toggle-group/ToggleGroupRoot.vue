@@ -215,8 +215,7 @@ const isFormControl = computed(() => {
 const submittedValue = computed<ToggleGroupValue | ToggleGroupValue[]>(() =>
   resolvedType.value === 'single'
     ? (localValue.value.length > 0 ? localValue.value[0]! : '')
-    : localValue.value,
-);
+    : localValue.value);
 
 provideToggleGroupContext({
   type: resolvedType,

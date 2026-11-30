@@ -3,9 +3,9 @@ import type { OpId } from '../../clock';
 import { VersionVector, opId, opIdEq } from '../../clock';
 import { Rga } from '..';
 
-type Op
-  = | { kind: 'insert'; id: OpId; value: string; originLeft: OpId | null }
-    | { kind: 'delete'; id: OpId };
+type Op =
+  | { kind: 'insert'; id: OpId; value: string; originLeft: OpId | null }
+  | { kind: 'delete'; id: OpId };
 
 /** Apply ops in the given order, buffering and retrying any whose causal deps aren't met. */
 function applyAll(rga: Rga<string>, ops: readonly Op[]): void {

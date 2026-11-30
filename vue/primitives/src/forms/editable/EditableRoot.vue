@@ -109,8 +109,7 @@ watch(model, (v) => {
 const resolvedPlaceholder = computed<EditablePlaceholder>(() =>
   typeof placeholder === 'string'
     ? { edit: placeholder, preview: placeholder }
-    : placeholder,
-);
+    : placeholder);
 
 const isEmpty = computed(() => model.value === '');
 

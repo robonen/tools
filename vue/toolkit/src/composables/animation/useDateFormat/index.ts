@@ -177,8 +177,7 @@ export function formatDate(
   };
 
   return formatStr.replaceAll(REGEX_FORMAT, (match, literal) =>
-    literal ?? String(matches[match]?.() ?? match),
-  );
+    literal ?? String(matches[match]?.() ?? match));
 }
 
 /**

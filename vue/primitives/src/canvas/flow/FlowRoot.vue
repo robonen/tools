@@ -471,7 +471,13 @@ function updateConnection(flowPoint: XYPosition): void {
 
   const radiusFlow = connectionRadius / (viewport.value!.zoom || 1);
   const candidate = findClosestHandle(
-    flowPoint, nodeLookup.value, c.fromType, c.fromNode, c.fromHandle.id, connectionMode, radiusFlow,
+    flowPoint,
+    nodeLookup.value,
+    c.fromType,
+    c.fromNode,
+    c.fromHandle.id,
+    connectionMode,
+    radiusFlow,
   );
 
   let toHandle = null;

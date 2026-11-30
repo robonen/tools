@@ -231,8 +231,7 @@ describe('plugin hooks', () => {
 describe('plugin setup', () => {
   it('is called exactly once per createFetch', async () => {
     const fetchMock = vi.fn<Fetch>().mockImplementation(async () =>
-      new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }),
-    );
+      new Response('{}', { status: 200, headers: { 'content-type': 'application/json' } }));
     const setup = vi.fn();
     const plugin = definePlugin({ name: 's', setup });
 

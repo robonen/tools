@@ -210,8 +210,7 @@ function isDateSelected(date: Date): boolean {
 
 const hasSelectedDate = computed(() => modelValue.value !== undefined);
 const firstFocusableDate = computed(() =>
-  adapter.value.findFirstFocusableDate(grid.value, isDateDisabled, isDateUnavailableLocal),
-);
+  adapter.value.findFirstFocusableDate(grid.value, isDateDisabled, isDateUnavailableLocal));
 
 function isOutsideVisibleView(date: Date): boolean {
   return !grid.value.some(m => adapter.value.isSameMonth(m.value, date));

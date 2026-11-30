@@ -374,9 +374,9 @@ export interface UseCookieReturnBase<T, Shallow extends boolean> {
   isReady: Ref<boolean>;
 }
 
-export type UseCookieReturn<T, Shallow extends boolean>
-  = & UseCookieReturnBase<T, Shallow>
-    & PromiseLike<UseCookieReturnBase<T, Shallow>>;
+export type UseCookieReturn<T, Shallow extends boolean> =
+  & UseCookieReturnBase<T, Shallow>
+  & PromiseLike<UseCookieReturnBase<T, Shallow>>;
 
 function isThenable(value: unknown): value is PromiseLike<unknown> {
   return !!value && isFunction((value as { then?: unknown }).then);

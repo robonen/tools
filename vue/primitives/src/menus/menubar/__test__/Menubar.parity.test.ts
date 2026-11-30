@@ -60,8 +60,7 @@ function mountFull(opts: { dir?: 'ltr' | 'rtl'; loop?: boolean; disabled?: strin
                       }),
                   }),
                 ],
-              }),
-            ),
+              })),
         });
     },
   });

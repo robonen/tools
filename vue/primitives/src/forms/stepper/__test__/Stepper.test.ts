@@ -85,8 +85,7 @@ describe('Stepper', () => {
             { modelValue: value.value, 'onUpdate:modelValue': (v: number) => (value.value = v) },
             {
               default: () => [1, 2, 3].map(step =>
-                h(StepperItem, { key: step, step }, { default: () => h(StepperTrigger, null, { default: () => `S${step}` }) }),
-              ),
+                h(StepperItem, { key: step, step }, { default: () => h(StepperTrigger, null, { default: () => `S${step}` }) })),
             },
           );
         },

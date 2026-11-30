@@ -58,8 +58,7 @@ export function getNextMatch(
     el.dataset['primitiveMenuItemTextValue'] ?? el.textContent?.trim() ?? '';
 
   return wrappedItems.find(item =>
-    getText(item).toLowerCase().startsWith(normalizedSearch.toLowerCase()),
-  );
+    getText(item).toLowerCase().startsWith(normalizedSearch.toLowerCase()));
 }
 
 export interface Point { x: number; y: number };

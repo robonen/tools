@@ -44,12 +44,10 @@ const ctx = useQrCodeContext();
 const slots = useSlots();
 
 const d = computed(() =>
-  cellsPath(ctx.qr.value, { pattern, radius, gap, includeMarkers, isReserved: ctx.isReserved }),
-);
+  cellsPath(ctx.qr.value, { pattern, radius, gap, includeMarkers, isReserved: ctx.isReserved }));
 
 const cells = computed(() =>
-  cellList(ctx.qr.value, { includeMarkers, isReserved: ctx.isReserved }),
-);
+  cellList(ctx.qr.value, { includeMarkers, isReserved: ctx.isReserved }));
 </script>
 
 <template>

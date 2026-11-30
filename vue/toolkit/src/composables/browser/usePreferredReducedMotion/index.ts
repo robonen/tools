@@ -3,9 +3,9 @@ import type { ComputedRef } from 'vue';
 import { useMediaQuery } from '@/composables/browser/useMediaQuery';
 import type { UseMediaQueryOptions } from '@/composables/browser/useMediaQuery';
 
-export type ReducedMotionType
-  = | 'reduce'
-    | 'no-preference';
+export type ReducedMotionType =
+  | 'reduce'
+  | 'no-preference';
 
 export type UsePreferredReducedMotionOptions = UseMediaQueryOptions;
 

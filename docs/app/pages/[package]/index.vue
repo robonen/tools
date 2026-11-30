@@ -37,15 +37,13 @@ const filteredCategories = computed(() => {
       ...category,
       items: category.items.filter(item =>
         item.name.toLowerCase().includes(needle)
-        || item.description?.toLowerCase().includes(needle),
-      ),
+        || item.description?.toLowerCase().includes(needle)),
     }))
     .filter(category => category.items.length > 0);
 });
 
 const filteredCount = computed(() =>
-  filteredCategories.value.reduce((total, category) => total + category.items.length, 0),
-);
+  filteredCategories.value.reduce((total, category) => total + category.items.length, 0));
 
 function scrollToCategory(catSlug: string) {
   document.getElementById(`cat-${catSlug}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -53,8 +51,7 @@ function scrollToCategory(catSlug: string) {
 
 // ── Components: bucketed by functional category ───────────────────────────
 const componentGroups = computed(() =>
-  pkg.value?.kind === 'components' ? getComponentGroups(pkg.value) : [],
-);
+  pkg.value?.kind === 'components' ? getComponentGroups(pkg.value) : []);
 
 function scrollToComponentGroup(name: string) {
   document.getElementById(`cgrp-${name}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -62,11 +59,9 @@ function scrollToComponentGroup(name: string) {
 
 // For guide packages, surface the overview section inline.
 const overview = computed(() =>
-  pkg.value?.kind === 'guide' ? pkg.value.sections.find(s => s.slug === 'overview') : undefined,
-);
+  pkg.value?.kind === 'guide' ? pkg.value.sections.find(s => s.slug === 'overview') : undefined);
 const otherSections = computed(() =>
-  pkg.value?.kind === 'guide' ? pkg.value.sections.filter(s => s.slug !== 'overview') : [],
-);
+  pkg.value?.kind === 'guide' ? pkg.value.sections.filter(s => s.slug !== 'overview') : []);
 </script>
 
 <template>

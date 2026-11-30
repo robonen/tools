@@ -74,8 +74,7 @@ export function useZoomPan(
   ctx: ViewportContext,
   options: ZoomPanOptions = {},
 ): UseZoomPanReturn {
-  const opts = computed<Required<Pick<ZoomPanOptions,
-    'axis' | 'panOnDrag' | 'zoomOnScroll' | 'zoomOnPinch' | 'panOnScroll' | 'panOnScrollSpeed'
+  const opts = computed<Required<Pick<ZoomPanOptions, 'axis' | 'panOnDrag' | 'zoomOnScroll' | 'zoomOnPinch' | 'panOnScroll' | 'panOnScrollSpeed'
     | 'zoomOnDoubleClick' | 'doubleClickZoomFactor' | 'disabled' | 'disableKeyboard' | 'keyboardPanStep'>>
     & Pick<ZoomPanOptions, 'zoomActivationKey'>>(() => ({
     axis: options.axis ?? ctx.axis.value,

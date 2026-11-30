@@ -1,3 +1,4 @@
+/* eslint-disable @stylistic/list-style -- generated data, packed many numbers per line */
 // AUTO-GENERATED demo data — real peaks of the "Healing 01" track (sousound.com),
 // decoded offline (the source has no CORS, so peaks can't be computed at runtime;
 // the audio still plays cross-origin via a plain <audio> element). 800 peaks,

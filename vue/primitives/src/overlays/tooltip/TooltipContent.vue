@@ -35,8 +35,7 @@ const ctx = useTooltipContext();
 // grace-area variant so the pointer can travel onto the content without it
 // closing; otherwise mount the impl directly.
 const contentComponent = computed(() =>
-  ctx.disableHoverableContent.value ? TooltipContentImpl : TooltipContentHoverable,
-);
+  ctx.disableHoverableContent.value ? TooltipContentImpl : TooltipContentHoverable);
 </script>
 
 <template>

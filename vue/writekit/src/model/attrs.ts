@@ -2,13 +2,13 @@
  * Attribute values are JSON-serializable so documents round-trip losslessly and
  * a CRDT adapter can map them onto its own primitives without special-casing.
  */
-export type AttrValue
-  = | string
-    | number
-    | boolean
-    | null
-    | readonly AttrValue[]
-    | { readonly [key: string]: AttrValue };
+export type AttrValue =
+  | string
+  | number
+  | boolean
+  | null
+  | readonly AttrValue[]
+  | { readonly [key: string]: AttrValue };
 
 export type Attrs = Readonly<Record<string, AttrValue>>;
 

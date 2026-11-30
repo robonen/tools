@@ -45,8 +45,7 @@ function createPagination(props: Record<string, unknown> = {}) {
                     items.map((item, i) =>
                       item.type === 'page'
                         ? h(PaginationListItem, { key: i, value: item.value })
-                        : h(PaginationEllipsis, { key: `ellipsis-${i}` }),
-                    ),
+                        : h(PaginationEllipsis, { key: `ellipsis-${i}` })),
                 }),
                 h(PaginationFirst),
                 h(PaginationPrev),

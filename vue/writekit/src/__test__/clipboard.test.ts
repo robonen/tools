@@ -30,9 +30,15 @@ describe('parseHtmlSlice', () => {
     const slice = parseHtmlSlice(html, registry);
 
     expect(types(slice)).toEqual([
-      'heading', 'blockquote', 'blockquote',
-      'bulleted-list', 'bulleted-list', 'bulleted-list', 'numbered-list',
-      'divider', 'code-block',
+      'heading',
+      'blockquote',
+      'blockquote',
+      'bulleted-list',
+      'bulleted-list',
+      'bulleted-list',
+      'numbered-list',
+      'divider',
+      'code-block',
     ]);
     expect(slice.blocks[0]!.attrs).toEqual({ level: 2 });
     expect(texts(slice).slice(1, 3)).toEqual(['one', 'two']);

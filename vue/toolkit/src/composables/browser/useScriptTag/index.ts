@@ -7,15 +7,15 @@ import { tryOnMounted } from '@/composables/lifecycle/tryOnMounted';
 import { tryOnScopeDispose } from '@/composables/lifecycle/tryOnScopeDispose';
 import { useEventListener } from '@/composables/browser/useEventListener';
 
-export type ScriptReferrerPolicy
-  = | 'no-referrer'
-    | 'no-referrer-when-downgrade'
-    | 'origin'
-    | 'origin-when-cross-origin'
-    | 'same-origin'
-    | 'strict-origin'
-    | 'strict-origin-when-cross-origin'
-    | 'unsafe-url';
+export type ScriptReferrerPolicy =
+  | 'no-referrer'
+  | 'no-referrer-when-downgrade'
+  | 'origin'
+  | 'origin-when-cross-origin'
+  | 'same-origin'
+  | 'strict-origin'
+  | 'strict-origin-when-cross-origin'
+  | 'unsafe-url';
 
 export interface UseScriptTagOptions extends ConfigurableDocument {
   /**

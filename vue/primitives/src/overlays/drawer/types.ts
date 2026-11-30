@@ -14,13 +14,13 @@ export type DrawerPhase = 'closed' | 'opening' | 'open' | 'closing';
  * What flipped the drawer's open state. Absent details mean a programmatic
  * change (a controlled `v-model:open` write).
  */
-export type DrawerOpenChangeReason
-  = | 'swipe'
-    | 'escape-key'
-    | 'outside-press'
-    | 'trigger-press'
-    | 'close-press'
-    | 'handle-press';
+export type DrawerOpenChangeReason =
+  | 'swipe'
+  | 'escape-key'
+  | 'outside-press'
+  | 'trigger-press'
+  | 'close-press'
+  | 'handle-press';
 
 /** Extra context attached to `update:open`. */
 export interface DrawerOpenChangeDetails {

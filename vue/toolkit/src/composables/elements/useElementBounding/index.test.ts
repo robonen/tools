@@ -19,7 +19,14 @@ describe(useElementBounding, () => {
   it('reads the bounding rect immediately', () => {
     const el = document.createElement('div');
     el.getBoundingClientRect = () => ({
-      width: 100, height: 50, top: 10, left: 20, right: 120, bottom: 60, x: 20, y: 10,
+      width: 100,
+      height: 50,
+      top: 10,
+      left: 20,
+      right: 120,
+      bottom: 60,
+      x: 20,
+      y: 10,
     } as DOMRect);
 
     const scope = effectScope();

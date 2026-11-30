@@ -75,8 +75,7 @@ describe(usePageLeave, () => {
 
   it('does not throw and stays false when window is undefined (SSR)', () => {
     const { value: isLeft, stop } = withScope(() =>
-      usePageLeave({ window: undefined }),
-    );
+      usePageLeave({ window: undefined }));
     expect(isLeft.value).toBeFalsy();
     stop();
   });

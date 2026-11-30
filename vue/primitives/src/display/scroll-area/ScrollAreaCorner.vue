@@ -29,8 +29,7 @@ const hasSize = computed(() => width.value > 0 && height.value > 0);
 const hasBoth = computed(() =>
   ctx.type.value !== 'scroll'
   && ctx.scrollbarXEnabled.value
-  && ctx.scrollbarYEnabled.value,
-);
+  && ctx.scrollbarYEnabled.value);
 
 function measure() {
   const x = ctx.scrollbarX.value;

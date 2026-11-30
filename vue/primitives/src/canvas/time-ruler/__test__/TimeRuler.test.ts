@@ -206,7 +206,12 @@ describe('timeRulerRoot — keyboard pan & zoom', () => {
 
   it('+ increases zoom and - decreases it, clamped to min/max', async () => {
     const { wrapper, zoom } = mountRuler({
-      duration: 600, focusable: true, zoom: 100, minZoom: 50, maxZoom: 300, width: 600,
+      duration: 600,
+      focusable: true,
+      zoom: 100,
+      minZoom: 50,
+      maxZoom: 300,
+      width: 600,
     });
     await settle();
     const root = wrapper.find('[role="group"]').element;

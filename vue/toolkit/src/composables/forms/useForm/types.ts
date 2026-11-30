@@ -4,20 +4,20 @@ import type { StandardSchemaV1 } from '@/types';
 /**
  * Values that cannot be descended into when building field paths.
  */
-type FieldPrimitive
-  = | string
-    | number
-    | boolean
-    | bigint
-    | symbol
-    | null
-    | undefined
-    | Date
-    | RegExp
+type FieldPrimitive =
+  | string
+  | number
+  | boolean
+  | bigint
+  | symbol
+  | null
+  | undefined
+  | Date
+  | RegExp
     // Idiomatic "any function" constraint: a path leaf can be any callable, and
     // its params/return are intentionally unconstrained — `unknown` would break
     // structural assignability of concrete function types here.
-    | ((...args: any[]) => any);
+  | ((...args: any[]) => any);
 
 /**
  * Union of every dot-separated path into `T` (including array indices), e.g.

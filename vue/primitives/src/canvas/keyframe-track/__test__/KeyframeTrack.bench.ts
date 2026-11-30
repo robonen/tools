@@ -215,11 +215,9 @@ function makeHarness(initial: KeyframeTrackKeyframeData[]) {
               ...keyframes
                 .slice(0, -1)
                 .map(k =>
-                  h(KeyframeTrackSegment, { key: `seg-${k.id}`, keyframeId: k.id }),
-                ),
+                  h(KeyframeTrackSegment, { key: `seg-${k.id}`, keyframeId: k.id })),
               ...keyframes.map(k =>
-                h(KeyframeTrackKeyframe, { key: k.id, keyframeId: k.id, id: `kf-${k.id}` }),
-              ),
+                h(KeyframeTrackKeyframe, { key: k.id, keyframeId: k.id, id: `kf-${k.id}` })),
             ],
           },
         );

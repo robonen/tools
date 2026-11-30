@@ -25,15 +25,15 @@ export interface CropRect {
  * The eight resize handles of a crop rectangle: four corners and four edge
  * midpoints. Corner handles move two edges, edge handles move one.
  */
-export type CropHandlePosition
-  = | 'top-left'
-    | 'top'
-    | 'top-right'
-    | 'right'
-    | 'bottom-right'
-    | 'bottom'
-    | 'bottom-left'
-    | 'left';
+export type CropHandlePosition =
+  | 'top-left'
+  | 'top'
+  | 'top-right'
+  | 'right'
+  | 'bottom-right'
+  | 'bottom'
+  | 'bottom-left'
+  | 'left';
 
 /** The media bounds the crop is clamped against, in the rect's own units. */
 export interface CropBounds {

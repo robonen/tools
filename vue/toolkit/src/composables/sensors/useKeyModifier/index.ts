@@ -6,19 +6,19 @@ import type { ConfigurableDocument } from '@/types';
 import { useEventListener } from '@/composables/browser/useEventListener';
 import type { DocumentEventName } from '@/composables/browser/useEventListener';
 
-export type KeyModifier
-  = | 'Alt'
-    | 'AltGraph'
-    | 'CapsLock'
-    | 'Control'
-    | 'Fn'
-    | 'FnLock'
-    | 'Meta'
-    | 'NumLock'
-    | 'ScrollLock'
-    | 'Shift'
-    | 'Symbol'
-    | 'SymbolLock';
+export type KeyModifier =
+  | 'Alt'
+  | 'AltGraph'
+  | 'CapsLock'
+  | 'Control'
+  | 'Fn'
+  | 'FnLock'
+  | 'Meta'
+  | 'NumLock'
+  | 'ScrollLock'
+  | 'Shift'
+  | 'Symbol'
+  | 'SymbolLock';
 
 const DEFAULT_EVENTS: DocumentEventName[] = ['mousedown', 'mouseup', 'keydown', 'keyup'];
 

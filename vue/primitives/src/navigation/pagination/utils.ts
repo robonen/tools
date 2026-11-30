@@ -3,9 +3,9 @@ export enum PaginationItemType {
   Ellipsis = 'ellipsis',
 }
 
-export type PaginationItem
-  = | { type: 'page'; value: number }
-    | { type: 'ellipsis' };
+export type PaginationItem =
+  | { type: 'page'; value: number }
+  | { type: 'ellipsis' };
 
 export type Pages = PaginationItem[];
 

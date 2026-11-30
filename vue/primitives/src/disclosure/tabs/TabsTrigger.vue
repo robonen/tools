@@ -35,8 +35,7 @@ const triggerId = computed(() => ctx.getTriggerId(value));
 // Only advertise `aria-controls` when a matching panel is actually mounted, so
 // screen readers never point at a non-existent element.
 const contentId = computed(() =>
-  ctx.contentIds.value.has(value) ? ctx.getContentId(value) : undefined,
-);
+  ctx.contentIds.value.has(value) ? ctx.getContentId(value) : undefined);
 
 function onClick(): void {
   if (isDisabled.value) return;

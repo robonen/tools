@@ -83,8 +83,7 @@ export function useStepper(
   const stepsRef = ref(steps) as Ref<StepName[] | Record<string, StepValue>>;
 
   const stepNames = computed<StepName[]>(() =>
-    isArray(stepsRef.value) ? stepsRef.value : Object.keys(stepsRef.value),
-  );
+    isArray(stepsRef.value) ? stepsRef.value : Object.keys(stepsRef.value));
 
   // O(1) name -> index lookup, rebuilt only when the step list changes. Replaces
   // repeated O(n) `stepNames.value.indexOf(step)` scans in the predicate helpers

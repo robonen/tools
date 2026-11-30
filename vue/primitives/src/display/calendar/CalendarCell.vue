@@ -28,8 +28,7 @@ const isSelected = computed(() => ctx.isDateSelected(date));
 const isOutsideView = computed(() => !adapter.value.isSameMonth(date, gridCtx.month.value));
 const isDisabled = computed(() =>
   ctx.isDateDisabled(date)
-  || (ctx.disableDaysOutsideCurrentView.value && isOutsideView.value),
-);
+  || (ctx.disableDaysOutsideCurrentView.value && isOutsideView.value));
 const isUnavailable = computed(() => ctx.isDateUnavailable(date));
 const isOutsideVisibleView = computed(() => ctx.isOutsideVisibleView(date));
 const isToday = computed(() => adapter.value.isSameDay(date, adapter.value.now()));

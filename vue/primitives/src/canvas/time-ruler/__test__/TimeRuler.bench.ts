@@ -305,8 +305,7 @@ function rulerSlot() {
             'div',
             { key: tick.value, class: tick.major ? 'major' : 'minor', style: { left: `${tick.px}px` } },
             tick.major ? [h('span', tick.label)] : [],
-          ),
-        )
+          ))
         .concat([
           h(TimeRulerCursor as never, { time: 72 }, {
             default: ({ time }: { time: number }) => h('span', formatTime(time)),

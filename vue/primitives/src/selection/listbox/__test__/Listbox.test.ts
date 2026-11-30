@@ -36,8 +36,7 @@ function createListbox(
                     opt,
                     h(ListboxItemIndicator, null, { default: () => '✓' }),
                   ],
-                }),
-              ),
+                })),
             }),
           },
         );
@@ -212,8 +211,7 @@ describe('Listbox', () => {
               }),
               h(ListboxContent, null, {
                 default: () => ['a', 'b'].map(v =>
-                  h(ListboxItem, { key: v, value: v }, { default: () => v }),
-                ),
+                  h(ListboxItem, { key: v, value: v }, { default: () => v })),
               }),
             ],
           });
@@ -343,8 +341,7 @@ describe('Listbox', () => {
           h(ListboxRoot, { defaultValue: { id: 2, label: 'Two' } }, {
             default: () => h(ListboxContent, null, {
               default: () => options.map(o =>
-                h(ListboxItem, { key: o.id, value: o }, { default: () => o.label }),
-              ),
+                h(ListboxItem, { key: o.id, value: o }, { default: () => o.label })),
             }),
           }),
       }),
@@ -381,8 +378,7 @@ describe('Listbox', () => {
           h(ListboxRoot, { ref: rootRef }, {
             default: () => h(ListboxContent, null, {
               default: () => ['Apple', 'Banana', 'Cherry'].map(o =>
-                h(ListboxItem, { key: o, value: o }, { default: () => o }),
-              ),
+                h(ListboxItem, { key: o, value: o }, { default: () => o })),
             }),
           }),
       }),

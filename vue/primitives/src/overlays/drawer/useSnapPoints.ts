@@ -48,8 +48,7 @@ export function useSnapPoints({
   // Direction resolved once per change instead of string-comparing per move.
   const verticalAxis = computed(() => isVertical(direction.value));
   const dismissMultiplier = computed<1 | -1>(() =>
-    direction.value === 'bottom' || direction.value === 'right' ? 1 : -1,
-  );
+    direction.value === 'bottom' || direction.value === 'right' ? 1 : -1);
 
   function windowSizeFor(dir: DrawerDirection): number {
     return isVertical(dir) ? windowHeight.value : windowWidth.value;
@@ -112,8 +111,7 @@ export function useSnapPoints({
   );
 
   const activeSnapPointOffset = computed(() =>
-    activeSnapPointIndex.value !== null ? snapPointsOffset.value?.[activeSnapPointIndex.value] : null,
-  );
+    activeSnapPointIndex.value !== null ? snapPointsOffset.value?.[activeSnapPointIndex.value] : null);
 
   function snapToPoint(dimension: number, options?: { velocity?: number; from?: number | null }) {
     if (!Number.isFinite(dimension))

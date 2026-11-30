@@ -46,8 +46,7 @@ const nonce = useNonce(toRef(() => props.nonce));
  * so `text-overflow: ellipsis` keeps working inside the content wrapper.
  */
 const contentMinWidth = computed(() =>
-  ctx.scrollbarXEnabled.value ? 'fit-content' : '100%',
-);
+  ctx.scrollbarXEnabled.value ? 'fit-content' : '100%');
 
 const contentRef = shallowRef<HTMLElement | null>(null);
 

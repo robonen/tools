@@ -99,8 +99,7 @@ const position = computed<number>({
 const flip = computed<boolean>(() =>
   orientation === 'horizontal'
     ? (direction.value === 'rtl') !== inverted
-    : inverted,
-);
+    : inverted);
 
 // `defineExpose` MUST precede `useForwardExpose` (else Vue warns "expose()
 // called only once" and clobbers the forwarded `$el`/props). `currentElement`

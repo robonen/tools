@@ -23,9 +23,9 @@ import { createTransaction } from '../state';
 import { defaultTextType } from './util';
 
 /** Where content goes once the selection has been removed. */
-export type InsertAnchor
-  = | { readonly kind: 'text'; readonly at: Position }
-    | { readonly kind: 'index'; readonly index: number };
+export type InsertAnchor =
+  | { readonly kind: 'text'; readonly at: Position }
+  | { readonly kind: 'index'; readonly index: number };
 
 /**
  * Remove whatever the selection covers, recording the steps on `tr`, and say

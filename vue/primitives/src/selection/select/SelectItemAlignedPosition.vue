@@ -79,8 +79,15 @@ interface WrapperPlacement {
 }
 
 const EMPTY_PLACEMENT: WrapperPlacement = {
-  minWidth: '', left: '', right: '', top: '', bottom: '',
-  height: '', minHeight: '', maxHeight: '', margin: '',
+  minWidth: '',
+  left: '',
+  right: '',
+  top: '',
+  bottom: '',
+  height: '',
+  minHeight: '',
+  maxHeight: '',
+  margin: '',
 };
 
 function commit(wrapper: HTMLElement, placement: Partial<WrapperPlacement>) {

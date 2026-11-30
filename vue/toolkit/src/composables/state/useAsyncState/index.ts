@@ -21,9 +21,9 @@ export interface UseAsyncStateReturnBase<Data, Params extends unknown[], Shallow
   executeImmediately: (...params: Params) => Promise<Data>;
 }
 
-export type UseAsyncStateReturn<Data, Params extends unknown[], Shallow extends boolean>
-  = & UseAsyncStateReturnBase<Data, Params, Shallow>
-    & PromiseLike<UseAsyncStateReturnBase<Data, Params, Shallow>>;
+export type UseAsyncStateReturn<Data, Params extends unknown[], Shallow extends boolean> =
+  & UseAsyncStateReturnBase<Data, Params, Shallow>
+  & PromiseLike<UseAsyncStateReturnBase<Data, Params, Shallow>>;
 
 /**
  * @name useAsyncState

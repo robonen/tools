@@ -116,8 +116,7 @@ function enabledItems(): HTMLElement[] {
 }
 
 const groupTabindex = computed(() =>
-  isTabbingBackOut.value || items.value.length === 0 ? -1 : 0,
-);
+  isTabbingBackOut.value || items.value.length === 0 ? -1 : 0);
 
 function focusIndex(i: number): void {
   const el = enabledItems()[i];

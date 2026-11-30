@@ -10,33 +10,33 @@ import { useEventListener } from '@/composables/browser/useEventListener';
  * Permission names not yet present in the lib DOM `PermissionName` union but
  * supported by browsers behind the Permissions API.
  */
-export type PermissionDescriptorNamePolyfill
-  = | 'accelerometer'
-    | 'accessibility-events'
-    | 'ambient-light-sensor'
-    | 'background-sync'
-    | 'camera'
-    | 'clipboard-read'
-    | 'clipboard-write'
-    | 'geolocation'
-    | 'gyroscope'
-    | 'local-fonts'
-    | 'magnetometer'
-    | 'microphone'
-    | 'midi'
-    | 'notifications'
-    | 'payment-handler'
-    | 'persistent-storage'
-    | 'push'
-    | 'screen-wake-lock'
-    | 'speaker'
-    | 'speaker-selection'
-    | 'storage-access'
-    | 'window-management';
+export type PermissionDescriptorNamePolyfill =
+  | 'accelerometer'
+  | 'accessibility-events'
+  | 'ambient-light-sensor'
+  | 'background-sync'
+  | 'camera'
+  | 'clipboard-read'
+  | 'clipboard-write'
+  | 'geolocation'
+  | 'gyroscope'
+  | 'local-fonts'
+  | 'magnetometer'
+  | 'microphone'
+  | 'midi'
+  | 'notifications'
+  | 'payment-handler'
+  | 'persistent-storage'
+  | 'push'
+  | 'screen-wake-lock'
+  | 'speaker'
+  | 'speaker-selection'
+  | 'storage-access'
+  | 'window-management';
 
-export type GeneralPermissionDescriptor
-  = | PermissionDescriptor
-    | { name: PermissionDescriptorNamePolyfill };
+export type GeneralPermissionDescriptor =
+  | PermissionDescriptor
+  | { name: PermissionDescriptorNamePolyfill };
 
 export interface UsePermissionOptions<Controls extends boolean> extends ConfigurableNavigator {
   /**

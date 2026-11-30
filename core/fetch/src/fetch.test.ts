@@ -350,8 +350,7 @@ describe('retry', () => {
       new Promise((_resolve, reject) => {
         const signal = init.signal as AbortSignal;
         signal.addEventListener('abort', () => reject(signal.reason));
-      }),
-    );
+      }));
     const $fetch = createFetch({ fetch: fetchMock });
 
     const promise = $fetch('https://api.example.com/cancel', {

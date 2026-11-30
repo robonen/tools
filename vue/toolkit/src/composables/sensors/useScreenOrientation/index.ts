@@ -6,21 +6,21 @@ import type { ConfigurableWindow } from '@/types';
 import { useEventListener } from '@/composables/browser/useEventListener';
 import { useSupported } from '@/composables/utilities/useSupported';
 
-export type OrientationType
-  = | 'portrait-primary'
-    | 'portrait-secondary'
-    | 'landscape-primary'
-    | 'landscape-secondary';
+export type OrientationType =
+  | 'portrait-primary'
+  | 'portrait-secondary'
+  | 'landscape-primary'
+  | 'landscape-secondary';
 
-export type OrientationLockType
-  = | 'any'
-    | 'natural'
-    | 'landscape'
-    | 'portrait'
-    | 'portrait-primary'
-    | 'portrait-secondary'
-    | 'landscape-primary'
-    | 'landscape-secondary';
+export type OrientationLockType =
+  | 'any'
+  | 'natural'
+  | 'landscape'
+  | 'portrait'
+  | 'portrait-primary'
+  | 'portrait-secondary'
+  | 'landscape-primary'
+  | 'landscape-secondary';
 
 /**
  * Subset of the `ScreenOrientation` interface that we interact with.

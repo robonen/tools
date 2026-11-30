@@ -114,8 +114,7 @@ const mediaSize = computed<CropBounds>(() => {
 // Resolve the visual aspect ratio into the rect's units (normalized needs the
 // media-pixel-aspect correction so the box stays visually square/16:9/etc.).
 const resolvedRatio = computed<number | null>(() =>
-  resolveAspectRatio(aspectRatio, units, mediaPixels.value.width, mediaPixels.value.height),
-);
+  resolveAspectRatio(aspectRatio, units, mediaPixels.value.width, mediaPixels.value.height));
 
 // Scale keyboard steps into the rect's units. In pixel mode the normalized step
 // is multiplied by the media dimension on each axis.

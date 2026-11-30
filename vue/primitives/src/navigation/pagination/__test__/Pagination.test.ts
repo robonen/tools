@@ -38,8 +38,7 @@ function createPagination(props: Record<string, unknown> = {}) {
                     items.map((item, i) =>
                       item.type === 'page'
                         ? h(PaginationListItem, { key: i, value: item.value })
-                        : h(PaginationEllipsis, { key: `ellipsis-${i}` }),
-                    ),
+                        : h(PaginationEllipsis, { key: `ellipsis-${i}` })),
                 }),
                 h(PaginationFirst),
                 h(PaginationPrev),
@@ -97,8 +96,7 @@ describe('PaginationRoot', () => {
                       items.map((item, i) =>
                         item.type === 'page'
                           ? h(PaginationListItem, { key: i, value: item.value })
-                          : h(PaginationEllipsis, { key: `e-${i}` }),
-                      ),
+                          : h(PaginationEllipsis, { key: `e-${i}` })),
                   }),
               },
             );
@@ -163,8 +161,7 @@ describe('PaginationList', () => {
                       return items.map((item, i) =>
                         item.type === 'page'
                           ? h('span', { key: i }, String(item.value))
-                          : h('span', { key: `e-${i}` }, '...'),
-                      );
+                          : h('span', { key: `e-${i}` }, '...'));
                     },
                   }),
               },
@@ -381,8 +378,7 @@ describe('PaginationRoot empty collection (total defaults to 0)', () => {
                       items.map((item, i) =>
                         item.type === 'page'
                           ? h(PaginationListItem, { key: i, value: item.value })
-                          : h(PaginationEllipsis, { key: `e-${i}` }),
-                      ),
+                          : h(PaginationEllipsis, { key: `e-${i}` })),
                   }),
                   h(PaginationFirst),
                   h(PaginationPrev),
@@ -538,8 +534,7 @@ function createLinkPagination(props: Record<string, unknown> = {}) {
                     items.map((item, i) =>
                       item.type === 'page'
                         ? h(PaginationListItem, { key: i, value: item.value, as: 'a' })
-                        : h(PaginationEllipsis, { key: `ellipsis-${i}` }),
-                    ),
+                        : h(PaginationEllipsis, { key: `ellipsis-${i}` })),
                 }),
                 h(PaginationFirst, { as: 'a' }),
                 h(PaginationPrev, { as: 'a' }),

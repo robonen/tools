@@ -73,8 +73,7 @@ function createSelect(
                           h(SelectItemText, null, { default: () => opt.label }),
                           h(SelectItemIndicator, null, { default: () => '✓' }),
                         ],
-                      }),
-                    ),
+                      })),
                   }),
                 }),
               }),
@@ -476,8 +475,7 @@ describe('Select — panel placement without a selection', () => {
                       default: () => options.map(opt =>
                         h(SelectItem, { key: String(opt.value), value: opt.value as never }, {
                           default: () => h(SelectItemText, null, { default: () => opt.label }),
-                        }),
-                      ),
+                        })),
                     }),
                   }),
                 }),

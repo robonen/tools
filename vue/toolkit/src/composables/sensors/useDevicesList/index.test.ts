@@ -143,7 +143,7 @@ describe(useDevicesList, () => {
       useDevicesList({ navigator });
     });
 
-    expect((navigator.mediaDevices.addEventListener as any)).toHaveBeenCalledWith(
+    expect(navigator.mediaDevices.addEventListener as any).toHaveBeenCalledWith(
       'devicechange',
       expect.any(Function),
       { passive: true },
@@ -159,7 +159,7 @@ describe(useDevicesList, () => {
     });
     scope.stop();
 
-    expect((navigator.mediaDevices.removeEventListener as any)).toHaveBeenCalledWith(
+    expect(navigator.mediaDevices.removeEventListener as any).toHaveBeenCalledWith(
       'devicechange',
       expect.any(Function),
       { passive: true },

@@ -11,9 +11,9 @@ import { useTimeoutFn } from '@/composables/animation/useTimeoutFn';
  * A value to copy: either concrete `ClipboardItems` or an (optionally async)
  * getter that resolves to them.
  */
-export type ClipboardItemsValue
-  = | ClipboardItems
-    | (() => Promise<ClipboardItems | undefined> | ClipboardItems | undefined);
+export type ClipboardItemsValue =
+  | ClipboardItems
+  | (() => Promise<ClipboardItems | undefined> | ClipboardItems | undefined);
 
 export interface UseClipboardItemsOptions<Source> extends ConfigurableNavigator {
   /**

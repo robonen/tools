@@ -199,20 +199,20 @@ export interface ConnectionState {
 export type SelectionMode = 'partial' | 'full';
 
 /** Granular node mutations emitted via `@nodes-change`. */
-export type NodeChange<Data = unknown>
-  = | { type: 'position'; id: string; position?: XYPosition; dragging?: boolean }
-    | { type: 'dimensions'; id: string; dimensions: Dimensions; resizing?: boolean }
-    | { type: 'select'; id: string; selected: boolean }
-    | { type: 'remove'; id: string }
-    | { type: 'add'; item: FlowNode<Data>; index?: number }
-    | { type: 'replace'; id: string; item: FlowNode<Data> };
+export type NodeChange<Data = unknown> =
+  | { type: 'position'; id: string; position?: XYPosition; dragging?: boolean }
+  | { type: 'dimensions'; id: string; dimensions: Dimensions; resizing?: boolean }
+  | { type: 'select'; id: string; selected: boolean }
+  | { type: 'remove'; id: string }
+  | { type: 'add'; item: FlowNode<Data>; index?: number }
+  | { type: 'replace'; id: string; item: FlowNode<Data> };
 
 /** Granular edge mutations emitted via `@edges-change`. */
-export type EdgeChange<Data = unknown>
-  = | { type: 'select'; id: string; selected: boolean }
-    | { type: 'remove'; id: string }
-    | { type: 'add'; item: FlowEdge<Data>; index?: number }
-    | { type: 'replace'; id: string; item: FlowEdge<Data> };
+export type EdgeChange<Data = unknown> =
+  | { type: 'select'; id: string; selected: boolean }
+  | { type: 'remove'; id: string }
+  | { type: 'add'; item: FlowEdge<Data>; index?: number }
+  | { type: 'replace'; id: string; item: FlowEdge<Data> };
 
 /** Override strings for screen-reader announcements (i18n). */
 export interface AriaLabelConfig {

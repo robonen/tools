@@ -10,8 +10,7 @@ const currentPackageSlug = computed(() => {
 });
 
 const currentPackage = computed(() =>
-  currentPackageSlug.value ? getPackage(currentPackageSlug.value) : undefined,
-);
+  currentPackageSlug.value ? getPackage(currentPackageSlug.value) : undefined);
 
 function isActive(pkgSlug: string, slug: string) {
   return route.path === `/${pkgSlug}/${slug}`;

@@ -219,8 +219,7 @@ describe('Combobox — open / dismiss / filtering', () => {
     await flush();
 
     const exposeWarnings = warn.mock.calls.filter(args =>
-      args.some(arg => typeof arg === 'string' && arg.includes('expose() should be called only once')),
-    );
+      args.some(arg => typeof arg === 'string' && arg.includes('expose() should be called only once')));
     expect(exposeWarnings).toEqual([]);
     w.unmount();
     warn.mockRestore();

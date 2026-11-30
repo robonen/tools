@@ -49,8 +49,7 @@ describe(useShare, () => {
   it('merges overrideData over the default options', async () => {
     const { navigator, share } = stubShareNavigator();
     const { result, stop } = withScope(() =>
-      useShare({ title: 'Default', text: 'Default text' }, { navigator }),
-    );
+      useShare({ title: 'Default', text: 'Default text' }, { navigator }));
 
     await result.share({ text: 'Override text', url: 'https://override.dev' });
 

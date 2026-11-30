@@ -48,8 +48,7 @@ function createTree(rootProps: Record<string, unknown> = {}, items: Node[] = TRE
           {
             default: ({ flatItems }: { flatItems: Array<{ key: string; value: Node; level: number; hasChildren: boolean }> }) =>
               flatItems.map(item =>
-                h(TreeItem, { key: item.key, item }, { default: () => item.value.label }),
-              ),
+                h(TreeItem, { key: item.key, item }, { default: () => item.value.label })),
           },
         );
       },
@@ -88,8 +87,7 @@ function createTreeWithItemProps(
           {
             default: ({ flatItems }: { flatItems: Array<{ key: string; value: Node }> }) =>
               flatItems.map(item =>
-                h(TreeItem, { key: item.key, item, ...itemProps(item) }, { default: () => item.value.label }),
-              ),
+                h(TreeItem, { key: item.key, item, ...itemProps(item) }, { default: () => item.value.label })),
           },
         );
       },
@@ -467,8 +465,7 @@ describe('Tree', () => {
                   h(TreeItem, { key: item.key, item }, {
                     default: ({ isIndeterminate }: { isIndeterminate: boolean | undefined }) =>
                       h('span', { 'data-ind': isIndeterminate ? 'yes' : 'no' }, item.value.label),
-                  }),
-                ),
+                  })),
             },
           );
         },

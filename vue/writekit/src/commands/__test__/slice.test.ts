@@ -31,7 +31,9 @@ describe('replaceSelection — inline fragments', () => {
     const prose = writekitWith([para('a', 'ab')], caret('a', 1));
     prose.command(replaceSelection(createSlice([bold], true, true)));
     expect(nodeInline(prose.state.doc.content[0]!)).toEqual([
-      { text: 'a', marks: [] }, { text: 'B', marks: [{ type: 'bold' }] }, { text: 'b', marks: [] },
+      { text: 'a', marks: [] },
+      { text: 'B', marks: [{ type: 'bold' }] },
+      { text: 'b', marks: [] },
     ]);
 
     const code = writekitWith([para('c', 'ab', 'code-block')], caret('c', 1));

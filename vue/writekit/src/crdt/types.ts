@@ -17,9 +17,9 @@ export interface PointAnchor {
 }
 
 /** A selection anchored to char ids rather than offsets, for awareness. */
-export type SelectionAnchor
-  = | { readonly kind: 'text'; readonly anchor: PointAnchor; readonly focus: PointAnchor }
-    | { readonly kind: 'node'; readonly ids: readonly string[] };
+export type SelectionAnchor =
+  | { readonly kind: 'text'; readonly anchor: PointAnchor; readonly focus: PointAnchor }
+  | { readonly kind: 'node'; readonly ids: readonly string[] };
 
 /** Ephemeral per-client presence (cursor + identity), sent over the awareness channel. */
 export interface AwarenessState {

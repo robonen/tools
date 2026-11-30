@@ -7,12 +7,12 @@ import type { ShallowRef } from 'vue';
 import { useSupported } from '@/composables/utilities/useSupported';
 import { tryOnScopeDispose } from '@/composables/lifecycle/tryOnScopeDispose';
 
-export type WebWorkerStatus
-  = | 'PENDING'
-    | 'RUNNING'
-    | 'SUCCESS'
-    | 'ERROR'
-    | 'TIMEOUT_EXPIRED';
+export type WebWorkerStatus =
+  | 'PENDING'
+  | 'RUNNING'
+  | 'SUCCESS'
+  | 'ERROR'
+  | 'TIMEOUT_EXPIRED';
 
 export interface UseWebWorkerFnOptions extends ConfigurableWindow {
   /**

@@ -85,8 +85,14 @@ describe('Popper', () => {
   it('passes custom reference to anchor', async () => {
     const customRef = {
       getBoundingClientRect: () => ({
-        x: 100, y: 100, width: 50, height: 50,
-        top: 100, right: 150, bottom: 150, left: 100,
+        x: 100,
+        y: 100,
+        width: 50,
+        height: 50,
+        top: 100,
+        right: 150,
+        bottom: 150,
+        left: 100,
         toJSON: () => {},
       }),
     };
@@ -111,8 +117,14 @@ describe('Popper', () => {
   it('accepts a Measurable-typed virtual reference on content', async () => {
     const virtual: Measurable = {
       getBoundingClientRect: () => ({
-        x: 0, y: 0, width: 10, height: 10,
-        top: 0, right: 10, bottom: 10, left: 0,
+        x: 0,
+        y: 0,
+        width: 10,
+        height: 10,
+        top: 0,
+        right: 10,
+        bottom: 10,
+        left: 0,
         toJSON: () => {},
       } as DOMRect),
     };

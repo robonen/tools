@@ -66,8 +66,7 @@ const isOutsideView = computed(() => !adapter.value.isSameMonth(day, monthValue.
 const isOutsideVisibleView = computed(() => ctx.isOutsideVisibleView(day));
 const isDisabled = computed(() =>
   ctx.isDateDisabled(day)
-  || (ctx.disableDaysOutsideCurrentView.value && isOutsideView.value),
-);
+  || (ctx.disableDaysOutsideCurrentView.value && isOutsideView.value));
 const isUnavailable = computed(() => ctx.isDateUnavailable(day));
 const isSelected = computed(() => ctx.isDateSelected(day));
 const isToday = computed(() => adapter.value.isSameDay(day, adapter.value.now()));

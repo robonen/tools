@@ -11,11 +11,11 @@ import type {
 } from '../../modules/extractor/types';
 
 /** A unified, normalised entry for any documented leaf, regardless of kind. */
-export type DocEntry
-  = | { kind: 'api'; pkg: PackageMeta; category: CategoryMeta; item: ItemMeta }
-    | { kind: 'components'; pkg: PackageMeta; component: ComponentMeta }
-    | { kind: 'guide'; pkg: PackageMeta; section: GuideSection }
-    | { kind: 'doc'; pkg: PackageMeta; section: DocSection };
+export type DocEntry =
+  | { kind: 'api'; pkg: PackageMeta; category: CategoryMeta; item: ItemMeta }
+  | { kind: 'components'; pkg: PackageMeta; component: ComponentMeta }
+  | { kind: 'guide'; pkg: PackageMeta; section: GuideSection }
+  | { kind: 'doc'; pkg: PackageMeta; section: DocSection };
 
 export interface SearchResult {
   pkg: PackageMeta;

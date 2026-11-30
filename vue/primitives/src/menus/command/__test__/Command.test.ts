@@ -52,8 +52,7 @@ function createCommand(
                           h(CommandItemIndicator, null, { default: () => 'X' }),
                         ],
                       },
-                    ),
-                  ),
+                    )),
                 ],
               }),
             ],
@@ -332,8 +331,7 @@ describe('Command — selection & emit', () => {
                 h(CommandList, null, {
                   default: () =>
                     sample.map(o =>
-                      h(CommandItem, { value: o.value, onSelect: (v: string) => selected.push(v) }, { default: () => o.value }),
-                    ),
+                      h(CommandItem, { value: o.value, onSelect: (v: string) => selected.push(v) }, { default: () => o.value })),
                 }),
               ],
             });
@@ -370,8 +368,7 @@ describe('Command — selection & emit', () => {
                         CommandItem,
                         { value: o.value, disabled: o.disabled, onSelect: (v: string) => selected.push(v) },
                         { default: () => o.value },
-                      ),
-                    ),
+                      )),
                 }),
               ],
             });

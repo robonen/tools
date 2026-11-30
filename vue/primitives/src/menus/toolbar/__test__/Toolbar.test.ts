@@ -105,8 +105,7 @@ describe('Toolbar', () => {
       const Harness = defineComponent({
         setup: () => () => h(ToolbarRoot, opts, {
           default: () => disabled.map((d, i) =>
-            h(ToolbarButton, { id: `b${i + 1}`, disabled: d }, { default: () => `Item ${i + 1}` }),
-          ),
+            h(ToolbarButton, { id: `b${i + 1}`, disabled: d }, { default: () => `Item ${i + 1}` })),
         }),
       });
       return mount(Harness, { attachTo: document.body });

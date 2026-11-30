@@ -332,8 +332,7 @@ function makeTiles(n: number) {
       'div',
       { style: 'display:grid;grid-template-columns:repeat(6,110px);gap:10px;width:720px;' },
       Array.from({ length: n }, (_, i) =>
-        h('div', { key: i, style: 'height:110px;display:grid;place-items:center;' }, String(i)),
-      ),
+        h('div', { key: i, style: 'height:110px;display:grid;place-items:center;' }, String(i))),
     );
 }
 

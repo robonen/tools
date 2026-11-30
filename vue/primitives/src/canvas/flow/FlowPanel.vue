@@ -2,9 +2,9 @@
 import type { CSSProperties } from 'vue';
 import type { PrimitiveProps } from '../../internal/primitive';
 
-export type FlowPanelPosition
-  = | 'top-left' | 'top-center' | 'top-right'
-    | 'bottom-left' | 'bottom-center' | 'bottom-right';
+export type FlowPanelPosition =
+  | 'top-left' | 'top-center' | 'top-right'
+  | 'bottom-left' | 'bottom-center' | 'bottom-right';
 
 /**
  * An absolutely-positioned overlay anchored to a corner/edge of the pane, for

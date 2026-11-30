@@ -161,8 +161,7 @@ const dirRef = toRef(() => dir);
 // Locale-aware default: when `weekStartsOn` is omitted, derive it from the
 // locale (e.g. 'en-US' → Sunday, 'fr'/'de' → Monday).
 const weekStartsOn = computed<0 | 1 | 2 | 3 | 4 | 5 | 6>(() =>
-  weekStartsOnProp ?? adapter.value.getLocaleWeekStartsOn(locale),
-);
+  weekStartsOnProp ?? adapter.value.getLocaleWeekStartsOn(locale));
 const weekdayFormatRef = toRef(() => weekdayFormat);
 const fixedWeeksRef = toRef(() => fixedWeeks);
 const numberOfMonthsRef = toRef(() => numberOfMonths);
@@ -328,8 +327,7 @@ const hasSelectedDate = computed(() => {
 // First in-view, non-disabled, non-unavailable date — the roving-focus fallback
 // so the initial tab stop is always actionable.
 const firstFocusableDate = computed(() =>
-  adapter.value.findFirstFocusableDate(grid.value, isDateDisabled, isDateUnavailableLocal),
-);
+  adapter.value.findFirstFocusableDate(grid.value, isDateDisabled, isDateUnavailableLocal));
 
 onMounted(() => {
   if (!initialFocus || !parentElement.value) return;

@@ -133,8 +133,7 @@ describe('QrCodeLogo', () => {
       h(QrCodeLogo, { src: 'data:image/png;base64,iVBORw0KGgo=', size: 0.3 }),
     ]);
     const without = mountQr({ value: 'logo knockout test value', errorCorrection: 'H' }, () =>
-      h(QrCodeCells, { includeMarkers: true }),
-    );
+      h(QrCodeCells, { includeMarkers: true }));
     // The logo reserves its region on mount, which invalidates the cells path
     // reactively — flush the resulting re-render before reading the DOM.
     await nextTick();
@@ -158,8 +157,7 @@ describe('QrCodeLogo', () => {
       h(QrCodeLogo, { size: 0.3, knockout: false }),
     ]);
     const without = mountQr({ value: 'logo knockout test value', errorCorrection: 'H' }, () =>
-      h(QrCodeCells, { includeMarkers: true }),
-    );
+      h(QrCodeCells, { includeMarkers: true }));
     await nextTick();
     expect(off.element.querySelector('[data-qr-cells]')!.getAttribute('d'))
       .toBe(without.element.querySelector('[data-qr-cells]')!.getAttribute('d'));

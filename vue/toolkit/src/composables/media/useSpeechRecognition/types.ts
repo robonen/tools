@@ -25,16 +25,16 @@ export interface SpeechRecognitionEvent extends Event {
   readonly results: SpeechRecognitionResultList;
 }
 
-export type SpeechRecognitionErrorCode
-  = | 'aborted'
-    | 'audio-capture'
-    | 'bad-grammar'
-    | 'language-not-supported'
-    | 'network'
-    | 'no-speech'
-    | 'not-allowed'
-    | 'service-not-allowed'
-    | (string & {});
+export type SpeechRecognitionErrorCode =
+  | 'aborted'
+  | 'audio-capture'
+  | 'bad-grammar'
+  | 'language-not-supported'
+  | 'network'
+  | 'no-speech'
+  | 'not-allowed'
+  | 'service-not-allowed'
+  | (string & {});
 
 export interface SpeechRecognitionErrorEvent extends Event {
   readonly error: SpeechRecognitionErrorCode;

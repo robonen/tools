@@ -54,8 +54,7 @@ const tailFocusProxy = shallowRef<HTMLElement>();
 watchPostEffect(() => providerCtx.onViewportChange(currentElement.value));
 
 const hotkeyMessage = computed(() =>
-  hotkey.join('+').replaceAll('Key', '').replaceAll('Digit', ''),
-);
+  hotkey.join('+').replaceAll('Key', '').replaceAll('Digit', ''));
 
 const viewportLabel = computed(() => {
   const base = label ?? providerCtx.label.value;

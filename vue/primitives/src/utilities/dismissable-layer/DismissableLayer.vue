@@ -82,8 +82,7 @@ const pointerEvents = computed<'auto' | 'none' | undefined>(() => {
 });
 
 const layerStyle = computed(() =>
-  pointerEvents.value ? { pointerEvents: pointerEvents.value } : undefined,
-);
+  pointerEvents.value ? { pointerEvents: pointerEvents.value } : undefined);
 
 // `focusin` is non-cancelable (and synthetic pointer events may be too), so the
 // native `defaultPrevented` flag can never flip — track prevention via a patched

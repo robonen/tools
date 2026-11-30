@@ -12,8 +12,7 @@ function keyedFragment(children: Array<ReturnType<typeof h>>) {
 const flatChildren = [h('div'), h('span'), h('p')];
 
 const keyedChildren = Array.from({ length: 10 }, (_, i) =>
-  h('div', { key: i }, `child-${i}`),
-);
+  h('div', { key: i }, `child-${i}`));
 
 // ---- Processing cost ----
 

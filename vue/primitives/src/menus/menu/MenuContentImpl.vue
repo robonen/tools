@@ -8,12 +8,10 @@ import type { PrimitiveProps } from '../../internal/primitive';
  * RovingFocusGroup, and adds typeahead search and pointer grace-area handling.
  * Not meant to be used directly — render MenuContent (or MenuSubContent) instead.
  */
-export interface MenuContentImplProps extends PrimitiveProps, Pick<PopperContentProps,
-  | 'side' | 'sideOffset' | 'sideFlip' | 'align' | 'alignOffset' | 'alignFlip'
+export interface MenuContentImplProps extends PrimitiveProps, Pick<PopperContentProps, | 'side' | 'sideOffset' | 'sideFlip' | 'align' | 'alignOffset' | 'alignFlip'
   | 'avoidCollisions' | 'collisionBoundary' | 'collisionPadding' | 'arrowPadding'
   | 'sticky' | 'hideWhenDetached' | 'positionStrategy' | 'updatePositionStrategy'
-  | 'reference' | 'prioritizePosition'
-> {
+  | 'reference' | 'prioritizePosition'> {
   /** Whether keyboard focus should wrap from the last item back to the first (and vice versa). */
   loop?: boolean;
   /** Whether to trap focus inside the content while open (used for modal menus). */

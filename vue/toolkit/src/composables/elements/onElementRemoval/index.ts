@@ -72,8 +72,7 @@ export function onElementRemoval(
         root.documentElement ?? (root as unknown as Element),
         (mutationRecords) => {
           const removed = mutationRecords.some(record =>
-            Array.prototype.some.call(record.removedNodes, (node: Node) => node === el || node.contains(el)),
-          );
+            Array.prototype.some.call(record.removedNodes, (node: Node) => node === el || node.contains(el)));
 
           if (removed)
             callback(mutationRecords);

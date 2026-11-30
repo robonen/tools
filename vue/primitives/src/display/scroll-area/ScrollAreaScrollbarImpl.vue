@@ -41,8 +41,7 @@ const prevScrollBehavior = ref('');
 const scrollPos = ref(0);
 
 const maxScroll = computed(() =>
-  Math.max(0, props.sizes.content - props.sizes.viewport),
-);
+  Math.max(0, props.sizes.content - props.sizes.viewport));
 
 const ariaValueNow = computed(() => {
   if (maxScroll.value <= 0) return 0;

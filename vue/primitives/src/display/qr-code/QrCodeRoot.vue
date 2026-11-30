@@ -63,8 +63,7 @@ const { forwardRef } = useForwardExpose();
 const id = useId(undefined, 'qr');
 
 const qr = computed(() =>
-  encodeSegments(makeSegments(value), EccMap[errorCorrection], minVersion, maxVersion, mask, boostEcc),
-);
+  encodeSegments(makeSegments(value), EccMap[errorCorrection], minVersion, maxVersion, mask, boostEcc));
 
 const size = computed(() => qr.value.size);
 

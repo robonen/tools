@@ -61,8 +61,7 @@ export function getSlashItems(registry: Registry, query = ''): SlashItem[] {
     return items;
 
   return items.filter(item =>
-    item.title.toLowerCase().includes(q) || item.keywords.some(keyword => keyword.toLowerCase().includes(q)),
-  );
+    item.title.toLowerCase().includes(q) || item.keywords.some(keyword => keyword.toLowerCase().includes(q)));
 }
 
 /** What a text block can be turned into: the text-kind entries, the current one flagged. */

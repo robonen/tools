@@ -40,14 +40,24 @@ function raf(): Promise<void> {
 
 function down(el: Element, clientX: number, clientY: number, opts: { shiftKey?: boolean; altKey?: boolean } = {}): void {
   el.dispatchEvent(new PointerEvent('pointerdown', {
-    pointerId: 1, button: 0, clientX, clientY, bubbles: true, cancelable: true,
-    shiftKey: opts.shiftKey ?? false, altKey: opts.altKey ?? false,
+    pointerId: 1,
+    button: 0,
+    clientX,
+    clientY,
+    bubbles: true,
+    cancelable: true,
+    shiftKey: opts.shiftKey ?? false,
+    altKey: opts.altKey ?? false,
   }));
 }
 function move(el: Element, clientX: number, clientY: number, opts: { shiftKey?: boolean; altKey?: boolean } = {}): void {
   el.dispatchEvent(new PointerEvent('pointermove', {
-    pointerId: 1, clientX, clientY, bubbles: true,
-    shiftKey: opts.shiftKey ?? false, altKey: opts.altKey ?? false,
+    pointerId: 1,
+    clientX,
+    clientY,
+    bubbles: true,
+    shiftKey: opts.shiftKey ?? false,
+    altKey: opts.altKey ?? false,
   }));
 }
 function up(el: Element, clientX: number, clientY: number): void {
@@ -56,8 +66,11 @@ function up(el: Element, clientX: number, clientY: number): void {
 
 function keydown(el: Element, key: string, opts: { shiftKey?: boolean; altKey?: boolean } = {}): void {
   el.dispatchEvent(new KeyboardEvent('keydown', {
-    key, bubbles: true, cancelable: true,
-    shiftKey: opts.shiftKey ?? false, altKey: opts.altKey ?? false,
+    key,
+    bubbles: true,
+    cancelable: true,
+    shiftKey: opts.shiftKey ?? false,
+    altKey: opts.altKey ?? false,
   }));
 }
 
@@ -76,7 +89,14 @@ interface MountOpts {
 }
 
 const POSITIONS: TransformBoxHandlePosition[] = [
-  'top', 'right', 'bottom', 'left', 'top-left', 'top-right', 'bottom-right', 'bottom-left',
+  'top',
+  'right',
+  'bottom',
+  'left',
+  'top-left',
+  'top-right',
+  'bottom-right',
+  'bottom-left',
 ];
 
 function mountBox(opts: MountOpts = {}) {
@@ -222,7 +242,8 @@ describe('utils — flip policy', () => {
     const start: TransformBoxValue = { x: 0, y: 0, width: 100, height: 100, rotation: 0 };
     // Drag the right edge far past the left edge (would flip).
     const { box, flippedX } = resizeEdge(start, 'right', { x: -200, y: 0 }, {
-      allowFlip: false, minWidth: 5,
+      allowFlip: false,
+      minWidth: 5,
     });
     expect(box.width).toBe(5);
     expect(flippedX).toBe(false);
@@ -231,7 +252,8 @@ describe('utils — flip policy', () => {
   it('allowFlip=true reports a flip and normalizes to a positive box', () => {
     const start: TransformBoxValue = { x: 0, y: 0, width: 100, height: 100, rotation: 0 };
     const { box, flippedX } = resizeEdge(start, 'right', { x: -150, y: 0 }, {
-      allowFlip: true, minWidth: 5,
+      allowFlip: true,
+      minWidth: 5,
     });
     expect(flippedX).toBe(true);
     expect(box.width).toBeGreaterThan(0); // normalized

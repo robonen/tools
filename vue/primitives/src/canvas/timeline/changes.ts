@@ -9,10 +9,10 @@ import type { TimelineClip, TimelineTrack } from './utils';
  * - `remove` — delete the track.
  * - `add`    — insert a track.
  */
-export type TimelineTrackChange
-  = | { type: 'patch'; id: string; patch: Partial<TimelineTrack> }
-    | { type: 'remove'; id: string }
-    | { type: 'add'; track: TimelineTrack; index?: number };
+export type TimelineTrackChange =
+  | { type: 'patch'; id: string; patch: Partial<TimelineTrack> }
+  | { type: 'remove'; id: string }
+  | { type: 'add'; track: TimelineTrack; index?: number };
 
 /**
  * Apply a batch of track changes to a tracks array, returning a NEW array (and
@@ -70,13 +70,13 @@ export function applyTrackChanges(
  * - `add`    — insert a clip.
  * - `select` — replace the selected-clip id set (selection state, not data).
  */
-export type TimelineClipChange<Data = unknown>
-  = | { type: 'move'; id: string; trackId: string; start: number }
-    | { type: 'trim'; id: string; start: number; duration: number }
-    | { type: 'split'; id: string; at: number }
-    | { type: 'remove'; id: string }
-    | { type: 'add'; clip: TimelineClip<Data>; index?: number }
-    | { type: 'select'; ids: string[] };
+export type TimelineClipChange<Data = unknown> =
+  | { type: 'move'; id: string; trackId: string; start: number }
+  | { type: 'trim'; id: string; start: number; duration: number }
+  | { type: 'split'; id: string; at: number }
+  | { type: 'remove'; id: string }
+  | { type: 'add'; clip: TimelineClip<Data>; index?: number }
+  | { type: 'select'; ids: string[] };
 
 /**
  * Suffix appended to the two halves a split produces. The original id is dropped

@@ -25,7 +25,6 @@ export const stylistic: FlatConfigArray = [
     },
     rules: {
       /* ── spacing & layout ─────────────────────────────────── */
-      '@stylistic/array-bracket-spacing': ['error', 'never'],
       '@stylistic/arrow-spacing': ['error', { after: true, before: true }],
       '@stylistic/block-spacing': ['error', 'always'],
       '@stylistic/comma-spacing': ['error', { after: true, before: false }],
@@ -33,6 +32,10 @@ export const stylistic: FlatConfigArray = [
       '@stylistic/dot-location': ['error', 'property'],
       '@stylistic/key-spacing': ['error', { afterColon: true, beforeColon: false }],
       '@stylistic/keyword-spacing': ['error', { after: true, before: true }],
+      // Replaces array-bracket-spacing and object-curly-spacing (deprecated in v6):
+      // no spaces inside `[]` and `()`, spaces inside `{}`, and a list either
+      // fits on one line or breaks after every item.
+      '@stylistic/list-style': 'error',
       '@stylistic/no-mixed-spaces-and-tabs': 'error',
       '@stylistic/no-multi-spaces': 'error',
       '@stylistic/no-trailing-spaces': 'error',
@@ -94,7 +97,6 @@ export const stylistic: FlatConfigArray = [
       '@stylistic/max-statements-per-line': ['error', { max: 1 }],
       '@stylistic/multiline-ternary': ['error', 'always-multiline'],
       '@stylistic/operator-linebreak': ['error', 'before'],
-      '@stylistic/object-curly-spacing': ['error', 'always'],
 
       /* ── generators ───────────────────────────────────────── */
       '@stylistic/generator-star-spacing': ['error', { after: true, before: false }],

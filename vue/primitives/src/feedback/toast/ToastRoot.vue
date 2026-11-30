@@ -214,8 +214,7 @@ const ariaLive = computed(() => (type === 'foreground' ? 'assertive' : 'polite')
 // announce region defers rendering with a double rAF so the harvested text is
 // present by the time it lands in the accessibility tree.
 const announceText = computed(() =>
-  currentElement.value ? getAnnounceTextContent(currentElement.value) : [],
-);
+  currentElement.value ? getAnnounceTextContent(currentElement.value) : []);
 
 // Swipe gesture handlers — only active when swipe is enabled on the provider.
 function onPointerDown(event: PointerEvent) {
@@ -328,8 +327,7 @@ function onSwipeEnd(event: SwipeEvent) {
 }
 
 const swipeStyle = computed(() =>
-  providerCtx.disableSwipe.value ? undefined : { userSelect: 'none', touchAction: 'none' } as const,
-);
+  providerCtx.disableSwipe.value ? undefined : { userSelect: 'none', touchAction: 'none' } as const);
 
 const useTeleport = computed(() => toViewport && !!providerCtx.viewportRef.value);
 

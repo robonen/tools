@@ -84,8 +84,7 @@ describe(Slot, () => {
 
     expect(warnSpy).toHaveBeenCalled();
     expect(warnSpy.mock.calls.some(args =>
-      args.some(arg => typeof arg === 'string' && arg.includes('<Slot>')),
-    )).toBe(true);
+      args.some(arg => typeof arg === 'string' && arg.includes('<Slot>')))).toBe(true);
 
     warnSpy.mockRestore();
     wrapper.unmount();

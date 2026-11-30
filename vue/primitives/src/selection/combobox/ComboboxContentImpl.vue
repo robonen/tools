@@ -115,8 +115,7 @@ function handleCloseAutoFocus(event: Event) {
 
 const dataEmpty = computed(() => (isEmpty.value ? '' : undefined));
 const hiddenStyle = computed(() =>
-  (props.hideWhenEmpty && isEmpty.value) ? ({ display: 'none' } as const) : undefined,
-);
+  (props.hideWhenEmpty && isEmpty.value) ? ({ display: 'none' } as const) : undefined);
 </script>
 
 <template>

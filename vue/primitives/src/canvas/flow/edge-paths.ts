@@ -69,8 +69,12 @@ export function getBezierPath(p: {
   curvature?: number;
 }): PathResult {
   const {
-    sourceX, sourceY, sourcePosition = 'bottom',
-    targetX, targetY, targetPosition = 'top',
+    sourceX,
+    sourceY,
+    sourcePosition = 'bottom',
+    targetX,
+    targetY,
+    targetPosition = 'top',
     curvature = 0.25,
   } = p;
 
@@ -203,15 +207,25 @@ export function getSmoothStepPath(p: {
   centerY?: number;
 }): PathResult {
   const {
-    sourceX, sourceY, sourcePosition = 'bottom',
-    targetX, targetY, targetPosition = 'top',
-    borderRadius = 5, offset = 20, centerX, centerY,
+    sourceX,
+    sourceY,
+    sourcePosition = 'bottom',
+    targetX,
+    targetY,
+    targetPosition = 'top',
+    borderRadius = 5,
+    offset = 20,
+    centerX,
+    centerY,
   } = p;
 
   const { points, labelX, labelY } = getStepPoints(
-    { x: sourceX, y: sourceY }, sourcePosition,
-    { x: targetX, y: targetY }, targetPosition,
-    offset, { x: centerX, y: centerY },
+    { x: sourceX, y: sourceY },
+    sourcePosition,
+    { x: targetX, y: targetY },
+    targetPosition,
+    offset,
+    { x: centerX, y: centerY },
   );
 
   let path = '';

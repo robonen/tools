@@ -73,9 +73,9 @@ export interface UseStorageAsyncReturnBase<T, Shallow extends boolean> {
   isReady: Ref<boolean>;
 }
 
-export type UseStorageAsyncReturn<T, Shallow extends boolean>
-  = & UseStorageAsyncReturnBase<T, Shallow>
-    & PromiseLike<UseStorageAsyncReturnBase<T, Shallow>>;
+export type UseStorageAsyncReturn<T, Shallow extends boolean> =
+  & UseStorageAsyncReturnBase<T, Shallow>
+  & PromiseLike<UseStorageAsyncReturnBase<T, Shallow>>;
 
 /**
  * @name useStorageAsync

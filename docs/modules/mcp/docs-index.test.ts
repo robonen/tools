@@ -210,8 +210,15 @@ describe('slug uniqueness & collisions', () => {
     const bad: DocsMetadata = {
       generatedAt: '2026-06-08T00:00:00.000Z',
       packages: [{
-        name: '@robonen/x', version: '1.0.0', description: '', slug: 'x', kind: 'guide', group: 'infra',
-        entryPoints: ['.'], categories: [], components: [],
+        name: '@robonen/x',
+        version: '1.0.0',
+        description: '',
+        slug: 'x',
+        kind: 'guide',
+        group: 'infra',
+        entryPoints: ['.'],
+        categories: [],
+        components: [],
         sections: [{ title: 'Nested', slug: 'rules/no-foo', markdown: '#' }],
       }],
     };

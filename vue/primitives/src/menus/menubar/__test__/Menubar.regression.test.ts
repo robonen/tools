@@ -29,8 +29,7 @@ function mountBar(opts: { dir?: 'ltr' | 'rtl'; loop?: boolean; labels?: string[]
             labels.map(label =>
               h(MenubarMenu, { value: label.toLowerCase() }, {
                 default: () => h(MenubarTrigger, null, { default: () => label }),
-              }),
-            ),
+              })),
         },
       );
     },

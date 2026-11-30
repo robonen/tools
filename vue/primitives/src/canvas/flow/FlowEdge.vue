@@ -127,8 +127,7 @@ const visiblePathStyle = { pointerEvents: 'none' } as const;
 const INTERACTION_STROKE = { pointerEvents: 'stroke', cursor: 'pointer' } as const;
 const INTERACTION_NONE = { pointerEvents: 'none', cursor: 'pointer' } as const;
 const interactionPathStyle = computed<CSSProperties>(() =>
-  edge.value?.selectable === false ? INTERACTION_NONE : INTERACTION_STROKE,
-);
+  edge.value?.selectable === false ? INTERACTION_NONE : INTERACTION_STROKE);
 
 function onPointerdown(event: PointerEvent): void {
   if (event.button !== 0 || edge.value?.selectable === false || !ctx.elementsSelectable.value) return;

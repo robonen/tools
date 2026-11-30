@@ -58,8 +58,7 @@ const series = computed(() =>
       varStyle: { '--histogram-color': HISTOGRAM_CHANNEL_COLORS[ch] },
       barStyles,
     };
-  }),
-);
+  }));
 
 const { forwardRef } = useForwardExpose();
 </script>

@@ -515,7 +515,7 @@ const DialogBrowserHarness = defineComponent({
 
 describe('Dialog / focus (browser)', () => {
   it('moves focus into content on open and returns to trigger on close', async () => {
-    const { container } = mountInDom(DialogBrowserHarness);
+    const { container } = await mountInDom(DialogBrowserHarness);
     const trigger = container.querySelector<HTMLButtonElement>('#trigger')!;
     trigger.focus();
     expect(document.activeElement).toBe(trigger);
@@ -534,7 +534,7 @@ describe('Dialog / focus (browser)', () => {
   });
 
   it('close button closes dialog and restores focus to trigger', async () => {
-    const { container } = mountInDom(DialogBrowserHarness);
+    const { container } = await mountInDom(DialogBrowserHarness);
     const trigger = container.querySelector<HTMLButtonElement>('#trigger')!;
     trigger.focus();
     await userEvent.click(trigger);
@@ -548,7 +548,7 @@ describe('Dialog / focus (browser)', () => {
   });
 
   it('Tab cycles focus inside the content (focus trap)', async () => {
-    const { container } = mountInDom(DialogBrowserHarness);
+    const { container } = await mountInDom(DialogBrowserHarness);
     const trigger = container.querySelector<HTMLButtonElement>('#trigger')!;
     trigger.focus();
     await userEvent.click(trigger);

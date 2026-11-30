@@ -479,7 +479,7 @@ describe('focusScope (browser)', () => {
       },
     });
 
-    const { container } = mountInDom(Wrapper);
+    const { container } = await mountInDom(Wrapper);
     const outside = container.querySelector<HTMLButtonElement>('#outside')!;
     outside.focus();
     expect(document.activeElement).toBe(outside);
@@ -507,7 +507,7 @@ describe('focusScope (browser)', () => {
       },
     });
 
-    const { container } = mountInDom(Wrapper);
+    const { container } = await mountInDom(Wrapper);
     await new Promise((r) => {
       requestAnimationFrame(() => requestAnimationFrame(() => r(null)));
     });
@@ -550,7 +550,7 @@ describe('focusScope (browser)', () => {
       },
     });
 
-    const { container } = mountInDom(Wrapper);
+    const { container } = await mountInDom(Wrapper);
     const trigger = container.querySelector<HTMLButtonElement>('#trigger')!;
     trigger.focus();
     await userEvent.click(trigger);
@@ -579,7 +579,7 @@ describe('focusScope (browser)', () => {
       },
     });
 
-    mountInDom(Wrapper);
+    await mountInDom(Wrapper);
     await new Promise((r) => {
       requestAnimationFrame(() => r(null));
     });

@@ -11,23 +11,24 @@ allowBuilds:
   core-js-pure: true
   dtrace-provider: true
   esbuild: true
+  protobufjs: false
   re2: true
   unrs-resolver: true
 
 catalog:
-  '@stylistic/eslint-plugin': ^5.10.0
-  '@vitest/browser': ^5.0.0
-  '@vitest/coverage-v8': ^5.0.0
-  '@vitest/ui': ^5.0.0
-  '@vue/shared': ^3.5.40
-  '@vue/test-utils': ^2.4.11
-  eslint: ^10.8.0
-  jsdom: ^30.0.1
-  nuxt: ^4.5.1
-  tsdown: ^0.22.14
+  '@stylistic/eslint-plugin': ^6.0.1
+  '@vitest/browser': ^5.1.2
+  '@vitest/coverage-v8': ^5.1.2
+  '@vitest/ui': ^5.1.2
+  '@vue/shared': ^3.5.46
+  '@vue/test-utils': ^2.6.0
+  eslint: ^10.16.0
+  jsdom: ^31.0.1
+  nuxt: ^4.7.0
+  tsdown: ^0.23.7
   typescript: npm:typescript-native-bridge@6.0.3-bridge.7.tsgo.7.0.2
-  vitest: ^5.0.0
-  vue: ^3.5.40
+  vitest: ^5.1.2
+  vue: ^3.5.46
 
 # TypeScript 7.0 dropped the classic JS compiler API (`require('typescript')`
 # exports only `version`/`versionMajorMinor`), which breaks every Volar/tsc-API
@@ -41,12 +42,12 @@ catalog:
 overrides:
   typescript: npm:typescript-native-bridge@6.0.3-bridge.7.tsgo.7.0.2
 
-ignoredBuiltDependencies:
-  - '@parcel/watcher'
-  - esbuild
-
 minimumReleaseAgeExclude:
   - ast-kit@3.0.0
   - renovate@43.228.0
   - rolldown-plugin-dts@0.26.0
   - tsdown@0.22.3
+
+permissions:
+  tsdown:
+    skills: true

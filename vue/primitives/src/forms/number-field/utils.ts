@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import { computed, onScopeDispose, ref, toValue } from 'vue';
 import { createEventHook, useEventListener } from '@robonen/vue';
+import { escapeRegExp } from '@robonen/stdlib';
 
 /**
  * Decimal-safe add/subtract. Floating point makes `0.1 + 0.2 === 0.30000000000000004`,
@@ -223,8 +224,4 @@ export function createNumberFormat(locale: MaybeRefOrGetter<string>, options: Ma
   }
 
   return { format, parse, isValidPartial, resolved };
-}
-
-function escapeRegExp(value: string): string {
-  return value.replaceAll(/[.*+?^${}()|[\]\\]/g, '\\$&');
 }

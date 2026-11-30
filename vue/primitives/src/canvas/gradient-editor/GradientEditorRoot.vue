@@ -74,13 +74,11 @@ import { Primitive } from '../../internal/primitive';
 import { provideGradientEditorContext } from './context';
 import { useDirection, useId } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';
-import { clamp } from '@robonen/stdlib';
+import { clamp, decimalPlaces, roundToStep } from '@robonen/stdlib';
 import {
   buildCssGradient,
-  getStepDecimals,
   interpolateColorAt,
   neighboursAt,
-  roundToStep,
   sortStops,
 } from './utils';
 
@@ -135,9 +133,9 @@ const seedSelected = selectedModel.value !== undefined
 const localSelected = shallowRef<string | null>(seedSelected);
 
 // Cache decimals per `step` out of the pointermove hot path.
-let stepDecimals = getStepDecimals(step);
+let stepDecimals = decimalPlaces(step);
 watch(() => step, (s) => {
-  stepDecimals = getStepDecimals(s);
+  stepDecimals = decimalPlaces(s);
 });
 
 // ── adopt external model changes (controlled mode) ──────────────────────────
@@ -206,10 +204,10 @@ function select(id: string | null): void {
 function resolvePosition(raw: number): number {
   let v = clamp(raw, 0, 1);
   if (snapStep !== undefined && snapStep > 0) {
-    const snapDecimals = getStepDecimals(snapStep);
-    v = roundToStep(v, snapStep, snapDecimals);
+    const snapDecimals = decimalPlaces(snapStep);
+    v = roundToStep(v, snapStep, 0, snapDecimals);
   }
-  v = roundToStep(v, step, stepDecimals);
+  v = roundToStep(v, step, 0, stepDecimals);
   return clamp(v, 0, 1);
 }
 

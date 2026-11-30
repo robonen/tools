@@ -61,12 +61,10 @@ import { provideAngleDialContext } from './context';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';
 import { usePointerDrag } from '../../internal/pointer-drag';
-import { clamp } from '@robonen/stdlib';
+import { clamp, decimalPlaces, roundToStep } from '@robonen/stdlib';
 import {
   applySnap,
-  getStepDecimals,
   pointToAngle,
-  roundToStep,
   shortestDelta,
 } from './utils';
 
@@ -97,9 +95,9 @@ const seed = typeof model.value === 'number' ? model.value : defaultValue;
 const localValue = shallowRef<number>(seed);
 
 // Cache decimals per `step` out of the pointermove hot path.
-let stepDecimals = getStepDecimals(step);
+let stepDecimals = decimalPlaces(step);
 watch(() => step, (s) => {
-  stepDecimals = getStepDecimals(s);
+  stepDecimals = decimalPlaces(s);
 });
 
 watch(model, (v) => {

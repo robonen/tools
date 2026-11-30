@@ -26,6 +26,7 @@ export interface KeyframeTrackSegmentProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
+import { round } from '@robonen/stdlib';
 import { Primitive } from '../../internal/primitive';
 import { useKeyframeTrackContext } from './context';
 
@@ -77,7 +78,7 @@ const path = computed<string>(() => {
       ? ctx.projectValue(value)
       // Normalize value into the lane height (value-up) when there is no y-axis.
       : h - normalize(value, a.value, b.value) * h;
-    segs.push(`${i === 0 ? 'M' : 'L'}${round(x)},${round(y)}`);
+    segs.push(`${i === 0 ? 'M' : 'L'}${round(x, 2)},${round(y, 2)}`);
   }
   return segs.join(' ');
 });
@@ -86,10 +87,6 @@ function normalize(value: number, a: number, b: number): number {
   if (a === b) return 0.5;
   const t = (value - a) / (b - a);
   return Math.min(Math.max(t, 0), 1);
-}
-
-function round(n: number): number {
-  return Math.round(n * 100) / 100;
 }
 
 function onSelect(): void {

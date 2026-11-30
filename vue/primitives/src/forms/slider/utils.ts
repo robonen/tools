@@ -1,30 +1,4 @@
 /**
- * Returns the number of decimal digits in a numeric `step`.
- *
- * Used by {@link roundToStep} to compensate floating-point drift without
- * allocating strings on every invocation (the cost is paid once per `step`
- * change and cached by the caller).
- */
-export function getStepDecimals(step: number): number {
-  if (!Number.isFinite(step)) return 0;
-  const str = String(step);
-  const dot = str.indexOf('.');
-  if (dot === -1) return 0;
-  return str.length - dot - 1;
-}
-
-/**
- * Snap `value` to the nearest multiple of `step` anchored at `min`.
- *
- * `decimals` must be pre-computed by the caller via {@link getStepDecimals}
- * and cached per-`step` — this function is on the pointermove hot path.
- */
-export function roundToStep(value: number, step: number, min: number, decimals: number): number {
-  const nearest = Math.round((value - min) / step) * step + min;
-  return decimals > 0 ? Number(nearest.toFixed(decimals)) : nearest;
-}
-
-/**
  * Linear projection of `value` from the input domain onto the output range.
  *
  * Plain (non-curried) form — no per-call closure allocation.

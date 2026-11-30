@@ -1,3 +1,4 @@
+import { round } from '@robonen/stdlib';
 import { solveBezierX } from '../../internal/spline';
 import { framesToSeconds, secondsToFrames } from '../../internal/scale';
 import { DEFAULT_KEYFRAME_EASING } from './context';
@@ -112,14 +113,6 @@ export function clampKeyframeTime(
 export function snapTimeToFrame(time: number, fps: number): number {
   if (fps <= 0) return time;
   return framesToSeconds(secondsToFrames(time, fps), fps);
-}
-
-/**
- * Round to `decimals` places, trimming float noise (no trailing-zero padding).
- */
-function round(value: number, decimals: number): number {
-  const f = 10 ** decimals;
-  return Math.round(value * f) / f;
 }
 
 /**

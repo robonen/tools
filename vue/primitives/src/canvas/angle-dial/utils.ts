@@ -60,25 +60,6 @@ export function angleToPoint(deg: number, radius: number, center: Point): Point 
 }
 
 /**
- * Number of decimal digits in a numeric `step`, mirroring the slider's helper.
- * Used to compensate floating-point drift after step rounding.
- */
-export function getStepDecimals(step: number): number {
-  if (!Number.isFinite(step)) return 0;
-  const str = String(step);
-  const dot = str.indexOf('.');
-  if (dot === -1) return 0;
-  return str.length - dot - 1;
-}
-
-/** Snap `value` to the nearest multiple of `step` anchored at `min`. */
-export function roundToStep(value: number, step: number, min: number, decimals: number): number {
-  if (step <= 0) return value;
-  const nearest = Math.round((value - min) / step) * step + min;
-  return decimals > 0 ? Number(nearest.toFixed(decimals)) : nearest;
-}
-
-/**
  * Snap an angle to the nearest configured snap target.
  *
  * - scalar `snap` → nearest multiple of that increment (anchored at 0).

@@ -4,33 +4,6 @@ import { hsvToRgb, parseColor } from '../../internal/color';
 import type { RGB } from '../../internal/color';
 
 /**
- * Returns the number of decimal digits in a numeric `step`.
- *
- * Used by {@link roundToStep} to compensate floating-point drift without
- * allocating strings on every invocation (the cost is paid once per `step`
- * change and cached by the caller).
- */
-export function getStepDecimals(step: number): number {
-  if (!Number.isFinite(step)) return 0;
-  const str = String(step);
-  const dot = str.indexOf('.');
-  if (dot === -1) return 0;
-  return str.length - dot - 1;
-}
-
-/**
- * Snap `value` to the nearest multiple of `step` anchored at `0`.
- *
- * `decimals` must be pre-computed by the caller via {@link getStepDecimals} and
- * cached per-`step` — this is on the pointermove hot path.
- */
-export function roundToStep(value: number, step: number, decimals: number): number {
-  if (!(step > 0)) return value;
-  const nearest = Math.round(value / step) * step;
-  return decimals > 0 ? Number(nearest.toFixed(decimals)) : nearest;
-}
-
-/**
  * Stable comparator for two stops: ascending by `position`, then by the
  * positional `index` they held in the source array as a tie-break.
  *

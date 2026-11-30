@@ -1,5 +1,6 @@
 import type { Point } from '../../internal/utils/geometry';
 import type { CurveEditorAnchor, CurveEditorInterpolation } from './context';
+import { round } from '@robonen/stdlib';
 import { catmullRom, evalCubicBezier, linearInterpolate, monotoneCubic } from '../../internal/spline';
 
 /**
@@ -248,10 +249,4 @@ export function clampAnchorY(y: number, domainMin: number, domainMax: number): n
  */
 export function formatAnchorValueText(x: number, y: number, decimals = 2): string {
   return `input ${round(x, decimals)}, output ${round(y, decimals)}`;
-}
-
-/** Round to `decimals` places, trimming float noise (no trailing-zero padding). */
-export function round(value: number, decimals: number): number {
-  const f = 10 ** decimals;
-  return Math.round(value * f) / f;
 }

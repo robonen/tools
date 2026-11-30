@@ -69,9 +69,7 @@ export interface SliderRootEmits {
 <script setup lang="ts">
 import {
   getClosestValueIndex,
-  getStepDecimals,
   hasMinStepsBetweenSortedValues,
-  roundToStep,
   scaleLinear,
 } from './utils';
 import { computed, nextTick, onScopeDispose, shallowRef, toRef, watch } from 'vue';
@@ -79,7 +77,7 @@ import { Primitive } from '../../internal/primitive';
 import { provideSliderContext } from './context';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';
-import { clamp } from '@robonen/stdlib';
+import { clamp, decimalPlaces, roundToStep } from '@robonen/stdlib';
 
 const {
   min = 0,
@@ -123,9 +121,9 @@ const seed = Array.isArray(model.value) ? model.value.slice() : toArray(defaultV
 const localValues = shallowRef<number[]>(seed.length > 0 ? seed : [min]);
 
 // Cache decimals per `step` — `String(step).split('.')` out of the pointermove path.
-let stepDecimals = getStepDecimals(step);
+let stepDecimals = decimalPlaces(step);
 watch(() => step, (s) => {
-  stepDecimals = getStepDecimals(s);
+  stepDecimals = decimalPlaces(s);
 });
 
 watch(model, (v) => {

@@ -214,7 +214,7 @@ describe('PaginationPrev a11y', () => {
   it('renders default slot text', () => {
     const wrapper = createPagination();
 
-    expect(wrapper.find('[aria-label="Previous Page"]').text()).toBe('Prev page');
+    expect(wrapper.find('[aria-label="Previous Page"]').text()).toBe('Previous page');
 
     wrapper.unmount();
   });

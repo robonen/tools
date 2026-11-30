@@ -46,6 +46,6 @@ function handleClick(event: MouseEvent) {
     v-bind="attrs"
     @click="handleClick"
   >
-    <slot>Prev page</slot>
+    <slot>Previous page</slot>
   </Primitive>
 </template>

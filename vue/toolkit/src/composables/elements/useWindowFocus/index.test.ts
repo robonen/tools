@@ -1,5 +1,6 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { effectScope, isReadonly } from 'vue';
+import * as types from '@/types';
 import { useWindowFocus } from '.';
 
 interface FakeWindow {
@@ -136,16 +137,24 @@ describe(useWindowFocus, () => {
     scope.stop();
   });
 
-  it('returns false and does not throw when window is unavailable (SSR)', () => {
+  it('returns false and does not throw when window is unavailable (SSR)', async () => {
+    // `{ window: undefined }` would re-apply the `defaultWindow` default (the
+    // jsdom window), so the real SSR path needs `defaultWindow` itself unset.
+    vi.resetModules();
+    vi.doMock('@/types', () => ({ ...types, defaultWindow: undefined }));
+
+    const { useWindowFocus: ssrUseWindowFocus } = await import('.');
     const scope = effectScope();
     let focused: ReturnType<typeof useWindowFocus>;
     scope.run(() => {
-      focused = useWindowFocus({ window: undefined });
+      focused = ssrUseWindowFocus();
     });
 
     expect(focused!.value).toBeFalsy();
 
     scope.stop();
+    vi.doUnmock('@/types');
+    vi.resetModules();
   });
 
   it('uses the real jsdom window by default', () => {

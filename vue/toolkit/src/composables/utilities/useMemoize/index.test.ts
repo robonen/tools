@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest';
 import { computed, effectScope, nextTick } from 'vue';
 import type { ComputedRef } from 'vue';
+import { LRUCache } from '@robonen/stdlib';
 import { useMemoize } from '.';
 import type { UseMemoizeCache } from '.';
 
@@ -151,6 +152,23 @@ describe(useMemoize, () => {
       memoized(4);
       memoized.clear();
       expect(store.size).toBe(0);
+    });
+
+    it('takes the stdlib LRUCache as a bounded cache', () => {
+      const cache = new LRUCache<PropertyKey, number>(2);
+      const fn = vi.fn((n: number) => n * 3);
+      const memoized = useMemoize(fn, { cache, getKey: n => n });
+
+      memoized(1);
+      memoized(2);
+      memoized(1);
+      memoized(3); // drops 2, the least recently used
+
+      expect([...cache.keys()]).toEqual([3, 1]);
+      memoized(1);
+      expect(fn).toHaveBeenCalledTimes(3);
+      memoized(2);
+      expect(fn).toHaveBeenCalledTimes(4);
     });
   });
 

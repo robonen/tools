@@ -9,7 +9,7 @@ export type MemoizeCacheKey = PropertyKey;
 
 /**
  * Pluggable cache backend. Any object implementing this shape can be supplied
- * via `options.cache` to control storage (e.g. an LRU cache). When omitted a
+ * via `options.cache` to control storage (e.g. `LRUCache` from `@robonen/stdlib`). When omitted a
  * plain `Map` is used and the heavy lifting is delegated to `@robonen/stdlib`'s
  * `memoize`.
  */

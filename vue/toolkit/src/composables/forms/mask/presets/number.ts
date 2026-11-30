@@ -1,11 +1,5 @@
-import { clamp } from '@robonen/stdlib';
+import { clamp, escapeRegExp } from '@robonen/stdlib';
 import type { ElementState, MaskOptions, MaskPostprocessor, MaskPreprocessor } from '../types';
-
-const ESCAPE_REGEXP = /[$()*+.?[\\\]^{|}]/g;
-
-function escapeRegExp(source: string): string {
-  return source.replaceAll(ESCAPE_REGEXP, '\\$&');
-}
 
 /**
  * Parameters for {@link maskNumberOptions}.

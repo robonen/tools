@@ -1,6 +1,9 @@
 export * from './basic/clamp';
+export * from './basic/decimalPlaces';
 export * from './basic/lerp';
 export * from './basic/remap';
+export * from './basic/round';
+export * from './basic/roundToStep';
 
 export * from './bigint/clampBigInt';
 export * from './bigint/lerpBigInt';

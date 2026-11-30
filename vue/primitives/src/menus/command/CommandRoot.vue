@@ -64,7 +64,7 @@ const {
   loop = false,
   label,
   dir,
-} = defineProps<CommandRootProps>();
+} = defineProps<Omit<CommandRootProps, 'modelValue' | 'searchTerm'>>();
 
 const direction = useDirection(() => dir);
 

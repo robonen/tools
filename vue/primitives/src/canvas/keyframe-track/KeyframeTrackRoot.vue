@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { Ref } from 'vue';
+import type { ModelRef, Ref } from 'vue';
 import type { PrimitiveProps } from '../../internal/primitive';
 import type { Direction } from '../../utilities/config-provider';
 import type { KeyframeTrackContext, KeyframeTrackKeyframeData } from './context';
@@ -92,7 +92,6 @@ import { provideKeyframeTrackContext } from './context';
 import { clampKeyframeTime, sampleKeyframes, sortKeyframes } from './utils';
 
 const {
-  modelValue,
   defaultValue,
   property,
   valueAxis = false,
@@ -107,11 +106,10 @@ const {
   allowOverlap = false,
   minTimeBetween: minTimeBetweenProp,
   snapThresholdPx = 8,
-  selectedId: selectedIdProp,
   disabled = false,
   dir,
   as = 'div',
-} = defineProps<KeyframeTrackRootProps>();
+} = defineProps<Omit<KeyframeTrackRootProps, 'modelValue' | 'selectedId'>>();
 
 const emit = defineEmits<KeyframeTrackRootEmits>();
 
@@ -125,21 +123,24 @@ const timeline = useTimelineContext(null as unknown as TimelineContext) as Timel
 const inTimeline = timeline !== null;
 
 // ── models (controlled + uncontrolled) ──────────────────────────────────────
-const localKeyframes = shallowRef<KeyframeTrackKeyframeData[]>(
-  sortKeyframes(modelValue ?? defaultValue ?? []),
-);
+const localKeyframes = shallowRef<KeyframeTrackKeyframeData[]>(sortKeyframes(defaultValue ?? []));
 const model = defineModel<KeyframeTrackKeyframeData[]>('modelValue', {
   get: external => external ?? localKeyframes.value,
   set: (value) => {
     localKeyframes.value = sortKeyframes(value);
     return value;
   },
-});
+  // The getter falls back to the local copy, so the model is never undefined.
+}) as ModelRef<KeyframeTrackKeyframeData[]>;
+
+// An initial controlled value seeds the local copy, as `defaultValue` does.
+if (model.value !== localKeyframes.value)
+  localKeyframes.value = sortKeyframes(model.value);
 
 const selectedModel = defineModel<string | null>('selectedId', {
   default: undefined as unknown as string | null,
 });
-if (selectedModel.value === undefined) selectedModel.value = selectedIdProp ?? null;
+if (selectedModel.value === undefined) selectedModel.value = null;
 
 // ── transient overlay (in-flight drag) ───────────────────────────────────────
 const isMutating = shallowRef(false);
@@ -303,11 +304,6 @@ function select(id: string | null): void {
   if (selectedModel.value === id) return;
   selectedModel.value = id;
 }
-
-// External selection writes are honoured (not blocked by mutation).
-watch(() => selectedIdProp, (id) => {
-  if (id !== undefined && id !== selectedModel.value) selectedModel.value = id;
-});
 
 // ── mutation ────────────────────────────────────────────────────────────────
 const dirtyIds = new Set<string>();

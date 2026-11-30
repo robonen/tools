@@ -113,7 +113,7 @@ const {
   disabled = false,
   dir,
   as = 'div',
-} = defineProps<WaveformRootProps>();
+} = defineProps<Omit<WaveformRootProps, 'currentTime' | 'regions'>>();
 
 const emit = defineEmits<WaveformRootEmits>();
 

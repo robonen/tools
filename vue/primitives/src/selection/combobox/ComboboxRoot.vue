@@ -70,7 +70,6 @@ import { defaultFilter, valueComparator } from './utils';
 defineOptions({ inheritAttrs: false });
 
 const {
-  modelValue,
   defaultValue,
   defaultOpen = false,
   multiple = false,
@@ -88,7 +87,7 @@ const {
   filterFunction,
   displayValue,
   by,
-} = defineProps<ComboboxRootProps<T>>();
+} = defineProps<Omit<ComboboxRootProps<T>, 'modelValue'>>();
 
 const emit = defineEmits<ComboboxRootEmits<T>>();
 
@@ -101,7 +100,7 @@ if (defaultOpen && !open.value) open.value = true;
 
 /** Controlled selected value. Use `v-model`. `undefined` from the parent means "no selection". */
 const value = defineModel<T | T[] | undefined>('modelValue');
-if (modelValue === undefined && defaultValue !== undefined) {
+if (value.value === undefined && defaultValue !== undefined) {
   value.value = multiple
     ? (Array.isArray(defaultValue) ? defaultValue.slice() : [defaultValue]) as T[]
     : (Array.isArray(defaultValue) ? defaultValue[0] : defaultValue) as T;

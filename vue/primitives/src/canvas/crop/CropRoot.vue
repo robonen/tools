@@ -87,7 +87,7 @@ const {
   disabled = false,
   dir,
   as = 'div',
-} = defineProps<CropRootProps>();
+} = defineProps<Omit<CropRootProps, 'modelValue'>>();
 
 const emit = defineEmits<CropRootEmits>();
 const direction = useDirection(() => dir);

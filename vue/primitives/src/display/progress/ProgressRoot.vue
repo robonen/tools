@@ -53,21 +53,21 @@ export interface ProgressRootEmits {
 <script setup lang="ts">
 import { Primitive } from '../../internal/primitive';
 import { computed, ref } from 'vue';
+import type { ModelRef } from 'vue';
 import { provideProgressContext } from './context';
 import { isFiniteNumber, resolveMax, resolveValue } from './utils';
 import { useForwardExpose } from '@robonen/vue';
 
 const {
-  max: maxProp,
   getValueLabel = (v: number | null, m: number) => v === null ? undefined : `${Math.round((v / m) * 100)}%`,
   accessibleLabel,
   as = 'div',
-} = defineProps<ProgressRootProps>();
+} = defineProps<Omit<ProgressRootProps, 'max' | 'modelValue'>>();
 
 const { forwardRef } = useForwardExpose();
 
 const localValue = ref<number | null>(null);
-const localMax = ref<number>(resolveMax(maxProp));
+const localMax = ref<number>(resolveMax(undefined));
 
 const max = defineModel<number>('max', {
   get: external => resolveMax(external ?? localMax.value),
@@ -76,7 +76,11 @@ const max = defineModel<number>('max', {
     localMax.value = next;
     return next;
   },
-});
+  // Both getters resolve a value, so neither model is ever undefined.
+}) as ModelRef<number>;
+
+// An initial `max` prop seeds the local value, so it outlives the prop.
+localMax.value = max.value;
 
 const value = defineModel<number | null>({
   get: external => resolveValue(external === undefined ? localValue.value : external, max.value),
@@ -85,7 +89,7 @@ const value = defineModel<number | null>({
     localValue.value = next;
     return next;
   },
-});
+}) as ModelRef<number | null>;
 
 const state = computed<ProgressState>(() => {
   const v = value.value;

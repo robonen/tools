@@ -67,7 +67,7 @@ const {
   dir,
   loop = false,
   as = 'div',
-} = defineProps<CheckboxGroupRootProps<T>>();
+} = defineProps<Omit<CheckboxGroupRootProps<T>, 'modelValue'>>();
 
 const emit = defineEmits<CheckboxGroupRootEmits<T>>();
 

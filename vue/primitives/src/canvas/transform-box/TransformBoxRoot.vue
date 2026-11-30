@@ -120,7 +120,7 @@ const {
   disabled = false,
   dir,
   as = 'div',
-} = defineProps<TransformBoxRootProps>();
+} = defineProps<Omit<TransformBoxRootProps, 'modelValue' | 'selected'>>();
 
 const emit = defineEmits<TransformBoxRootEmits>();
 const direction = useDirection(() => dir);

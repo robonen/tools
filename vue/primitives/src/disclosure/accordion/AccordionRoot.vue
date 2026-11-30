@@ -82,9 +82,8 @@ const {
   loop = true,
   unmountOnHide = true,
   defaultValue,
-  modelValue,
   as = 'div',
-} = defineProps<AccordionRootProps>();
+} = defineProps<Omit<AccordionRootProps, 'modelValue'>>();
 
 defineSlots<{
   default?: (props: {
@@ -95,16 +94,27 @@ defineSlots<{
 
 const { forwardRef } = useForwardExpose();
 
+const localValue = ref<string | string[] | undefined>(defaultValue);
+
+const model = defineModel<string | string[] | undefined>({
+  get: v => v ?? localValue.value,
+  set: (v) => {
+    localValue.value = v;
+    return v;
+  },
+});
+
 type RovingAction = NonNullable<ReturnType<typeof rovingKeyToAction>>;
 
 // Infer the mode from value shape when `type` is omitted, mirroring how a
-// `defaultValue: []` / array `modelValue` implies a multiple accordion. An
+// `defaultValue: []` / array `modelValue` implies a multiple accordion (the
+// model falls back to `defaultValue` while uncontrolled). An
 // explicit `type` always wins.
 const resolvedType = computed<AccordionType>(() => {
   if (type !== undefined)
     return type;
 
-  const sample = modelValue ?? defaultValue;
+  const sample = model.value;
   if (sample === undefined)
     return 'single';
 
@@ -117,7 +127,7 @@ const isSingle = computed(() => resolvedType.value === 'single');
 // shape is surfaced as a warning (the explicit `type` is still honored).
 if (__DEV__) {
   watchEffect(() => {
-    const sample = modelValue ?? defaultValue;
+    const sample = model.value;
     if (type === undefined || sample === undefined)
       return;
 
@@ -133,16 +143,6 @@ if (__DEV__) {
     }
   });
 }
-
-const localValue = ref<string | string[] | undefined>(defaultValue);
-
-const model = defineModel<string | string[] | undefined>({
-  get: v => v ?? localValue.value,
-  set: (v) => {
-    localValue.value = v;
-    return v;
-  },
-});
 
 const openSet = computed<Set<string>>(() => new Set(toArray(model.value)));
 

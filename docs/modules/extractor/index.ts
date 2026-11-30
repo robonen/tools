@@ -23,7 +23,7 @@ export default defineNuxtModule({
     // Run extraction immediately during setup so metadata is available
     // when templates are resolved (app:templates phase runs before build:before)
     console.log('[docs-extractor] Running metadata extraction...');
-    const { extract } = await import('./extract');
+    const { extract } = await import('./extract.ts');
     const metadata: DocsMetadata = extract();
 
     // Add Vite resolve aliases for source packages so demo.vue imports resolve.

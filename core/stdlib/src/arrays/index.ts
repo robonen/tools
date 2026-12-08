@@ -7,6 +7,7 @@ export * from './move';
 export * from './partition';
 export * from './range';
 export * from './remove';
+export * from './rotate';
 export * from './sum';
 export * from './swap';
 export * from './toArray';

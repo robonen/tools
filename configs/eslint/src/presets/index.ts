@@ -7,3 +7,4 @@ export { imports } from './imports';
 export { node } from './node';
 export { regexp } from './regexp';
 export { stylistic } from './stylistic';
+export { VDOM_ONLY_VUE_APIS, vapor, type VaporOptions } from './vapor';

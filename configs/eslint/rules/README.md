@@ -11,6 +11,7 @@
 - [imports](./imports.md)
 - [node](./node.md)
 - [stylistic](./stylistic.md)
+- [vapor](./vapor.md) — фабрика `vapor(options)`
 
 ## Как читать
 

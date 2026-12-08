@@ -29,7 +29,8 @@ export default compose(base, typescript, {
         to get wrong. <code>@robonen/eslint</code> ships a curated set of presets
         — <code>base</code>, <code>typescript</code>, <code>vue</code>,
         <code>vitest</code>, <code>imports</code>, <code>node</code>,
-        <code>regexp</code>, and <code>stylistic</code> — and a single
+        <code>regexp</code>, and <code>stylistic</code>, plus the
+        <code>vapor()</code> factory that keeps code portable to Vue Vapor — and a single
         <code>compose()</code> helper that flattens them into one config array.
         Pick the presets your project needs, layer your own overrides on top, and
         you have a consistent, type-safe lint setup in a few lines.

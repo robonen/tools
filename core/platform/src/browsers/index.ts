@@ -1,3 +1,4 @@
+export * from './accessibleName';
 export * from './animationLifecycle';
 export * from './cookies';
 export * from './dom';

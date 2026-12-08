@@ -51,7 +51,7 @@ export interface NavigationMenuRootEmits {
 <script setup lang="ts">
 import type { Ref } from 'vue';
 
-import { computed, onScopeDispose, onWatcherCleanup, ref, shallowRef, toRef, watchEffect } from 'vue';
+import { computed, onScopeDispose, onWatcherCleanup, ref, shallowRef, toRef, useAttrs, watchEffect } from 'vue';
 
 import { useForwardExpose, useId } from '@robonen/vue';
 import { useCollectionProvider } from '../../utilities/collection';
@@ -61,6 +61,11 @@ import { provideNavigationMenuContext } from './context';
 import { EVENT_ROOT_CONTENT_DISMISS, NAVIGATION_MENU_COLLECTION_KEY } from './utils';
 
 defineOptions({ inheritAttrs: false });
+
+// Read through useAttrs, not $attrs: the template reads them on the root
+// element, and Vue's template types would infer $attrs from that same element
+// (TS7022, "__VLS_N implicitly has type any").
+const attrs = useAttrs();
 
 const {
   defaultValue,
@@ -224,11 +229,11 @@ provideNavigationMenuContext({
     <Primitive
       :ref="forwardRef"
       :as="as"
-      :aria-label="($attrs['aria-label'] ?? 'Main') as string"
+      :aria-label="(attrs['aria-label'] ?? 'Main') as string"
       :data-orientation="orientation"
       :dir="dirRef"
       data-primitives-navigation-menu
-      v-bind="$attrs"
+      v-bind="attrs"
     >
       <slot :model-value="modelValue" />
     </Primitive>

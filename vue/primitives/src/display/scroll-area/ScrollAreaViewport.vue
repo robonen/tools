@@ -23,13 +23,18 @@ export interface ScrollAreaViewportProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { computed, onMounted, shallowRef, toRef, watch } from 'vue';
+import { computed, onMounted, shallowRef, toRef, useAttrs, watch } from 'vue';
 import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useNonce } from '../../utilities/config-provider';
 import { useScrollAreaRootContext } from './context';
 
 defineOptions({ inheritAttrs: false });
+
+// Read through useAttrs, not $attrs: the template reads them on the root
+// element, and Vue's template types would infer $attrs from that same element
+// (TS7022, "__VLS_N implicitly has type any").
+const attrs = useAttrs();
 
 const props = withDefaults(defineProps<ScrollAreaViewportProps>(), {
   tabindex: 0,
@@ -76,14 +81,14 @@ onMounted(() => {
   <Primitive
     :ref="forwardRef"
     :as="as"
-    :id="($attrs.id as string | undefined) ?? ctx.viewportId.value"
+    :id="(attrs.id as string | undefined) ?? ctx.viewportId.value"
     data-scroll-area-viewport=""
     :tabindex="tabindex"
     :style="{
       overflowX: ctx.scrollbarXEnabled.value ? 'scroll' : 'hidden',
       overflowY: ctx.scrollbarYEnabled.value ? 'scroll' : 'hidden',
     }"
-    v-bind="$attrs"
+    v-bind="attrs"
   >
     <!-- A `min-width: fit-content` inner ensures horizontal content is measurable. -->
     <div

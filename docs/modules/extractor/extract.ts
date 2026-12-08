@@ -1088,7 +1088,7 @@ function readPartOrder(indexPath: string): string[] {
   if (!existsSync(indexPath)) return [];
   const src = readFileSync(indexPath, 'utf-8');
   const order: string[] = [];
-  const re = /export\s*\{\s*default\s+as\s+(\w+)\s*\}\s*from\s*['"]\.\/[\w.-]+\.vue['"]/g;
+  const re = /export\s*\{\s*default\s+as\s+(\w+)\s*\}\s*from\s*['"]\.\/(?:components\/)?[\w.-]+\.vue['"]/g;
   let m: RegExpExecArray | null;
   while ((m = re.exec(src)) !== null) order.push(m[1]!);
   return order;
@@ -1107,8 +1107,12 @@ function roleFromName(componentName: string, base: string): string {
  * is the package subpath (e.g. `./forms/checkbox`).
  */
 function buildComponentAt(dir: string, slug: string, category: string, entryPoint: string, sfcProject?: Project): ComponentMeta | null {
-  // A component group is any dir that ships at least one .vue file.
-  const vueFiles = readdirSync(dir).filter(f => f.endsWith('.vue'));
+  // A component group is any dir that ships at least one .vue file, either
+  // next to its index.ts (legacy layout) or in `components/` (layered layout:
+  // `composables/` + `components/`, with only index.ts and demo.vue at the top).
+  const componentsDir = resolve(dir, 'components');
+  const sfcDir = existsSync(componentsDir) ? componentsDir : dir;
+  const vueFiles = readdirSync(sfcDir).filter(f => f.endsWith('.vue'));
   if (vueFiles.length === 0) return null;
 
   const base = toPascalCase(slug);
@@ -1131,7 +1135,7 @@ function buildComponentAt(dir: string, slug: string, category: string, entryPoin
   let groupDescription = '';
 
   for (const file of orderedFiles) {
-    const sfc = readFileSync(resolve(dir, file), 'utf-8');
+    const sfc = readFileSync(resolve(sfcDir, file), 'utf-8');
     const plain = extractScriptBlock(sfc, false);
     const setup = extractScriptBlock(sfc, true);
     const { props, description } = extractPartProps(plain);
@@ -1141,7 +1145,7 @@ function buildComponentAt(dir: string, slug: string, category: string, entryPoin
 
     // Emits/exposes come from the typed SFC project when it has this part;
     // the regex parser stays as the fallback for inline-literal emits.
-    const virtual = sfcProject?.getSourceFile(`${resolve(dir, file)}.ts`);
+    const virtual = sfcProject?.getSourceFile(`${resolve(sfcDir, file)}.ts`);
     let emits = virtual ? extractEmitsFrom(virtual) : [];
     if (emits.length === 0) emits = extractEmits(setup);
     const exposes = virtual ? extractExposesFrom(virtual) : [];

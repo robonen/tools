@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import { HistogramBars, HistogramRoot } from '../index';
 import type { HistogramBarChannel, HistogramData, HistogramScaleType } from '../utils';
@@ -87,72 +87,72 @@ const RootBarsHarness = defineComponent({
 // or prop change (peak scan → normalise every bin → fresh packed array).
 // ---------------------------------------------------------------------------
 
-describe('histogramMax — peak scan', () => {
-  bench('100 bins', () => {
-    histogramMax(bins100);
-  });
-
-  bench('256 bins', () => {
-    histogramMax(bins256);
-  });
-
-  bench('1000 bins', () => {
-    histogramMax(bins1000);
-  });
-
-  bench('256 bins — all zero (guard path)', () => {
-    histogramMax(binsZero256);
-  });
+it('histogramMax — peak scan', async ({ bench }) => {
+  await bench.compare(
+    bench('100 bins', () => {
+      histogramMax(bins100);
+    }),
+    bench('256 bins', () => {
+      histogramMax(bins256);
+    }),
+    bench('1000 bins', () => {
+      histogramMax(bins1000);
+    }),
+    bench('256 bins — all zero (guard path)', () => {
+      histogramMax(binsZero256);
+    }),
+  );
 });
 
-describe('projectBars — linear (peak scan + normalise + alloc)', () => {
-  bench('100 bins', () => {
-    projectBars(bins100, 'linear');
-  });
-
-  bench('256 bins', () => {
-    projectBars(bins256, 'linear');
-  });
-
-  bench('1000 bins', () => {
-    projectBars(bins1000, 'linear');
-  });
+it('projectBars — linear (peak scan + normalise + alloc)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 bins', () => {
+      projectBars(bins100, 'linear');
+    }),
+    bench('256 bins', () => {
+      projectBars(bins256, 'linear');
+    }),
+    bench('1000 bins', () => {
+      projectBars(bins1000, 'linear');
+    }),
+  );
 });
 
-describe('projectBars — log (log1p per bin + alloc)', () => {
-  bench('100 bins', () => {
-    projectBars(bins100, 'log');
-  });
-
-  bench('256 bins', () => {
-    projectBars(bins256, 'log');
-  });
-
-  bench('1000 bins', () => {
-    projectBars(bins1000, 'log');
-  });
+it('projectBars — log (log1p per bin + alloc)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 bins', () => {
+      projectBars(bins100, 'log');
+    }),
+    bench('256 bins', () => {
+      projectBars(bins256, 'log');
+    }),
+    bench('1000 bins', () => {
+      projectBars(bins1000, 'log');
+    }),
+  );
 });
 
-describe('projectBars — all-zero guard (no NaN, no divide)', () => {
-  bench('256 bins — linear', () => {
-    projectBars(binsZero256, 'linear');
-  });
-
-  bench('256 bins — log', () => {
-    projectBars(binsZero256, 'log');
-  });
+it('projectBars — all-zero guard (no NaN, no divide)', async ({ bench }) => {
+  await bench.compare(
+    bench('256 bins — linear', () => {
+      projectBars(binsZero256, 'linear');
+    }),
+    bench('256 bins — log', () => {
+      projectBars(binsZero256, 'log');
+    }),
+  );
 });
 
-describe('projectBarHeight — per-bin scalar (1000x loop)', () => {
+it('projectBarHeight — per-bin scalar (1000x loop)', async ({ bench }) => {
   const max = histogramMax(bins1000);
-
-  bench('linear x1000', () => {
-    for (let i = 0; i < bins1000.length; i++) projectBarHeight(bins1000[i]!, max, 'linear');
-  });
-
-  bench('log x1000', () => {
-    for (let i = 0; i < bins1000.length; i++) projectBarHeight(bins1000[i]!, max, 'log');
-  });
+  await bench.compare(
+    bench('linear x1000', () => {
+      for (let i = 0; i < bins1000.length; i++) projectBarHeight(bins1000[i]!, max, 'linear');
+    }),
+    bench('log x1000', () => {
+      for (let i = 0; i < bins1000.length; i++) projectBarHeight(bins1000[i]!, max, 'log');
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -161,22 +161,23 @@ describe('projectBarHeight — per-bin scalar (1000x loop)', () => {
 // resolves the record per channel; projectBars then scans + packs each.
 // ---------------------------------------------------------------------------
 
-describe('per-channel projection (RGB composite, record data)', () => {
-  bench('4 channels x 100 bins x 2 scales', () => {
-    for (const scale of SCALES) {
-      for (const ch of PRIMARIES) {
-        projectBars(getChannelBins(record100, ch, 'l'), scale);
+it('per-channel projection (RGB composite, record data)', async ({ bench }) => {
+  await bench.compare(
+    bench('4 channels x 100 bins x 2 scales', () => {
+      for (const scale of SCALES) {
+        for (const ch of PRIMARIES) {
+          projectBars(getChannelBins(record100, ch, 'l'), scale);
+        }
       }
-    }
-  });
-
-  bench('4 channels x 1000 bins x 2 scales', () => {
-    for (const scale of SCALES) {
-      for (const ch of PRIMARIES) {
-        projectBars(getChannelBins(record1000, ch, 'l'), scale);
+    }),
+    bench('4 channels x 1000 bins x 2 scales', () => {
+      for (const scale of SCALES) {
+        for (const ch of PRIMARIES) {
+          projectBars(getChannelBins(record1000, ch, 'l'), scale);
+        }
       }
-    }
-  });
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -184,30 +185,30 @@ describe('per-channel projection (RGB composite, record data)', () => {
 // own DOM node, so cost scales with the rendered bar count.
 // ---------------------------------------------------------------------------
 
-describe('HistogramRoot + HistogramBars — mount', () => {
-  bench('50 bars (linear)', () => {
-    const w = mount(RootBarsHarness, {
-      props: { data: bars50, channel: 'l', scaleType: 'linear' },
-      attachTo: document.body,
-    });
-    w.unmount();
-  });
-
-  bench('500 bars (linear)', () => {
-    const w = mount(RootBarsHarness, {
-      props: { data: bars500, channel: 'l', scaleType: 'linear' },
-      attachTo: document.body,
-    });
-    w.unmount();
-  });
-
-  bench('500 bars (log)', () => {
-    const w = mount(RootBarsHarness, {
-      props: { data: bars500, channel: 'l', scaleType: 'log' },
-      attachTo: document.body,
-    });
-    w.unmount();
-  });
+it('HistogramRoot + HistogramBars — mount', async ({ bench }) => {
+  await bench.compare(
+    bench('50 bars (linear)', () => {
+      const w = mount(RootBarsHarness, {
+        props: { data: bars50, channel: 'l', scaleType: 'linear' },
+        attachTo: document.body,
+      });
+      w.unmount();
+    }),
+    bench('500 bars (linear)', () => {
+      const w = mount(RootBarsHarness, {
+        props: { data: bars500, channel: 'l', scaleType: 'linear' },
+        attachTo: document.body,
+      });
+      w.unmount();
+    }),
+    bench('500 bars (log)', () => {
+      const w = mount(RootBarsHarness, {
+        props: { data: bars500, channel: 'l', scaleType: 'log' },
+        attachTo: document.body,
+      });
+      w.unmount();
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -215,24 +216,25 @@ describe('HistogramRoot + HistogramBars — mount', () => {
 // channel and scaleType). Re-projects + patches the existing bar tree in place.
 // ---------------------------------------------------------------------------
 
-describe('HistogramRoot + HistogramBars — update after prop change', () => {
-  bench('500 bars — scaleType linear → log', async () => {
-    const w = mount(RootBarsHarness, {
-      props: { data: bars500, channel: 'l', scaleType: 'linear' },
-      attachTo: document.body,
-    });
-    await w.setProps({ scaleType: 'log' });
-    await nextTick();
-    w.unmount();
-  });
-
-  bench('record data — channel l → rgb (expand to 3 primaries)', async () => {
-    const w = mount(RootBarsHarness, {
-      props: { data: record100, channel: 'l', scaleType: 'linear' },
-      attachTo: document.body,
-    });
-    await w.setProps({ channel: 'rgb' });
-    await nextTick();
-    w.unmount();
-  });
+it('HistogramRoot + HistogramBars — update after prop change', async ({ bench }) => {
+  await bench.compare(
+    bench('500 bars — scaleType linear → log', async () => {
+      const w = mount(RootBarsHarness, {
+        props: { data: bars500, channel: 'l', scaleType: 'linear' },
+        attachTo: document.body,
+      });
+      await w.setProps({ scaleType: 'log' });
+      await nextTick();
+      w.unmount();
+    }),
+    bench('record data — channel l → rgb (expand to 3 primaries)', async () => {
+      const w = mount(RootBarsHarness, {
+        props: { data: record100, channel: 'l', scaleType: 'linear' },
+        attachTo: document.body,
+      });
+      await w.setProps({ channel: 'rgb' });
+      await nextTick();
+      w.unmount();
+    }),
+  );
 });

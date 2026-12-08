@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import {
@@ -121,95 +121,98 @@ const trackChanges500 = makeTrackChanges(tracks500, 500);
 //    domain = [offset, offset + width / pxPerSecond] → range = [0, width].
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('ruler ticks — timecode (per pan/zoom)', () => {
-  bench('timecodeTicks — 100-clip span (~150s)', () => {
-    timecodeTicks({ domain: [0, SPAN_100], range: [0, SPAN_100 * PX_PER_SECOND], fps: FPS });
-  });
-
-  bench('timecodeTicks — 1000-clip span (~1500s)', () => {
-    timecodeTicks({ domain: [0, SPAN_1000], range: [0, SPAN_1000 * PX_PER_SECOND], fps: FPS });
-  });
-
-  bench('timecodeTicks — wide window, fixed viewport (1200px)', () => {
-    timecodeTicks({ domain: [0, SPAN_1000], range: [0, VIEWPORT_PX], fps: FPS });
-  });
+it('ruler ticks — timecode (per pan/zoom)', async ({ bench }) => {
+  await bench.compare(
+    bench('timecodeTicks — 100-clip span (~150s)', () => {
+      timecodeTicks({ domain: [0, SPAN_100], range: [0, SPAN_100 * PX_PER_SECOND], fps: FPS });
+    }),
+    bench('timecodeTicks — 1000-clip span (~1500s)', () => {
+      timecodeTicks({ domain: [0, SPAN_1000], range: [0, SPAN_1000 * PX_PER_SECOND], fps: FPS });
+    }),
+    bench('timecodeTicks — wide window, fixed viewport (1200px)', () => {
+      timecodeTicks({ domain: [0, SPAN_1000], range: [0, VIEWPORT_PX], fps: FPS });
+    }),
+  );
 });
 
-describe('ruler ticks — wall clock (per pan/zoom)', () => {
-  bench('timeTicks — 100-clip span (~150s)', () => {
-    timeTicks({ domain: [0, SPAN_100], range: [0, SPAN_100 * PX_PER_SECOND] });
-  });
-
-  bench('timeTicks — 1000-clip span (~1500s)', () => {
-    timeTicks({ domain: [0, SPAN_1000], range: [0, SPAN_1000 * PX_PER_SECOND] });
-  });
+it('ruler ticks — wall clock (per pan/zoom)', async ({ bench }) => {
+  await bench.compare(
+    bench('timeTicks — 100-clip span (~150s)', () => {
+      timeTicks({ domain: [0, SPAN_100], range: [0, SPAN_100 * PX_PER_SECOND] });
+    }),
+    bench('timeTicks — 1000-clip span (~1500s)', () => {
+      timeTicks({ domain: [0, SPAN_1000], range: [0, SPAN_1000 * PX_PER_SECOND] });
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 2. Scale projection + timecode formatting — per clip / per tick, every render.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('scale projection (scaleLinear over clips)', () => {
-  bench('scaleLinear — project 100 clip edges', () => {
-    let acc = 0;
-    for (let i = 0; i < clips100.length; i++) {
-      const c = clips100[i]!;
-      acc += scaleLinear(c.start, 0, SPAN_100, 0, VIEWPORT_PX);
-      acc += scaleLinear(c.start + c.duration, 0, SPAN_100, 0, VIEWPORT_PX);
-    }
-    return acc;
-  });
-
-  bench('scaleLinear — project 1000 clip edges', () => {
-    let acc = 0;
-    for (let i = 0; i < clips1000.length; i++) {
-      const c = clips1000[i]!;
-      acc += scaleLinear(c.start, 0, SPAN_1000, 0, VIEWPORT_PX);
-      acc += scaleLinear(c.start + c.duration, 0, SPAN_1000, 0, VIEWPORT_PX);
-    }
-    return acc;
-  });
+it('scale projection (scaleLinear over clips)', async ({ bench }) => {
+  await bench.compare(
+    bench('scaleLinear — project 100 clip edges', () => {
+      let acc = 0;
+      for (let i = 0; i < clips100.length; i++) {
+        const c = clips100[i]!;
+        acc += scaleLinear(c.start, 0, SPAN_100, 0, VIEWPORT_PX);
+        acc += scaleLinear(c.start + c.duration, 0, SPAN_100, 0, VIEWPORT_PX);
+      }
+      return acc;
+    }),
+    bench('scaleLinear — project 1000 clip edges', () => {
+      let acc = 0;
+      for (let i = 0; i < clips1000.length; i++) {
+        const c = clips1000[i]!;
+        acc += scaleLinear(c.start, 0, SPAN_1000, 0, VIEWPORT_PX);
+        acc += scaleLinear(c.start + c.duration, 0, SPAN_1000, 0, VIEWPORT_PX);
+      }
+      return acc;
+    }),
+  );
 });
 
-describe('timecode formatting (per clip label)', () => {
-  bench('timeToTimecode — 100 clip durations', () => {
-    let len = 0;
-    for (let i = 0; i < clips100.length; i++) len += timeToTimecode(clips100[i]!.duration, FPS).length;
-    return len;
-  });
-
-  bench('timeToTimecode — 1000 clip durations', () => {
-    let len = 0;
-    for (let i = 0; i < clips1000.length; i++) len += timeToTimecode(clips1000[i]!.duration, FPS).length;
-    return len;
-  });
-
-  bench('framesToTimecode — 1000 (raw, pre-converted)', () => {
-    let len = 0;
-    for (let i = 0; i < clips1000.length; i++) {
-      const frames = secondsToFrames(clips1000[i]!.start, FPS);
-      len += framesToTimecode(frames, FPS).length;
-    }
-    return len;
-  });
+it('timecode formatting (per clip label)', async ({ bench }) => {
+  await bench.compare(
+    bench('timeToTimecode — 100 clip durations', () => {
+      let len = 0;
+      for (let i = 0; i < clips100.length; i++) len += timeToTimecode(clips100[i]!.duration, FPS).length;
+      return len;
+    }),
+    bench('timeToTimecode — 1000 clip durations', () => {
+      let len = 0;
+      for (let i = 0; i < clips1000.length; i++) len += timeToTimecode(clips1000[i]!.duration, FPS).length;
+      return len;
+    }),
+    bench('framesToTimecode — 1000 (raw, pre-converted)', () => {
+      let len = 0;
+      for (let i = 0; i < clips1000.length; i++) {
+        const frames = secondsToFrames(clips1000[i]!.start, FPS);
+        len += framesToTimecode(frames, FPS).length;
+      }
+      return len;
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // 3. Snap-to-frame — keyboard nudge granularity + default snap grid.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('snapToFrame (nudge / grid granularity)', () => {
-  bench('snapToFrame — 100 clip starts', () => {
-    let acc = 0;
-    for (let i = 0; i < clips100.length; i++) acc += snapToFrame(clips100[i]!.start + 0.017, FPS);
-    return acc;
-  });
-
-  bench('snapToFrame — 1000 clip starts', () => {
-    let acc = 0;
-    for (let i = 0; i < clips1000.length; i++) acc += snapToFrame(clips1000[i]!.start + 0.017, FPS);
-    return acc;
-  });
+it('snapToFrame (nudge / grid granularity)', async ({ bench }) => {
+  await bench.compare(
+    bench('snapToFrame — 100 clip starts', () => {
+      let acc = 0;
+      for (let i = 0; i < clips100.length; i++) acc += snapToFrame(clips100[i]!.start + 0.017, FPS);
+      return acc;
+    }),
+    bench('snapToFrame — 1000 clip starts', () => {
+      let acc = 0;
+      for (let i = 0; i < clips1000.length; i++) acc += snapToFrame(clips1000[i]!.start + 0.017, FPS);
+      return acc;
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -217,29 +220,31 @@ describe('snapToFrame (nudge / grid granularity)', () => {
 //    Plus clipsDuration, the auto-duration recompute over the whole clip set.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('marquee hit-test (clipIntersectsTime per pointer move)', () => {
+it('marquee hit-test (clipIntersectsTime per pointer move)', async ({ bench }) => {
   // A simulated marquee window sweeping a fixed sub-range of the timeline.
   const from = SPAN_100 * 0.3;
   const to = SPAN_100 * 0.6;
-
-  bench('clipIntersectsTime — 100 clips', () => {
-    let hits = 0;
-    for (let i = 0; i < clips100.length; i++) if (clipIntersectsTime(clips100[i]!, from, to)) hits++;
-    return hits;
-  });
-
-  bench('clipIntersectsTime — 1000 clips', () => {
-    const f = SPAN_1000 * 0.3;
-    const t = SPAN_1000 * 0.6;
-    let hits = 0;
-    for (let i = 0; i < clips1000.length; i++) if (clipIntersectsTime(clips1000[i]!, f, t)) hits++;
-    return hits;
-  });
+  await bench.compare(
+    bench('clipIntersectsTime — 100 clips', () => {
+      let hits = 0;
+      for (let i = 0; i < clips100.length; i++) if (clipIntersectsTime(clips100[i]!, from, to)) hits++;
+      return hits;
+    }),
+    bench('clipIntersectsTime — 1000 clips', () => {
+      const f = SPAN_1000 * 0.3;
+      const t = SPAN_1000 * 0.6;
+      let hits = 0;
+      for (let i = 0; i < clips1000.length; i++) if (clipIntersectsTime(clips1000[i]!, f, t)) hits++;
+      return hits;
+    }),
+  );
 });
 
-describe('clipsDuration (auto-duration recompute)', () => {
-  bench('clipsDuration — 100 clips', () => clipsDuration(clips100));
-  bench('clipsDuration — 1000 clips', () => clipsDuration(clips1000));
+it('clipsDuration (auto-duration recompute)', async ({ bench }) => {
+  await bench.compare(
+    bench('clipsDuration — 100 clips', () => clipsDuration(clips100)),
+    bench('clipsDuration — 1000 clips', () => clipsDuration(clips1000)),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -247,30 +252,31 @@ describe('clipsDuration (auto-duration recompute)', () => {
 //    This is the React-Flow-style applyNodeChanges hot path.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('applyClipChanges (controlled reducer)', () => {
-  bench('applyClipChanges — 100 clips / 100 changes', () => {
-    applyClipChanges(clips100, clipChanges100);
-  });
-
-  bench('applyClipChanges — 1000 clips / 1000 changes', () => {
-    applyClipChanges(clips1000, clipChanges1000);
-  });
-
-  bench('applyClipChanges — 1000 clips / single move', () => {
-    applyClipChanges(clips1000, [
-      { type: 'move', id: 'c500', trackId: 't0', start: 999 },
-    ]);
-  });
+it('applyClipChanges (controlled reducer)', async ({ bench }) => {
+  await bench.compare(
+    bench('applyClipChanges — 100 clips / 100 changes', () => {
+      applyClipChanges(clips100, clipChanges100);
+    }),
+    bench('applyClipChanges — 1000 clips / 1000 changes', () => {
+      applyClipChanges(clips1000, clipChanges1000);
+    }),
+    bench('applyClipChanges — 1000 clips / single move', () => {
+      applyClipChanges(clips1000, [
+        { type: 'move', id: 'c500', trackId: 't0', start: 999 },
+      ]);
+    }),
+  );
 });
 
-describe('applyTrackChanges (controlled reducer)', () => {
-  bench('applyTrackChanges — 50 tracks / 50 patches', () => {
-    applyTrackChanges(tracks50, trackChanges50);
-  });
-
-  bench('applyTrackChanges — 500 tracks / 500 patches', () => {
-    applyTrackChanges(tracks500, trackChanges500);
-  });
+it('applyTrackChanges (controlled reducer)', async ({ bench }) => {
+  await bench.compare(
+    bench('applyTrackChanges — 50 tracks / 50 patches', () => {
+      applyTrackChanges(tracks50, trackChanges50);
+    }),
+    bench('applyTrackChanges — 500 tracks / 500 patches', () => {
+      applyTrackChanges(tracks500, trackChanges500);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -329,16 +335,17 @@ function makeTimeline(tracks: TimelineTrackData[], initialClips: TimelineClipDat
   });
 }
 
-describe('TimelineRoot — mount (full tree)', () => {
-  bench('mount — 4 tracks / 50 clips', () => {
-    const w = mount(makeTimeline(tracks50.slice(0, 4), clips50), { attachTo: document.body });
-    w.unmount();
-  });
-
-  bench('mount — 8 tracks / 500 clips', () => {
-    const w = mount(makeTimeline(tracks500.slice(0, 8), clips500), { attachTo: document.body });
-    w.unmount();
-  });
+it('TimelineRoot — mount (full tree)', async ({ bench }) => {
+  await bench.compare(
+    bench('mount — 4 tracks / 50 clips', () => {
+      const w = mount(makeTimeline(tracks50.slice(0, 4), clips50), { attachTo: document.body });
+      w.unmount();
+    }),
+    bench('mount — 8 tracks / 500 clips', () => {
+      const w = mount(makeTimeline(tracks500.slice(0, 8), clips500), { attachTo: document.body });
+      w.unmount();
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -347,51 +354,52 @@ describe('TimelineRoot — mount (full tree)', () => {
 //    swap re-reconciles the internal shallowRef Map.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('TimelineRoot — update after prop change', () => {
-  bench('zoom change (pxPerSecond) — 8 tracks / 500 clips', async () => {
-    const w = mount(makeTimeline(tracks500.slice(0, 8), clips500), { attachTo: document.body });
-    await w.setProps({ pxPerSecond: PX_PER_SECOND * 2 });
-    w.unmount();
-  });
-
-  bench('clips-array swap — 8 tracks / 500 clips', async () => {
-    const Comp = defineComponent({
-      setup() {
-        const clipsRef = ref<TimelineClipData[]>(clips500.map(c => ({ ...c })));
-        const tracks = tracks500.slice(0, 8);
-        const swap = () => {
-          // Shift every start by a frame (new objects → reconcile path).
-          clipsRef.value = clipsRef.value.map(c => ({ ...c, start: c.start + 1 / FPS }));
-        };
-        return { clipsRef, tracks, swap };
-      },
-      render() {
-        return h(
-          TimelineRoot,
-          { tracks: this.tracks, clips: this.clipsRef, pxPerSecond: PX_PER_SECOND, fps: FPS, style: 'width:1200px;display:block;' },
-          {
-            default: () => h(
-              TimelineTracks,
-              { style: 'position:relative;display:block;width:1200px;height:600px;' },
-              {
-                default: () => this.tracks.map(t => h(
-                  TimelineTrack,
-                  { trackId: t.id, key: t.id, style: 'position:relative;display:block;' },
-                  {
-                    default: () => this.clipsRef
-                      .filter(c => c.trackId === t.id)
-                      .map(c => h(TimelineClip, { clipId: c.id, key: c.id }, { default: () => c.label })),
-                  },
-                )),
-              },
-            ),
-          },
-        );
-      },
-    });
-    const w = mount(Comp, { attachTo: document.body });
-    (w.vm as unknown as { swap: () => void }).swap();
-    await w.vm.$nextTick();
-    w.unmount();
-  });
+it('TimelineRoot — update after prop change', async ({ bench }) => {
+  await bench.compare(
+    bench('zoom change (pxPerSecond) — 8 tracks / 500 clips', async () => {
+      const w = mount(makeTimeline(tracks500.slice(0, 8), clips500), { attachTo: document.body });
+      await w.setProps({ pxPerSecond: PX_PER_SECOND * 2 });
+      w.unmount();
+    }),
+    bench('clips-array swap — 8 tracks / 500 clips', async () => {
+      const Comp = defineComponent({
+        setup() {
+          const clipsRef = ref<TimelineClipData[]>(clips500.map(c => ({ ...c })));
+          const tracks = tracks500.slice(0, 8);
+          const swap = () => {
+            // Shift every start by a frame (new objects → reconcile path).
+            clipsRef.value = clipsRef.value.map(c => ({ ...c, start: c.start + 1 / FPS }));
+          };
+          return { clipsRef, tracks, swap };
+        },
+        render() {
+          return h(
+            TimelineRoot,
+            { tracks: this.tracks, clips: this.clipsRef, pxPerSecond: PX_PER_SECOND, fps: FPS, style: 'width:1200px;display:block;' },
+            {
+              default: () => h(
+                TimelineTracks,
+                { style: 'position:relative;display:block;width:1200px;height:600px;' },
+                {
+                  default: () => this.tracks.map(t => h(
+                    TimelineTrack,
+                    { trackId: t.id, key: t.id, style: 'position:relative;display:block;' },
+                    {
+                      default: () => this.clipsRef
+                        .filter(c => c.trackId === t.id)
+                        .map(c => h(TimelineClip, { clipId: c.id, key: c.id }, { default: () => c.label })),
+                    },
+                  )),
+                },
+              ),
+            },
+          );
+        },
+      });
+      const w = mount(Comp, { attachTo: document.body });
+      (w.vm as unknown as { swap: () => void }).swap();
+      await w.vm.$nextTick();
+      w.unmount();
+    }),
+  );
 });

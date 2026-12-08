@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h, nextTick, render, shallowRef } from 'vue';
 import { computeFrame, resolveAxisLock, usePointerDrag } from '..';
 import type { DragBounds, DragModifiers, EffectiveAxis, Point } from '..';
@@ -52,22 +52,21 @@ const MODS_1000 = buildModifierStream(1000);
 // resolveAxisLock — the per-frame axis-lock decision (called once per flush).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('resolveAxisLock — per-frame axis decision', () => {
-  bench('static axis "x" — fast path (100 frames)', () => {
-    for (let i = 0; i < 100; i++) resolveAxisLock('x', true, MODS_100[i]!, STREAM_100[i]!);
-  });
-
-  bench('axis "both", no shift-lock (100 frames)', () => {
-    for (let i = 0; i < 100; i++) resolveAxisLock('both', false, MODS_100[i]!, STREAM_100[i]!);
-  });
-
-  bench('axis "both" + shift-lock dominant-axis pick (100 frames)', () => {
-    for (let i = 0; i < 100; i++) resolveAxisLock('both', true, MODS_100[i]!, STREAM_100[i]!);
-  });
-
-  bench('axis "both" + shift-lock dominant-axis pick (1000 frames)', () => {
-    for (let i = 0; i < 1000; i++) resolveAxisLock('both', true, MODS_1000[i]!, STREAM_1000[i]!);
-  });
+it('resolveAxisLock — per-frame axis decision', async ({ bench }) => {
+  await bench.compare(
+    bench('static axis "x" — fast path (100 frames)', () => {
+      for (let i = 0; i < 100; i++) resolveAxisLock('x', true, MODS_100[i]!, STREAM_100[i]!);
+    }),
+    bench('axis "both", no shift-lock (100 frames)', () => {
+      for (let i = 0; i < 100; i++) resolveAxisLock('both', false, MODS_100[i]!, STREAM_100[i]!);
+    }),
+    bench('axis "both" + shift-lock dominant-axis pick (100 frames)', () => {
+      for (let i = 0; i < 100; i++) resolveAxisLock('both', true, MODS_100[i]!, STREAM_100[i]!);
+    }),
+    bench('axis "both" + shift-lock dominant-axis pick (1000 frames)', () => {
+      for (let i = 0; i < 1000; i++) resolveAxisLock('both', true, MODS_1000[i]!, STREAM_1000[i]!);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -75,95 +74,95 @@ describe('resolveAxisLock — per-frame axis decision', () => {
 // This is THE hot path: one call per coalesced rAF flush per active gesture.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('computeFrame — single frame (feature on/off matrix)', () => {
-  bench('free move, no snap/bounds/rect', () => {
-    computeFrame({
-      start: ORIGIN,
-      last: { x: 137, y: 211 },
-      rect: undefined,
-      axis: 'none',
-      snapGrid: undefined,
-      bounds: undefined,
-      prevTotal: ORIGIN,
-    });
-  });
-
-  bench('axis-locked + scalar snap + bounds + rect (all features)', () => {
-    computeFrame({
-      start: ORIGIN,
-      last: { x: 137, y: 211 },
-      rect: RECT,
-      axis: 'x',
-      snapGrid: 10,
-      bounds: BOUNDS,
-      prevTotal: { x: 50, y: 0 },
-    });
-  });
-
-  bench('tuple snap + bounds (per-axis grid)', () => {
-    computeFrame({
-      start: ORIGIN,
-      last: { x: 137, y: 211 },
-      rect: RECT,
-      axis: 'none',
-      snapGrid: [10, 25],
-      bounds: BOUNDS,
-      prevTotal: { x: 40, y: 60 },
-    });
-  });
-});
-
-describe('computeFrame — full gesture stream', () => {
-  bench('100 frames — free move (no snap/bounds)', () => {
-    const prev: Point = { x: 0, y: 0 };
-    for (let i = 0; i < 100; i++) {
-      const f = computeFrame({
+it('computeFrame — single frame (feature on/off matrix)', async ({ bench }) => {
+  await bench.compare(
+    bench('free move, no snap/bounds/rect', () => {
+      computeFrame({
         start: ORIGIN,
-        last: STREAM_100[i]!,
+        last: { x: 137, y: 211 },
         rect: undefined,
         axis: 'none',
         snapGrid: undefined,
         bounds: undefined,
-        prevTotal: prev,
+        prevTotal: ORIGIN,
       });
-      prev.x = f.total.x;
-      prev.y = f.total.y;
-    }
-  });
-
-  bench('100 frames — snap + bounds + rect', () => {
-    const prev: Point = { x: 0, y: 0 };
-    for (let i = 0; i < 100; i++) {
-      const f = computeFrame({
+    }),
+    bench('axis-locked + scalar snap + bounds + rect (all features)', () => {
+      computeFrame({
         start: ORIGIN,
-        last: STREAM_100[i]!,
+        last: { x: 137, y: 211 },
         rect: RECT,
-        axis: 'none',
+        axis: 'x',
         snapGrid: 10,
         bounds: BOUNDS,
-        prevTotal: prev,
+        prevTotal: { x: 50, y: 0 },
       });
-      prev.x = f.total.x;
-      prev.y = f.total.y;
-    }
-  });
-
-  bench('1000 frames — snap + bounds + rect (stress)', () => {
-    const prev: Point = { x: 0, y: 0 };
-    for (let i = 0; i < 1000; i++) {
-      const f = computeFrame({
+    }),
+    bench('tuple snap + bounds (per-axis grid)', () => {
+      computeFrame({
         start: ORIGIN,
-        last: STREAM_1000[i]!,
+        last: { x: 137, y: 211 },
         rect: RECT,
         axis: 'none',
-        snapGrid: 10,
+        snapGrid: [10, 25],
         bounds: BOUNDS,
-        prevTotal: prev,
+        prevTotal: { x: 40, y: 60 },
       });
-      prev.x = f.total.x;
-      prev.y = f.total.y;
-    }
-  });
+    }),
+  );
+});
+
+it('computeFrame — full gesture stream', async ({ bench }) => {
+  await bench.compare(
+    bench('100 frames — free move (no snap/bounds)', () => {
+      const prev: Point = { x: 0, y: 0 };
+      for (let i = 0; i < 100; i++) {
+        const f = computeFrame({
+          start: ORIGIN,
+          last: STREAM_100[i]!,
+          rect: undefined,
+          axis: 'none',
+          snapGrid: undefined,
+          bounds: undefined,
+          prevTotal: prev,
+        });
+        prev.x = f.total.x;
+        prev.y = f.total.y;
+      }
+    }),
+    bench('100 frames — snap + bounds + rect', () => {
+      const prev: Point = { x: 0, y: 0 };
+      for (let i = 0; i < 100; i++) {
+        const f = computeFrame({
+          start: ORIGIN,
+          last: STREAM_100[i]!,
+          rect: RECT,
+          axis: 'none',
+          snapGrid: 10,
+          bounds: BOUNDS,
+          prevTotal: prev,
+        });
+        prev.x = f.total.x;
+        prev.y = f.total.y;
+      }
+    }),
+    bench('1000 frames — snap + bounds + rect (stress)', () => {
+      const prev: Point = { x: 0, y: 0 };
+      for (let i = 0; i < 1000; i++) {
+        const f = computeFrame({
+          start: ORIGIN,
+          last: STREAM_1000[i]!,
+          rect: RECT,
+          axis: 'none',
+          snapGrid: 10,
+          bounds: BOUNDS,
+          prevTotal: prev,
+        });
+        prev.x = f.total.x;
+        prev.y = f.total.y;
+      }
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -193,18 +192,18 @@ function simulateFlush(
   return prev;
 }
 
-describe('simulated flush() pipeline — resolveAxisLock + computeFrame', () => {
-  bench('100 moves — shift-lock, no snap/bounds', () => {
-    simulateFlush(STREAM_100, MODS_100, false);
-  });
-
-  bench('100 moves — shift-lock + snap + bounds + rect', () => {
-    simulateFlush(STREAM_100, MODS_100, true);
-  });
-
-  bench('1000 moves — shift-lock + snap + bounds + rect (stress)', () => {
-    simulateFlush(STREAM_1000, MODS_1000, true);
-  });
+it('simulated flush() pipeline — resolveAxisLock + computeFrame', async ({ bench }) => {
+  await bench.compare(
+    bench('100 moves — shift-lock, no snap/bounds', () => {
+      simulateFlush(STREAM_100, MODS_100, false);
+    }),
+    bench('100 moves — shift-lock + snap + bounds + rect', () => {
+      simulateFlush(STREAM_100, MODS_100, true);
+    }),
+    bench('1000 moves — shift-lock + snap + bounds + rect (stress)', () => {
+      simulateFlush(STREAM_1000, MODS_1000, true);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -240,18 +239,19 @@ const DraggableHost = defineComponent({
   },
 });
 
-describe('usePointerDrag — mount N instances', () => {
-  bench('mount 50 draggable handles', () => {
-    const container = document.createElement('div');
-    render(h(DraggableHost, { count: 50 }), container);
-    render(null, container);
-  });
-
-  bench('mount 500 draggable handles (stress)', () => {
-    const container = document.createElement('div');
-    render(h(DraggableHost, { count: 500 }), container);
-    render(null, container);
-  });
+it('usePointerDrag — mount N instances', async ({ bench }) => {
+  await bench.compare(
+    bench('mount 50 draggable handles', () => {
+      const container = document.createElement('div');
+      render(h(DraggableHost, { count: 50 }), container);
+      render(null, container);
+    }),
+    bench('mount 500 draggable handles (stress)', () => {
+      const container = document.createElement('div');
+      render(h(DraggableHost, { count: 500 }), container);
+      render(null, container);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -259,13 +259,13 @@ describe('usePointerDrag — mount N instances', () => {
 // teardown (onScopeDispose) + re-setup cost of the drag wiring under churn.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('usePointerDrag — update after prop change', () => {
-  bench('50 handles → re-render to 60 handles', () => {
+it('usePointerDrag — update after prop change', async ({ bench }) => {
+  await bench('50 handles → re-render to 60 handles', () => {
     const container = document.createElement('div');
     render(h(DraggableHost, { count: 50 }), container);
     render(h(DraggableHost, { count: 60 }), container);
     render(null, container);
-  });
+  }).run();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -283,8 +283,8 @@ function raf(): Promise<void> {
   return new Promise(resolve => requestAnimationFrame(() => resolve()));
 }
 
-describe('usePointerDrag — live event round-trip (rAF-coalesced)', () => {
-  bench('mount + down + 20 moves + up', async () => {
+it('usePointerDrag — live event round-trip (rAF-coalesced)', async ({ bench }) => {
+  await bench('mount + down + 20 moves + up', async () => {
     const el = shallowRef<HTMLElement | null>(null);
     const Harness = defineComponent({
       setup() {
@@ -309,5 +309,5 @@ describe('usePointerDrag — live event round-trip (rAF-coalesced)', () => {
 
     render(null, container);
     container.remove();
-  });
+  }).run();
 });

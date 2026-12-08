@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import {
   buildBezierPath,
   buildPolylinePath,
@@ -77,32 +77,34 @@ const dragPath = makePath(64);
 // evalCubicBezier — point on a cubic bezier, evaluated over many parameters.
 // ---------------------------------------------------------------------------
 
-describe('evalCubicBezier — sweep t', () => {
-  bench('100 params', () => {
-    for (let i = 0; i < params100.length; i++)
-      evalCubicBezier(B0, B1, B2, B3, params100[i]!);
-  });
-
-  bench('1000 params', () => {
-    for (let i = 0; i < params1000.length; i++)
-      evalCubicBezier(B0, B1, B2, B3, params1000[i]!);
-  });
+it('evalCubicBezier — sweep t', async ({ bench }) => {
+  await bench.compare(
+    bench('100 params', () => {
+      for (let i = 0; i < params100.length; i++)
+        evalCubicBezier(B0, B1, B2, B3, params100[i]!);
+    }),
+    bench('1000 params', () => {
+      for (let i = 0; i < params1000.length; i++)
+        evalCubicBezier(B0, B1, B2, B3, params1000[i]!);
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
 // cubicBezierTangent — derivative/handle direction, evaluated over many t.
 // ---------------------------------------------------------------------------
 
-describe('cubicBezierTangent — sweep t', () => {
-  bench('100 params', () => {
-    for (let i = 0; i < params100.length; i++)
-      cubicBezierTangent(B0, B1, B2, B3, params100[i]!);
-  });
-
-  bench('1000 params', () => {
-    for (let i = 0; i < params1000.length; i++)
-      cubicBezierTangent(B0, B1, B2, B3, params1000[i]!);
-  });
+it('cubicBezierTangent — sweep t', async ({ bench }) => {
+  await bench.compare(
+    bench('100 params', () => {
+      for (let i = 0; i < params100.length; i++)
+        cubicBezierTangent(B0, B1, B2, B3, params100[i]!);
+    }),
+    bench('1000 params', () => {
+      for (let i = 0; i < params1000.length; i++)
+        cubicBezierTangent(B0, B1, B2, B3, params1000[i]!);
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -111,29 +113,29 @@ describe('cubicBezierTangent — sweep t', () => {
 // `cubicBezier1D` benched alongside as the scalar primitive it builds on.
 // ---------------------------------------------------------------------------
 
-describe('solveBezierX — ease (x→y)', () => {
-  bench('100 params', () => {
-    for (let i = 0; i < params100.length; i++)
-      solveBezierX(EASE.x1, EASE.y1, EASE.x2, EASE.y2, params100[i]!);
-  });
-
-  bench('1000 params', () => {
-    for (let i = 0; i < params1000.length; i++)
-      solveBezierX(EASE.x1, EASE.y1, EASE.x2, EASE.y2, params1000[i]!);
-  });
-
-  // Identity easing (x1===y1 && x2===y2) short-circuits — establishes the floor.
-  bench('1000 params — identity short-circuit', () => {
-    for (let i = 0; i < params1000.length; i++)
-      solveBezierX(0, 0, 1, 1, params1000[i]!);
-  });
+it('solveBezierX — ease (x→y)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 params', () => {
+      for (let i = 0; i < params100.length; i++)
+        solveBezierX(EASE.x1, EASE.y1, EASE.x2, EASE.y2, params100[i]!);
+    }),
+    bench('1000 params', () => {
+      for (let i = 0; i < params1000.length; i++)
+        solveBezierX(EASE.x1, EASE.y1, EASE.x2, EASE.y2, params1000[i]!);
+    }),
+    // Identity easing (x1===y1 && x2===y2) short-circuits — establishes the floor.
+    bench('1000 params — identity short-circuit', () => {
+      for (let i = 0; i < params1000.length; i++)
+        solveBezierX(0, 0, 1, 1, params1000[i]!);
+    }),
+  );
 });
 
-describe('cubicBezier1D — scalar Bernstein', () => {
-  bench('1000 params', () => {
+it('cubicBezier1D — scalar Bernstein', async ({ bench }) => {
+  await bench('1000 params', () => {
     for (let i = 0; i < params1000.length; i++)
       cubicBezier1D(0, EASE.x1, EASE.x2, 1, params1000[i]!);
-  });
+  }).run();
 });
 
 // ---------------------------------------------------------------------------
@@ -141,26 +143,25 @@ describe('cubicBezier1D — scalar Bernstein', () => {
 // knot count (segment locating cost) and sample count (per-frame evaluation).
 // ---------------------------------------------------------------------------
 
-describe('catmullRom — sweep t', () => {
-  bench('50 knots × 100 params', () => {
-    for (let i = 0; i < params100.length; i++)
-      catmullRom(path50, params100[i]!);
-  });
-
-  bench('500 knots × 100 params', () => {
-    for (let i = 0; i < params100.length; i++)
-      catmullRom(path500, params100[i]!);
-  });
-
-  bench('500 knots × 1000 params', () => {
-    for (let i = 0; i < params1000.length; i++)
-      catmullRom(path500, params1000[i]!);
-  });
-
-  bench('500 knots × 1000 params — closed', () => {
-    for (let i = 0; i < params1000.length; i++)
-      catmullRom(path500, params1000[i]!, { closed: true });
-  });
+it('catmullRom — sweep t', async ({ bench }) => {
+  await bench.compare(
+    bench('50 knots × 100 params', () => {
+      for (let i = 0; i < params100.length; i++)
+        catmullRom(path50, params100[i]!);
+    }),
+    bench('500 knots × 100 params', () => {
+      for (let i = 0; i < params100.length; i++)
+        catmullRom(path500, params100[i]!);
+    }),
+    bench('500 knots × 1000 params', () => {
+      for (let i = 0; i < params1000.length; i++)
+        catmullRom(path500, params1000[i]!);
+    }),
+    bench('500 knots × 1000 params — closed', () => {
+      for (let i = 0; i < params1000.length; i++)
+        catmullRom(path500, params1000[i]!, { closed: true });
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -170,123 +171,125 @@ describe('catmullRom — sweep t', () => {
 // frame. Split into "build" and "build + apply 256-LUT" benches.
 // ---------------------------------------------------------------------------
 
-describe('monotoneCubic — build', () => {
-  bench('100 knots', () => {
-    monotoneCubic(knots100);
-  });
-
-  bench('1000 knots', () => {
-    monotoneCubic(knots1000);
-  });
+it('monotoneCubic — build', async ({ bench }) => {
+  await bench.compare(
+    bench('100 knots', () => {
+      monotoneCubic(knots100);
+    }),
+    bench('1000 knots', () => {
+      monotoneCubic(knots1000);
+    }),
+  );
 });
 
-describe('monotoneCubic — apply (pre-built fn)', () => {
+it('monotoneCubic — apply (pre-built fn)', async ({ bench }) => {
   const f100 = monotoneCubic(knots100);
   const f1000 = monotoneCubic(knots1000);
-
-  bench('100 knots → 256-LUT', () => {
-    toLUT(f100, 256);
-  });
-
-  bench('1000 knots → 256-LUT', () => {
-    toLUT(f1000, 256);
-  });
-
-  // 8-bit channel LUT — the full per-channel color-correction pass.
-  bench('1000 knots → 1024-LUT', () => {
-    toLUT(f1000, 1024);
-  });
+  await bench.compare(
+    bench('100 knots → 256-LUT', () => {
+      toLUT(f100, 256);
+    }),
+    bench('1000 knots → 256-LUT', () => {
+      toLUT(f1000, 256);
+    }),
+    // 8-bit channel LUT — the full per-channel color-correction pass.
+    bench('1000 knots → 1024-LUT', () => {
+      toLUT(f1000, 1024);
+    }),
+  );
 });
 
-describe('monotoneCubic — build + apply (knots changed)', () => {
-  bench('100 knots → build + 256-LUT', () => {
-    toLUT(monotoneCubic(knots100), 256);
-  });
-
-  bench('1000 knots → build + 256-LUT', () => {
-    toLUT(monotoneCubic(knots1000), 256);
-  });
+it('monotoneCubic — build + apply (knots changed)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 knots → build + 256-LUT', () => {
+      toLUT(monotoneCubic(knots100), 256);
+    }),
+    bench('1000 knots → build + 256-LUT', () => {
+      toLUT(monotoneCubic(knots1000), 256);
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
 // linearInterpolate — binary-search piecewise-linear lookup over many queries.
 // ---------------------------------------------------------------------------
 
-describe('linearInterpolate — query sweep', () => {
-  bench('100 knots × 1000 queries', () => {
-    for (let i = 0; i < params1000.length; i++)
-      linearInterpolate(knots100, params1000[i]!);
-  });
-
-  bench('1000 knots × 1000 queries', () => {
-    for (let i = 0; i < params1000.length; i++)
-      linearInterpolate(knots1000, params1000[i]!);
-  });
+it('linearInterpolate — query sweep', async ({ bench }) => {
+  await bench.compare(
+    bench('100 knots × 1000 queries', () => {
+      for (let i = 0; i < params1000.length; i++)
+        linearInterpolate(knots100, params1000[i]!);
+    }),
+    bench('1000 knots × 1000 queries', () => {
+      for (let i = 0; i < params1000.length; i++)
+        linearInterpolate(knots1000, params1000[i]!);
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
 // Polyline sampling — turn a parametric/scalar curve into render-ready points.
 // ---------------------------------------------------------------------------
 
-describe('sampleToPolyline — bezier curve', () => {
+it('sampleToPolyline — bezier curve', async ({ bench }) => {
   const curve = (t: number): Point => evalCubicBezier(B0, B1, B2, B3, t);
-
-  bench('100 segments', () => {
-    sampleToPolyline(curve, 100);
-  });
-
-  bench('1000 segments', () => {
-    sampleToPolyline(curve, 1000);
-  });
+  await bench.compare(
+    bench('100 segments', () => {
+      sampleToPolyline(curve, 100);
+    }),
+    bench('1000 segments', () => {
+      sampleToPolyline(curve, 1000);
+    }),
+  );
 });
 
-describe('sampleFnToPolyline — monotone curve', () => {
+it('sampleFnToPolyline — monotone curve', async ({ bench }) => {
   const f = monotoneCubic(knots100);
-
-  bench('100 segments', () => {
-    sampleFnToPolyline(f, 0, 1, 100);
-  });
-
-  bench('1000 segments', () => {
-    sampleFnToPolyline(f, 0, 1, 1000);
-  });
+  await bench.compare(
+    bench('100 segments', () => {
+      sampleFnToPolyline(f, 0, 1, 100);
+    }),
+    bench('1000 segments', () => {
+      sampleFnToPolyline(f, 0, 1, 1000);
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
 // SVG path string building — runs on every reactive re-render of a curve.
 // ---------------------------------------------------------------------------
 
-describe('buildPolylinePath — string concat', () => {
+it('buildPolylinePath — string concat', async ({ bench }) => {
   const poly100 = sampleToPolyline((t: number) => evalCubicBezier(B0, B1, B2, B3, t), 100);
   const poly1000 = sampleToPolyline((t: number) => evalCubicBezier(B0, B1, B2, B3, t), 1000);
-
-  bench('100 points', () => {
-    buildPolylinePath(poly100);
-  });
-
-  bench('1000 points', () => {
-    buildPolylinePath(poly1000);
-  });
+  await bench.compare(
+    bench('100 points', () => {
+      buildPolylinePath(poly100);
+    }),
+    bench('1000 points', () => {
+      buildPolylinePath(poly1000);
+    }),
+  );
 });
 
-describe('buildSmoothPath — Catmull-Rom cubics', () => {
-  bench('50 points', () => {
-    buildSmoothPath(path50);
-  });
-
-  bench('500 points', () => {
-    buildSmoothPath(path500);
-  });
-
-  bench('500 points — tension 0.5', () => {
-    buildSmoothPath(path500, 0.5);
-  });
+it('buildSmoothPath — Catmull-Rom cubics', async ({ bench }) => {
+  await bench.compare(
+    bench('50 points', () => {
+      buildSmoothPath(path50);
+    }),
+    bench('500 points', () => {
+      buildSmoothPath(path500);
+    }),
+    bench('500 points — tension 0.5', () => {
+      buildSmoothPath(path500, 0.5);
+    }),
+  );
 });
 
-describe('buildBezierPath — single segment', () => {
-  bench('1 segment', () => {
+it('buildBezierPath — single segment', async ({ bench }) => {
+  await bench('1 segment', () => {
     buildBezierPath(B0, B1, B2, B3);
-  });
+  }).run();
 });
 
 // ---------------------------------------------------------------------------
@@ -295,8 +298,8 @@ describe('buildBezierPath — single segment', () => {
 // end-to-end per-frame cost during an interactive curve/handle drag.
 // ---------------------------------------------------------------------------
 
-describe('pointer-move — smooth path rebuild', () => {
-  bench('drag mutate + buildSmoothPath (64 points)', () => {
+it('pointer-move — smooth path rebuild', async ({ bench }) => {
+  await bench('drag mutate + buildSmoothPath (64 points)', () => {
     // Move one control point along a deterministic path (no Math.random).
     const i = 32;
     const base = dragPath[i]!;
@@ -304,16 +307,16 @@ describe('pointer-move — smooth path rebuild', () => {
     buildSmoothPath(dragPath);
     // Restore so the fixture stays stable across iterations.
     dragPath[i] = base;
-  });
+  }).run();
 });
 
-describe('pointer-move — curve recompute', () => {
+it('pointer-move — curve recompute', async ({ bench }) => {
   // Drag a tone-curve knot → rebuild monotone interpolant → re-apply 256-LUT.
-  bench('mutate knot + monotoneCubic + 256-LUT (100 knots)', () => {
+  await bench('mutate knot + monotoneCubic + 256-LUT (100 knots)', () => {
     const i = 50;
     const base = knots100[i]!;
     knots100[i] = { x: base.x, y: base.y + 0.01 };
     toLUT(monotoneCubic(knots100), 256);
     knots100[i] = base;
-  });
+  }).run();
 });

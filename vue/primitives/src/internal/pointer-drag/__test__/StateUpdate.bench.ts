@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { reactive } from 'vue';
 
 // Isolates the core of the usePointerDrag fix. The drag state used to be a deep
@@ -55,12 +55,13 @@ const plainState = makeShape();
 
 const FRAMES = 1000;
 
-describe('drag-state per-frame writes — OLD reactive() vs NEW plain object', () => {
-  bench('OLD — reactive() state · 1000 frames', () => {
-    for (let i = 0; i < FRAMES; i++) writeFrame(reactiveState, i);
-  });
-
-  bench('NEW — plain object state · 1000 frames', () => {
-    for (let i = 0; i < FRAMES; i++) writeFrame(plainState, i);
-  });
+it('drag-state per-frame writes — OLD reactive() vs NEW plain object', async ({ bench }) => {
+  await bench.compare(
+    bench('OLD — reactive() state · 1000 frames', () => {
+      for (let i = 0; i < FRAMES; i++) writeFrame(reactiveState, i);
+    }),
+    bench('NEW — plain object state · 1000 frames', () => {
+      for (let i = 0; i < FRAMES; i++) writeFrame(plainState, i);
+    }),
+  );
 });

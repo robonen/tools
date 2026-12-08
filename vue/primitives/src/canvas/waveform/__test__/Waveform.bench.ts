@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import { mount } from '@vue/test-utils';
 import { buildSmoothPath } from '../../../internal/spline';
@@ -54,14 +54,15 @@ const PATH_POINTS_1024 = buildPathPoints(PEAKS_10000, WIDTH_LARGE, 120, 1024, SI
 // countBars — cheap per-render geometry guard (runs on every width change).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('countBars', () => {
-  bench('small body (300px)', () => {
-    countBars(WIDTH_SMALL, BAR_WIDTH, BAR_GAP);
-  });
-
-  bench('large body (1800px)', () => {
-    countBars(WIDTH_LARGE, BAR_WIDTH, BAR_GAP);
-  });
+it('countBars', async ({ bench }) => {
+  await bench.compare(
+    bench('small body (300px)', () => {
+      countBars(WIDTH_SMALL, BAR_WIDTH, BAR_GAP);
+    }),
+    bench('large body (1800px)', () => {
+      countBars(WIDTH_LARGE, BAR_WIDTH, BAR_GAP);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -70,48 +71,48 @@ describe('countBars', () => {
 // stress combinations.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('resamplePeaks — by source length (100 buckets)', () => {
-  bench('100 peaks', () => {
-    resamplePeaks(PEAKS_100, 100, SIGNED);
-  });
-
-  bench('1000 peaks', () => {
-    resamplePeaks(PEAKS_1000, 100, SIGNED);
-  });
-
-  bench('10000 peaks', () => {
-    resamplePeaks(PEAKS_10000, 100, SIGNED);
-  });
-
-  bench('10000 peaks (Float32Array)', () => {
-    resamplePeaks(PEAKS_F32_10000, 100, SIGNED);
-  });
+it('resamplePeaks — by source length (100 buckets)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 peaks', () => {
+      resamplePeaks(PEAKS_100, 100, SIGNED);
+    }),
+    bench('1000 peaks', () => {
+      resamplePeaks(PEAKS_1000, 100, SIGNED);
+    }),
+    bench('10000 peaks', () => {
+      resamplePeaks(PEAKS_10000, 100, SIGNED);
+    }),
+    bench('10000 peaks (Float32Array)', () => {
+      resamplePeaks(PEAKS_F32_10000, 100, SIGNED);
+    }),
+  );
 });
 
-describe('resamplePeaks — by bucket count (10000 peaks)', () => {
-  bench('100 buckets', () => {
-    resamplePeaks(PEAKS_10000, 100, SIGNED);
-  });
-
-  bench('600 buckets', () => {
-    resamplePeaks(PEAKS_10000, 600, SIGNED);
-  });
-
-  bench('upsample → 2000 buckets', () => {
-    resamplePeaks(PEAKS_10000, 2000, SIGNED);
-  });
+it('resamplePeaks — by bucket count (10000 peaks)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 buckets', () => {
+      resamplePeaks(PEAKS_10000, 100, SIGNED);
+    }),
+    bench('600 buckets', () => {
+      resamplePeaks(PEAKS_10000, 600, SIGNED);
+    }),
+    bench('upsample → 2000 buckets', () => {
+      resamplePeaks(PEAKS_10000, 2000, SIGNED);
+    }),
+  );
 });
 
-describe('resamplePeaks — windowed slice (zoom/scroll)', () => {
-  // The root maps the visible time window onto a peaks index slice; a zoomed-in
-  // view resamples a sub-range into the same bucket count.
-  bench('full window — 600 buckets over 10000', () => {
-    resamplePeaks(PEAKS_10000, 600, SIGNED, 0, PEAKS_10000.length);
-  });
-
-  bench('25% zoom window — 600 buckets over slice', () => {
-    resamplePeaks(PEAKS_10000, 600, SIGNED, 2500, 5000);
-  });
+it('resamplePeaks — windowed slice (zoom/scroll)', async ({ bench }) => {
+  await bench.compare(
+    // The root maps the visible time window onto a peaks index slice; a zoomed-in
+    // view resamples a sub-range into the same bucket count.
+    bench('full window — 600 buckets over 10000', () => {
+      resamplePeaks(PEAKS_10000, 600, SIGNED, 0, PEAKS_10000.length);
+    }),
+    bench('25% zoom window — 600 buckets over slice', () => {
+      resamplePeaks(PEAKS_10000, 600, SIGNED, 2500, 5000);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -120,46 +121,47 @@ describe('resamplePeaks — windowed slice (zoom/scroll)', () => {
 // change. Benched at realistic (100 bars) and stress (600 bars) scale.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('buildBars — bars-mode geometry', () => {
-  bench('100 bars from 1000 peaks', () => {
-    buildBars(PEAKS_1000, WIDTH_SMALL, BAR_WIDTH, BAR_GAP, SIGNED);
-  });
-
-  bench('600 bars from 10000 peaks', () => {
-    buildBars(PEAKS_10000, WIDTH_LARGE, BAR_WIDTH, BAR_GAP, SIGNED);
-  });
-
-  bench('600 bars from 10000 peaks (Float32Array)', () => {
-    buildBars(PEAKS_F32_10000, WIDTH_LARGE, BAR_WIDTH, BAR_GAP, SIGNED);
-  });
+it('buildBars — bars-mode geometry', async ({ bench }) => {
+  await bench.compare(
+    bench('100 bars from 1000 peaks', () => {
+      buildBars(PEAKS_1000, WIDTH_SMALL, BAR_WIDTH, BAR_GAP, SIGNED);
+    }),
+    bench('600 bars from 10000 peaks', () => {
+      buildBars(PEAKS_10000, WIDTH_LARGE, BAR_WIDTH, BAR_GAP, SIGNED);
+    }),
+    bench('600 bars from 10000 peaks (Float32Array)', () => {
+      buildBars(PEAKS_F32_10000, WIDTH_LARGE, BAR_WIDTH, BAR_GAP, SIGNED);
+    }),
+  );
 });
 
-describe('buildBars — sliding window (simulated scrub/zoom recompute)', () => {
+it('buildBars — sliding window (simulated scrub/zoom recompute)', async ({ bench }) => {
   // Each iteration recomputes the full bar geometry over a window shifted by a
   // deterministic step — the per-frame cost when a user scrubs a zoomed lane.
   let frame = 0;
   const total = PEAKS_10000.length;
-  const span = Math.floor(total / 4); // a 25% zoom window
-
-  bench('600 bars, window slides per iteration', () => {
+  const span = Math.floor(total / 4);
+  // a 25% zoom window
+  await bench('600 bars, window slides per iteration', () => {
     const start = (frame * 137) % (total - span); // deterministic, no PRNG
     frame += 1;
     buildBars(PEAKS_10000, WIDTH_LARGE, BAR_WIDTH, BAR_GAP, SIGNED, start, start + span);
-  });
+  }).run();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // buildPathPoints — path-mode polyline hot path (resample + y-projection loop).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('buildPathPoints — path-mode silhouette', () => {
-  bench('256 samples from 1000 peaks', () => {
-    buildPathPoints(PEAKS_1000, WIDTH_LARGE, 120, 256, SIGNED);
-  });
-
-  bench('1024 samples from 10000 peaks', () => {
-    buildPathPoints(PEAKS_10000, WIDTH_LARGE, 120, 1024, SIGNED);
-  });
+it('buildPathPoints — path-mode silhouette', async ({ bench }) => {
+  await bench.compare(
+    bench('256 samples from 1000 peaks', () => {
+      buildPathPoints(PEAKS_1000, WIDTH_LARGE, 120, 256, SIGNED);
+    }),
+    bench('1024 samples from 10000 peaks', () => {
+      buildPathPoints(PEAKS_10000, WIDTH_LARGE, 120, 1024, SIGNED);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -167,18 +169,18 @@ describe('buildPathPoints — path-mode silhouette', () => {
 // `WaveformPath` recomputes on every width/peaks/window change in path mode).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('buildSmoothPath — Catmull-Rom path string', () => {
-  bench('256 points, tension 0', () => {
-    buildSmoothPath(PATH_POINTS_256, 0);
-  });
-
-  bench('256 points, tension 0.5', () => {
-    buildSmoothPath(PATH_POINTS_256, 0.5);
-  });
-
-  bench('1024 points, tension 0', () => {
-    buildSmoothPath(PATH_POINTS_1024, 0);
-  });
+it('buildSmoothPath — Catmull-Rom path string', async ({ bench }) => {
+  await bench.compare(
+    bench('256 points, tension 0', () => {
+      buildSmoothPath(PATH_POINTS_256, 0);
+    }),
+    bench('256 points, tension 0.5', () => {
+      buildSmoothPath(PATH_POINTS_256, 0.5);
+    }),
+    bench('1024 points, tension 0', () => {
+      buildSmoothPath(PATH_POINTS_1024, 0);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -220,37 +222,39 @@ function mountWaveform(peaks: number[], duration: number) {
   );
 }
 
-describe('WaveformRoot + WaveformBars — mount', () => {
-  bench('mount with ~50-bar fixture', () => {
-    const w = mountWaveform(PEAKS_1000, 100);
-    w.unmount();
-  });
-
-  bench('mount with ~500-bar fixture', () => {
-    const w = mountWaveform(PEAKS_10000, 100);
-    w.unmount();
-  });
+it('WaveformRoot + WaveformBars — mount', async ({ bench }) => {
+  await bench.compare(
+    bench('mount with ~50-bar fixture', () => {
+      const w = mountWaveform(PEAKS_1000, 100);
+      w.unmount();
+    }),
+    bench('mount with ~500-bar fixture', () => {
+      const w = mountWaveform(PEAKS_10000, 100);
+      w.unmount();
+    }),
+  );
 });
 
-describe('WaveformRoot — update after prop change', () => {
-  bench('currentTime change → patch', async () => {
-    const w = mountWaveform(PEAKS_1000, 100);
-    await w.setProps({ currentTime: 42 });
-    await nextTick();
-    w.unmount();
-  });
-
-  bench('peaks swap → re-resample + patch', async () => {
-    const w = mountWaveform(PEAKS_1000, 100);
-    await w.setProps({ peaks: PEAKS_10000 });
-    await nextTick();
-    w.unmount();
-  });
+it('WaveformRoot — update after prop change', async ({ bench }) => {
+  await bench.compare(
+    bench('currentTime change → patch', async () => {
+      const w = mountWaveform(PEAKS_1000, 100);
+      await w.setProps({ currentTime: 42 });
+      await nextTick();
+      w.unmount();
+    }),
+    bench('peaks swap → re-resample + patch', async () => {
+      const w = mountWaveform(PEAKS_1000, 100);
+      await w.setProps({ peaks: PEAKS_10000 });
+      await nextTick();
+      w.unmount();
+    }),
+  );
 });
 
 // Path-mode component render: mount the SVG silhouette part (its `d` recompute
 // drives buildPathPoints + buildSmoothPath).
-describe('WaveformRoot + WaveformPath — mount', () => {
+it('WaveformRoot + WaveformPath — mount', async ({ bench }) => {
   function mountPath(peaks: number[], samples: number) {
     return mount(
       defineComponent({
@@ -265,16 +269,16 @@ describe('WaveformRoot + WaveformPath — mount', () => {
       }),
     );
   }
-
-  bench('path mode, 256 samples', () => {
-    const w = mountPath(PEAKS_1000, 256);
-    w.unmount();
-  });
-
-  bench('path mode, 1024 samples', () => {
-    const w = mountPath(PEAKS_10000, 1024);
-    w.unmount();
-  });
+  await bench.compare(
+    bench('path mode, 256 samples', () => {
+      const w = mountPath(PEAKS_1000, 256);
+      w.unmount();
+    }),
+    bench('path mode, 1024 samples', () => {
+      const w = mountPath(PEAKS_10000, 1024);
+      w.unmount();
+    }),
+  );
 });
 
 // Silence "fixture is unused" tree-shake concerns: reference the prebuilt arrays

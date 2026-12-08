@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h, nextTick } from 'vue';
 import {
   TransformBoxHandle,
@@ -95,60 +95,58 @@ const START_POINTER_ANGLE = pointerAngle(DRAG_100[0]!, PIVOT);
 // Pure rotation primitives — the innermost kernel every gesture frame calls.
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('rotatePoint — kernel', () => {
-  bench('rotatePoint × 100', () => {
-    for (let i = 0; i < POINTS_100.length; i++) {
-      rotatePoint(POINTS_100[i]!, 37, PIVOT);
-    }
-  });
-
-  bench('rotatePoint × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      rotatePoint(POINTS_1000[i]!, 37, PIVOT);
-    }
-  });
-
-  bench('rotateVector (origin-free) × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      rotateVector(POINTS_1000[i]!, -BOX.rotation);
-    }
-  });
+it('rotatePoint — kernel', async ({ bench }) => {
+  await bench.compare(
+    bench('rotatePoint × 100', () => {
+      for (let i = 0; i < POINTS_100.length; i++) {
+        rotatePoint(POINTS_100[i]!, 37, PIVOT);
+      }
+    }),
+    bench('rotatePoint × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        rotatePoint(POINTS_1000[i]!, 37, PIVOT);
+      }
+    }),
+    bench('rotateVector (origin-free) × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        rotateVector(POINTS_1000[i]!, -BOX.rotation);
+      }
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
 // Pointer→angle math — the rotate-handle hot path (atan2 + seam-safe delta).
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('pointer angle math', () => {
-  bench('pointerAngle × 100', () => {
-    for (let i = 0; i < POINTS_100.length; i++) {
-      pointerAngle(POINTS_100[i]!, PIVOT);
-    }
-  });
-
-  bench('pointerAngle × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      pointerAngle(POINTS_1000[i]!, PIVOT);
-    }
-  });
-
-  bench('shortestAngleDelta × 1000', () => {
-    for (let i = 0; i < BOXES_1000.length; i++) {
-      shortestAngleDelta(BOXES_1000[i]!.rotation, BOX.rotation);
-    }
-  });
-
-  bench('normalizeRotation × 1000', () => {
-    for (let i = 0; i < BOXES_1000.length; i++) {
-      normalizeRotation(BOXES_1000[i]!.rotation);
-    }
-  });
-
-  bench('snapRotation (15°) × 1000', () => {
-    for (let i = 0; i < BOXES_1000.length; i++) {
-      snapRotation(BOXES_1000[i]!.rotation, 15);
-    }
-  });
+it('pointer angle math', async ({ bench }) => {
+  await bench.compare(
+    bench('pointerAngle × 100', () => {
+      for (let i = 0; i < POINTS_100.length; i++) {
+        pointerAngle(POINTS_100[i]!, PIVOT);
+      }
+    }),
+    bench('pointerAngle × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        pointerAngle(POINTS_1000[i]!, PIVOT);
+      }
+    }),
+    bench('shortestAngleDelta × 1000', () => {
+      for (let i = 0; i < BOXES_1000.length; i++) {
+        shortestAngleDelta(BOXES_1000[i]!.rotation, BOX.rotation);
+      }
+    }),
+    bench('normalizeRotation × 1000', () => {
+      for (let i = 0; i < BOXES_1000.length; i++) {
+        normalizeRotation(BOXES_1000[i]!.rotation);
+      }
+    }),
+    bench('snapRotation (15°) × 1000', () => {
+      for (let i = 0; i < BOXES_1000.length; i++) {
+        snapRotation(BOXES_1000[i]!.rotation, 15);
+      }
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -156,18 +154,19 @@ describe('pointer angle math', () => {
 // full per-frame computation the rotate handle does (angle + accumulate delta).
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('rotate drag — per-frame', () => {
-  bench('rotationFromPointer × 100 frames', () => {
-    for (let i = 0; i < DRAG_100.length; i++) {
-      rotationFromPointer(DRAG_100[i]!, PIVOT, START_POINTER_ANGLE, BOX.rotation);
-    }
-  });
-
-  bench('rotationFromPointer × 1000 frames', () => {
-    for (let i = 0; i < DRAG_1000.length; i++) {
-      rotationFromPointer(DRAG_1000[i]!, PIVOT, START_POINTER_ANGLE, BOX.rotation);
-    }
-  });
+it('rotate drag — per-frame', async ({ bench }) => {
+  await bench.compare(
+    bench('rotationFromPointer × 100 frames', () => {
+      for (let i = 0; i < DRAG_100.length; i++) {
+        rotationFromPointer(DRAG_100[i]!, PIVOT, START_POINTER_ANGLE, BOX.rotation);
+      }
+    }),
+    bench('rotationFromPointer × 1000 frames', () => {
+      for (let i = 0; i < DRAG_1000.length; i++) {
+        rotationFromPointer(DRAG_1000[i]!, PIVOT, START_POINTER_ANGLE, BOX.rotation);
+      }
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -175,123 +174,121 @@ describe('rotate drag — per-frame', () => {
 // re-place, normalize). Driven every scale-handle pointer-move frame.
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('resizeEdge — per-frame', () => {
-  bench('resizeEdge corner (no options) × 100', () => {
-    for (let i = 0; i < POINTS_100.length; i++) {
-      resizeEdge(BOX, 'bottom-right', POINTS_100[i]!);
-    }
-  });
-
-  bench('resizeEdge corner (no options) × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      resizeEdge(BOX, 'bottom-right', POINTS_1000[i]!);
-    }
-  });
-
-  bench('resizeEdge aspect-locked corner × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      resizeEdge(BOX, 'bottom-right', POINTS_1000[i]!, { aspectRatio: 1.5 });
-    }
-  });
-
-  bench('resizeEdge symmetric (Alt) corner × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      resizeEdge(BOX, 'bottom-right', POINTS_1000[i]!, { symmetric: true, pivot: 'center' });
-    }
-  });
-
-  bench('resizeEdge edge handle × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      resizeEdge(BOX, 'right', POINTS_1000[i]!);
-    }
-  });
-
-  // Full scale-frame as the root runs it: rotate the screen delta into local
-  // axes first, then resize (the load-bearing step for rotated boxes).
-  bench('rotated scale frame (rotateVector → resizeEdge) × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      const local = rotateVector(POINTS_1000[i]!, -BOX.rotation);
-      resizeEdge(BOX, 'bottom-right', local, { minWidth: 40, minHeight: 40, allowFlip: true });
-    }
-  });
+it('resizeEdge — per-frame', async ({ bench }) => {
+  await bench.compare(
+    bench('resizeEdge corner (no options) × 100', () => {
+      for (let i = 0; i < POINTS_100.length; i++) {
+        resizeEdge(BOX, 'bottom-right', POINTS_100[i]!);
+      }
+    }),
+    bench('resizeEdge corner (no options) × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        resizeEdge(BOX, 'bottom-right', POINTS_1000[i]!);
+      }
+    }),
+    bench('resizeEdge aspect-locked corner × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        resizeEdge(BOX, 'bottom-right', POINTS_1000[i]!, { aspectRatio: 1.5 });
+      }
+    }),
+    bench('resizeEdge symmetric (Alt) corner × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        resizeEdge(BOX, 'bottom-right', POINTS_1000[i]!, { symmetric: true, pivot: 'center' });
+      }
+    }),
+    bench('resizeEdge edge handle × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        resizeEdge(BOX, 'right', POINTS_1000[i]!);
+      }
+    }),
+    // Full scale-frame as the root runs it: rotate the screen delta into local
+    // axes first, then resize (the load-bearing step for rotated boxes).
+    bench('rotated scale frame (rotateVector → resizeEdge) × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        const local = rotateVector(POINTS_1000[i]!, -BOX.rotation);
+        resizeEdge(BOX, 'bottom-right', local, { minWidth: 40, minHeight: 40, allowFlip: true });
+      }
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
 // applyAspectRatio / handleAxes — small per-frame helpers.
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('aspect + axes helpers', () => {
+it('aspect + axes helpers', async ({ bench }) => {
   const cornerAxes = handleAxes('bottom-right');
-
-  bench('applyAspectRatio × 1000', () => {
-    for (let i = 0; i < BOXES_1000.length; i++) {
-      const b = BOXES_1000[i]!;
-      applyAspectRatio(b.width, b.height, 1.5, cornerAxes);
-    }
-  });
-
-  bench('handleAxes × 8 positions × 125 (=1000)', () => {
-    for (let i = 0; i < 125; i++) {
-      for (let j = 0; j < POSITIONS.length; j++) {
-        handleAxes(POSITIONS[j]!);
+  await bench.compare(
+    bench('applyAspectRatio × 1000', () => {
+      for (let i = 0; i < BOXES_1000.length; i++) {
+        const b = BOXES_1000[i]!;
+        applyAspectRatio(b.width, b.height, 1.5, cornerAxes);
       }
-    }
-  });
+    }),
+    bench('handleAxes × 8 positions × 125 (=1000)', () => {
+      for (let i = 0; i < 125; i++) {
+        for (let j = 0; j < POSITIONS.length; j++) {
+          handleAxes(POSITIONS[j]!);
+        }
+      }
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
 // constrainRect / moveBox — commit-path normalization + whole-box drag.
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('constrain + move', () => {
-  bench('constrainRect × 1000', () => {
-    for (let i = 0; i < BOXES_1000.length; i++) {
-      constrainRect(BOXES_1000[i]!, 40, 40);
-    }
-  });
-
-  bench('moveBox × 1000', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      moveBox(BOX, POINTS_1000[i]!);
-    }
-  });
-
-  bench('resolvePivot (center) × 1000', () => {
-    for (let i = 0; i < BOXES_1000.length; i++) {
-      resolvePivot(BOXES_1000[i]!, 'center');
-    }
-  });
+it('constrain + move', async ({ bench }) => {
+  await bench.compare(
+    bench('constrainRect × 1000', () => {
+      for (let i = 0; i < BOXES_1000.length; i++) {
+        constrainRect(BOXES_1000[i]!, 40, 40);
+      }
+    }),
+    bench('moveBox × 1000', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        moveBox(BOX, POINTS_1000[i]!);
+      }
+    }),
+    bench('resolvePivot (center) × 1000', () => {
+      for (let i = 0; i < BOXES_1000.length; i++) {
+        resolvePivot(BOXES_1000[i]!, 'center');
+      }
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
 // local⇄world round-trip — used to capture/re-place anchors against rotation.
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('local ⇄ world', () => {
-  bench('localToWorld → worldToLocal round-trip × 1000', () => {
+it('local ⇄ world', async ({ bench }) => {
+  await bench('localToWorld → worldToLocal round-trip × 1000', () => {
     for (let i = 0; i < POINTS_1000.length; i++) {
       const w = localToWorld(BOX, POINTS_1000[i]!);
       worldToLocal(BOX, w);
     }
-  });
+  }).run();
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
 // decomposeTransform — Crop/overlay hot path: normalize + 4 rotated corners.
 // ──────────────────────────────────────────────────────────────────────────────
 
-describe('decomposeTransform — corners', () => {
-  bench('decomposeTransform × 100', () => {
-    for (let i = 0; i < BOXES_100.length; i++) {
-      decomposeTransform(BOXES_100[i]!);
-    }
-  });
-
-  bench('decomposeTransform × 1000', () => {
-    for (let i = 0; i < BOXES_1000.length; i++) {
-      decomposeTransform(BOXES_1000[i]!);
-    }
-  });
+it('decomposeTransform — corners', async ({ bench }) => {
+  await bench.compare(
+    bench('decomposeTransform × 100', () => {
+      for (let i = 0; i < BOXES_100.length; i++) {
+        decomposeTransform(BOXES_100[i]!);
+      }
+    }),
+    bench('decomposeTransform × 1000', () => {
+      for (let i = 0; i < BOXES_1000.length; i++) {
+        decomposeTransform(BOXES_1000[i]!);
+      }
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -329,21 +326,21 @@ function makeStage(count: number, value: TransformBoxValue) {
   });
 }
 
-describe('TransformBoxRoot — mount full part set', () => {
-  bench('mount + unmount — 1 box (root + 8 handles + rotate + status)', () => {
-    const w = mount(makeStage(1, BOX), { attachTo: document.body });
-    w.unmount();
-  });
-
-  bench('mount + unmount — 50 boxes', () => {
-    const w = mount(makeStage(50, BOX), { attachTo: document.body });
-    w.unmount();
-  });
-
-  bench('mount + unmount — 500 boxes (stress)', () => {
-    const w = mount(makeStage(500, BOX), { attachTo: document.body });
-    w.unmount();
-  });
+it('TransformBoxRoot — mount full part set', async ({ bench }) => {
+  await bench.compare(
+    bench('mount + unmount — 1 box (root + 8 handles + rotate + status)', () => {
+      const w = mount(makeStage(1, BOX), { attachTo: document.body });
+      w.unmount();
+    }),
+    bench('mount + unmount — 50 boxes', () => {
+      const w = mount(makeStage(50, BOX), { attachTo: document.body });
+      w.unmount();
+    }),
+    bench('mount + unmount — 500 boxes (stress)', () => {
+      const w = mount(makeStage(500, BOX), { attachTo: document.body });
+      w.unmount();
+    }),
+  );
 });
 
 // ──────────────────────────────────────────────────────────────────────────────
@@ -373,8 +370,8 @@ function makeUpdatableStage(count: number) {
   });
 }
 
-describe('TransformBoxRoot — update after transform change', () => {
-  bench('mount → setProps(transform) → update — 50 boxes', async () => {
+it('TransformBoxRoot — update after transform change', async ({ bench }) => {
+  await bench('mount → setProps(transform) → update — 50 boxes', async () => {
     const w = mount(makeUpdatableStage(50), {
       props: { v: BOX },
       attachTo: document.body,
@@ -382,5 +379,5 @@ describe('TransformBoxRoot — update after transform change', () => {
     await w.setProps({ v: BOX_B });
     await nextTick();
     w.unmount();
-  });
+  }).run();
 });

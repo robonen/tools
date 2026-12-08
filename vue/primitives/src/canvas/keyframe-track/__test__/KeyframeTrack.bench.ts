@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h, nextTick, render } from 'vue';
 import { solveBezierX } from '../../../internal/spline';
 import {
@@ -91,94 +91,98 @@ const MOVE_TIMES_100 = (() => {
 // Pure hot-path maths — these run on the live render / pointer paths.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('sampleKeyframes — single sample by curve size', () => {
-  bench('100 keyframes — sample mid-range', () => {
-    sampleKeyframes(KF_100, 5, VALUE_RANGE);
-  });
-
-  bench('1000 keyframes — sample mid-range', () => {
-    sampleKeyframes(KF_1000, 50, VALUE_RANGE);
-  });
+it('sampleKeyframes — single sample by curve size', async ({ bench }) => {
+  await bench.compare(
+    bench('100 keyframes — sample mid-range', () => {
+      sampleKeyframes(KF_100, 5, VALUE_RANGE);
+    }),
+    bench('1000 keyframes — sample mid-range', () => {
+      sampleKeyframes(KF_1000, 50, VALUE_RANGE);
+    }),
+  );
 });
 
-describe('sampleKeyframes — full curve sweep (per-frame readout)', () => {
-  bench('100 keyframes × 120 samples', () => {
-    let acc = 0;
-    for (let i = 0; i < SAMPLE_TIMES_120.length; i++)
-      acc += sampleKeyframes(KF_100, SAMPLE_TIMES_120[i]!, VALUE_RANGE);
-    return acc;
-  });
-
-  bench('1000 keyframes × 120 samples', () => {
-    let acc = 0;
-    for (let i = 0; i < SAMPLE_TIMES_120_WIDE.length; i++)
-      acc += sampleKeyframes(KF_1000, SAMPLE_TIMES_120_WIDE[i]!, VALUE_RANGE);
-    return acc;
-  });
+it('sampleKeyframes — full curve sweep (per-frame readout)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 keyframes × 120 samples', () => {
+      let acc = 0;
+      for (let i = 0; i < SAMPLE_TIMES_120.length; i++)
+        acc += sampleKeyframes(KF_100, SAMPLE_TIMES_120[i]!, VALUE_RANGE);
+      return acc;
+    }),
+    bench('1000 keyframes × 120 samples', () => {
+      let acc = 0;
+      for (let i = 0; i < SAMPLE_TIMES_120_WIDE.length; i++)
+        acc += sampleKeyframes(KF_1000, SAMPLE_TIMES_120_WIDE[i]!, VALUE_RANGE);
+      return acc;
+    }),
+  );
 });
 
-describe('solveBezierX — easing solve', () => {
-  bench('identity (linear) × 64', () => {
-    let acc = 0;
-    for (let i = 0; i < BEZIER_X_64.length; i++)
-      acc += solveBezierX(0, 0, 1, 1, BEZIER_X_64[i]!);
-    return acc;
-  });
-
-  bench('ease-in-out (Newton-Raphson) × 64', () => {
-    let acc = 0;
-    for (let i = 0; i < BEZIER_X_64.length; i++)
-      acc += solveBezierX(0.65, 0, 0.35, 1, BEZIER_X_64[i]!);
-    return acc;
-  });
+it('solveBezierX — easing solve', async ({ bench }) => {
+  await bench.compare(
+    bench('identity (linear) × 64', () => {
+      let acc = 0;
+      for (let i = 0; i < BEZIER_X_64.length; i++)
+        acc += solveBezierX(0, 0, 1, 1, BEZIER_X_64[i]!);
+      return acc;
+    }),
+    bench('ease-in-out (Newton-Raphson) × 64', () => {
+      let acc = 0;
+      for (let i = 0; i < BEZIER_X_64.length; i++)
+        acc += solveBezierX(0.65, 0, 0.35, 1, BEZIER_X_64[i]!);
+      return acc;
+    }),
+  );
 });
 
-describe('sortKeyframes — reconcile / commit', () => {
-  bench('100 keyframes (reverse-sorted input)', () => {
-    sortKeyframes(KF_100_UNSORTED);
-  });
-
-  bench('1000 keyframes (reverse-sorted input)', () => {
-    sortKeyframes(KF_1000_UNSORTED);
-  });
+it('sortKeyframes — reconcile / commit', async ({ bench }) => {
+  await bench.compare(
+    bench('100 keyframes (reverse-sorted input)', () => {
+      sortKeyframes(KF_100_UNSORTED);
+    }),
+    bench('1000 keyframes (reverse-sorted input)', () => {
+      sortKeyframes(KF_1000_UNSORTED);
+    }),
+  );
 });
 
-describe('clampKeyframeTime — neighbour clamp (pointer drag)', () => {
+it('clampKeyframeTime — neighbour clamp (pointer drag)', async ({ bench }) => {
   const opts = { allowOverlap: false, minTimeBetween: 1 / FPS, duration: 100 };
-
-  bench('100 keyframes × 100 moves', () => {
-    let acc = 0;
-    for (let i = 0; i < MOVE_TIMES_100.length; i++) {
-      const index = (i * 7) % KF_100.length; // deterministic spread of touched indices
-      acc += clampKeyframeTime(KF_100, index, MOVE_TIMES_100[i]!, opts);
-    }
-    return acc;
-  });
-
-  bench('1000 keyframes × 100 moves', () => {
-    let acc = 0;
-    for (let i = 0; i < MOVE_TIMES_100.length; i++) {
-      const index = (i * 71) % KF_1000.length;
-      acc += clampKeyframeTime(KF_1000, index, MOVE_TIMES_100[i]!, opts);
-    }
-    return acc;
-  });
+  await bench.compare(
+    bench('100 keyframes × 100 moves', () => {
+      let acc = 0;
+      for (let i = 0; i < MOVE_TIMES_100.length; i++) {
+        const index = (i * 7) % KF_100.length; // deterministic spread of touched indices
+        acc += clampKeyframeTime(KF_100, index, MOVE_TIMES_100[i]!, opts);
+      }
+      return acc;
+    }),
+    bench('1000 keyframes × 100 moves', () => {
+      let acc = 0;
+      for (let i = 0; i < MOVE_TIMES_100.length; i++) {
+        const index = (i * 71) % KF_1000.length;
+        acc += clampKeyframeTime(KF_1000, index, MOVE_TIMES_100[i]!, opts);
+      }
+      return acc;
+    }),
+  );
 });
 
-describe('snapTimeToFrame — frame-grid quantize', () => {
-  bench('100 quantize ops @30fps', () => {
+it('snapTimeToFrame — frame-grid quantize', async ({ bench }) => {
+  await bench('100 quantize ops @30fps', () => {
     let acc = 0;
     for (let i = 0; i < MOVE_TIMES_100.length; i++)
       acc += snapTimeToFrame(MOVE_TIMES_100[i]!, FPS);
     return acc;
-  });
+  }).run();
 });
 
-describe('defaultKeyframeValueText — aria-valuetext', () => {
-  bench('100 value-text formats (with property)', () => {
+it('defaultKeyframeValueText — aria-valuetext', async ({ bench }) => {
+  await bench('100 value-text formats (with property)', () => {
     for (let i = 0; i < MOVE_TIMES_100.length; i++)
       defaultKeyframeValueText(MOVE_TIMES_100[i]! / 10, 'opacity');
-  });
+  }).run();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -231,47 +235,49 @@ const KF_500 = makeKeyframes(500);
 const Harness50 = makeHarness(KF_50);
 const Harness500 = makeHarness(KF_500);
 
-describe('KeyframeTrackRoot — mount + unmount', () => {
-  bench('mount 50 keyframes', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    render(h(Harness50), container);
-    await nextTick();
-    render(null, container);
-    container.remove();
-  });
-
-  bench('mount 500 keyframes', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    render(h(Harness500), container);
-    await nextTick();
-    render(null, container);
-    container.remove();
-  });
+it('KeyframeTrackRoot — mount + unmount', async ({ bench }) => {
+  await bench.compare(
+    bench('mount 50 keyframes', async () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      render(h(Harness50), container);
+      await nextTick();
+      render(null, container);
+      container.remove();
+    }),
+    bench('mount 500 keyframes', async () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      render(h(Harness500), container);
+      await nextTick();
+      render(null, container);
+      container.remove();
+    }),
+  );
 });
 
-describe('KeyframeTrackRoot — re-render after prop change', () => {
-  bench('50 keyframes — duration change + flush', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    render(h(Harness50, { duration: 50 }), container);
-    await nextTick();
-    // Prop change re-runs the time scale + every keyframe/segment projection.
-    render(h(Harness50, { duration: 80 }), container);
-    await nextTick();
-    render(null, container);
-    container.remove();
-  });
-
-  bench('500 keyframes — duration change + flush', async () => {
-    const container = document.createElement('div');
-    document.body.appendChild(container);
-    render(h(Harness500, { duration: 50 }), container);
-    await nextTick();
-    render(h(Harness500, { duration: 80 }), container);
-    await nextTick();
-    render(null, container);
-    container.remove();
-  });
+it('KeyframeTrackRoot — re-render after prop change', async ({ bench }) => {
+  await bench.compare(
+    bench('50 keyframes — duration change + flush', async () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      render(h(Harness50, { duration: 50 }), container);
+      await nextTick();
+      // Prop change re-runs the time scale + every keyframe/segment projection.
+      render(h(Harness50, { duration: 80 }), container);
+      await nextTick();
+      render(null, container);
+      container.remove();
+    }),
+    bench('500 keyframes — duration change + flush', async () => {
+      const container = document.createElement('div');
+      document.body.appendChild(container);
+      render(h(Harness500, { duration: 50 }), container);
+      await nextTick();
+      render(h(Harness500, { duration: 80 }), container);
+      await nextTick();
+      render(null, container);
+      container.remove();
+    }),
+  );
 });

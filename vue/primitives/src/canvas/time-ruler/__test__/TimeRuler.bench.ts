@@ -1,5 +1,5 @@
 import { mount } from '@vue/test-utils';
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { h, nextTick } from 'vue';
 // Pure hot-path math + tick generators live in the shared `internal/scale`
 // module, re-exported from the package barrel. Import them relatively so the
@@ -86,53 +86,55 @@ const FRAMES_1000 = (() => {
 //    is benched at a realistic single-screen window and a stress window.
 // ---------------------------------------------------------------------------
 
-describe('tick generation — timeTicks (seconds mode)', () => {
-  bench('realistic window (~15s @ 40px/s)', () => {
-    timeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, targetDensity: 80 });
-  });
-
-  bench('stress window (1000s @ 4px/s)', () => {
-    timeTicks({ domain: STRESS.domain, range: STRESS.range, targetDensity: 80 });
-  });
+it('tick generation — timeTicks (seconds mode)', async ({ bench }) => {
+  await bench.compare(
+    bench('realistic window (~15s @ 40px/s)', () => {
+      timeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, targetDensity: 80 });
+    }),
+    bench('stress window (1000s @ 4px/s)', () => {
+      timeTicks({ domain: STRESS.domain, range: STRESS.range, targetDensity: 80 });
+    }),
+  );
 });
 
-describe('tick generation — timecodeTicks (timecode mode)', () => {
-  bench('realistic window', () => {
-    timecodeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, fps: FPS, targetDensity: 80 });
-  });
-
-  bench('stress window', () => {
-    timecodeTicks({ domain: STRESS.domain, range: STRESS.range, fps: FPS, targetDensity: 80 });
-  });
-
-  bench('realistic window — drop-frame labels', () => {
-    timecodeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, fps: 29.97, dropFrame: true, targetDensity: 80 });
-  });
+it('tick generation — timecodeTicks (timecode mode)', async ({ bench }) => {
+  await bench.compare(
+    bench('realistic window', () => {
+      timecodeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, fps: FPS, targetDensity: 80 });
+    }),
+    bench('stress window', () => {
+      timecodeTicks({ domain: STRESS.domain, range: STRESS.range, fps: FPS, targetDensity: 80 });
+    }),
+    bench('realistic window — drop-frame labels', () => {
+      timecodeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, fps: 29.97, dropFrame: true, targetDensity: 80 });
+    }),
+  );
 });
 
-describe('tick generation — frameTicks (frames mode)', () => {
+it('tick generation — frameTicks (frames mode)', async ({ bench }) => {
   // frames mode routes the seconds domain through the timecode ticker with a
   // frame-number `format` override; bench that exact path too.
   const frameFormat = tickFormatFor('frames', FPS);
-
-  bench('realistic window — timecode ticker w/ frame labels', () => {
-    timecodeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, fps: FPS, format: frameFormat, targetDensity: 80 });
-  });
-
-  bench('stress window — integer-frame axis', () => {
-    // A wide integer-frame domain (0..18000 frames ≈ 600s @ 30fps).
-    frameTicks({ domain: [0, 18000] as const, range: [0, 4000] as const, fps: FPS, targetDensity: 80 });
-  });
+  await bench.compare(
+    bench('realistic window — timecode ticker w/ frame labels', () => {
+      timecodeTicks({ domain: REALISTIC.domain, range: REALISTIC.range, fps: FPS, format: frameFormat, targetDensity: 80 });
+    }),
+    bench('stress window — integer-frame axis', () => {
+      // A wide integer-frame domain (0..18000 frames ≈ 600s @ 30fps).
+      frameTicks({ domain: [0, 18000] as const, range: [0, 4000] as const, fps: FPS, targetDensity: 80 });
+    }),
+  );
 });
 
-describe('tick generation — niceTicks (generic axis)', () => {
-  bench('realistic window', () => {
-    niceTicks({ domain: REALISTIC.domain, range: REALISTIC.range, targetDensity: 80 });
-  });
-
-  bench('stress window', () => {
-    niceTicks({ domain: STRESS.domain, range: STRESS.range, targetDensity: 80 });
-  });
+it('tick generation — niceTicks (generic axis)', async ({ bench }) => {
+  await bench.compare(
+    bench('realistic window', () => {
+      niceTicks({ domain: REALISTIC.domain, range: REALISTIC.range, targetDensity: 80 });
+    }),
+    bench('stress window', () => {
+      niceTicks({ domain: STRESS.domain, range: STRESS.range, targetDensity: 80 });
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -140,67 +142,67 @@ describe('tick generation — niceTicks (generic axis)', () => {
 //    Bench the underlying scaleLinear over 100 / 1000 inputs.
 // ---------------------------------------------------------------------------
 
-describe('projection math — scaleLinear (time → px)', () => {
+it('projection math — scaleLinear (time → px)', async ({ bench }) => {
   const [d0, d1] = REALISTIC.domain;
   const [r0, r1] = REALISTIC.range;
-
-  bench('100 values', () => {
-    let acc = 0;
-    for (let i = 0; i < SECONDS_100.length; i++) {
-      acc += scaleLinear(SECONDS_100[i]!, d0, d1, r0, r1);
-    }
-    return acc;
-  });
-
-  bench('1000 values', () => {
-    let acc = 0;
-    for (let i = 0; i < SECONDS_1000.length; i++) {
-      acc += scaleLinear(SECONDS_1000[i]!, d0, d1, r0, r1);
-    }
-    return acc;
-  });
+  await bench.compare(
+    bench('100 values', () => {
+      let acc = 0;
+      for (let i = 0; i < SECONDS_100.length; i++) {
+        acc += scaleLinear(SECONDS_100[i]!, d0, d1, r0, r1);
+      }
+      return acc;
+    }),
+    bench('1000 values', () => {
+      let acc = 0;
+      for (let i = 0; i < SECONDS_1000.length; i++) {
+        acc += scaleLinear(SECONDS_1000[i]!, d0, d1, r0, r1);
+      }
+      return acc;
+    }),
+  );
 });
 
-describe('projection math — scaleLinear (px → time, invert)', () => {
+it('projection math — scaleLinear (px → time, invert)', async ({ bench }) => {
   const [d0, d1] = STRESS.domain;
   const [r0, r1] = STRESS.range;
-
-  bench('100 pixels', () => {
-    let acc = 0;
-    for (let i = 0; i < PIXELS_100.length; i++) {
-      acc += scaleLinear(PIXELS_100[i]!, r0, r1, d0, d1);
-    }
-    return acc;
-  });
-
-  bench('1000 pixels', () => {
-    let acc = 0;
-    for (let i = 0; i < PIXELS_1000.length; i++) {
-      acc += scaleLinear(PIXELS_1000[i]!, r0, r1, d0, d1);
-    }
-    return acc;
-  });
+  await bench.compare(
+    bench('100 pixels', () => {
+      let acc = 0;
+      for (let i = 0; i < PIXELS_100.length; i++) {
+        acc += scaleLinear(PIXELS_100[i]!, r0, r1, d0, d1);
+      }
+      return acc;
+    }),
+    bench('1000 pixels', () => {
+      let acc = 0;
+      for (let i = 0; i < PIXELS_1000.length; i++) {
+        acc += scaleLinear(PIXELS_1000[i]!, r0, r1, d0, d1);
+      }
+      return acc;
+    }),
+  );
 });
 
-describe('projection math — roundToStep (snap, pointer path)', () => {
+it('projection math — roundToStep (snap, pointer path)', async ({ bench }) => {
   const step = 0.5;
   const decimals = getStepDecimals(step);
-
-  bench('100 values', () => {
-    let acc = 0;
-    for (let i = 0; i < SECONDS_100.length; i++) {
-      acc += roundToStep(SECONDS_100[i]!, step, 0, decimals);
-    }
-    return acc;
-  });
-
-  bench('1000 values', () => {
-    let acc = 0;
-    for (let i = 0; i < SECONDS_1000.length; i++) {
-      acc += roundToStep(SECONDS_1000[i]!, step, 0, decimals);
-    }
-    return acc;
-  });
+  await bench.compare(
+    bench('100 values', () => {
+      let acc = 0;
+      for (let i = 0; i < SECONDS_100.length; i++) {
+        acc += roundToStep(SECONDS_100[i]!, step, 0, decimals);
+      }
+      return acc;
+    }),
+    bench('1000 values', () => {
+      let acc = 0;
+      for (let i = 0; i < SECONDS_1000.length; i++) {
+        acc += roundToStep(SECONDS_1000[i]!, step, 0, decimals);
+      }
+      return acc;
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -209,83 +211,80 @@ describe('projection math — roundToStep (snap, pointer path)', () => {
 //    burst: project every tick value to a pixel + invert a pointer sweep.
 // ---------------------------------------------------------------------------
 
-describe('useScale — projector closures', () => {
+it('useScale — projector closures', async ({ bench }) => {
   const { scale, invert } = useScale({
     domain: () => REALISTIC.domain,
     range: () => REALISTIC.range,
     tickKind: () => 'time',
     tickOptions: () => ({ targetDensity: 80 }),
   });
-
-  bench('scale() × 1000', () => {
-    let acc = 0;
-    for (let i = 0; i < SECONDS_1000.length; i++) acc += scale(SECONDS_1000[i]!);
-    return acc;
-  });
-
-  bench('invert() × 100 (pointer sweep)', () => {
-    let acc = 0;
-    for (let i = 0; i < PIXELS_100.length; i++) acc += invert(PIXELS_100[i]!);
-    return acc;
-  });
+  await bench.compare(
+    bench('scale() × 1000', () => {
+      let acc = 0;
+      for (let i = 0; i < SECONDS_1000.length; i++) acc += scale(SECONDS_1000[i]!);
+      return acc;
+    }),
+    bench('invert() × 100 (pointer sweep)', () => {
+      let acc = 0;
+      for (let i = 0; i < PIXELS_100.length; i++) acc += invert(PIXELS_100[i]!);
+      return acc;
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
 // 4. Per-mode label formatters — run once per major tick on every regenerate.
 // ---------------------------------------------------------------------------
 
-describe('label formatting — per mode', () => {
-  bench('formatClock × 1000 (seconds)', () => {
-    let len = 0;
-    for (let i = 0; i < SECONDS_1000.length; i++) len += formatClock(SECONDS_1000[i]!).length;
-    return len;
-  });
-
-  bench('formatTimecode × 1000 (timecode)', () => {
-    let len = 0;
-    for (let i = 0; i < SECONDS_1000.length; i++) len += formatTimecode(SECONDS_1000[i]!, FPS).length;
-    return len;
-  });
-
-  bench('framesToTimecode × 1000 — drop-frame', () => {
-    let len = 0;
-    for (let i = 0; i < FRAMES_1000.length; i++) len += framesToTimecode(FRAMES_1000[i]!, 29.97, true).length;
-    return len;
-  });
-
-  bench('formatFrames × 1000 (frames)', () => {
-    let len = 0;
-    for (let i = 0; i < FRAMES_1000.length; i++) len += formatFrames(FRAMES_1000[i]!).length;
-    return len;
-  });
-
-  bench('formatTimeForMode × 1000 — dispatch (timecode)', () => {
-    let len = 0;
-    for (let i = 0; i < SECONDS_1000.length; i++) len += formatTimeForMode(SECONDS_1000[i]!, 'timecode', FPS).length;
-    return len;
-  });
+it('label formatting — per mode', async ({ bench }) => {
+  await bench.compare(
+    bench('formatClock × 1000 (seconds)', () => {
+      let len = 0;
+      for (let i = 0; i < SECONDS_1000.length; i++) len += formatClock(SECONDS_1000[i]!).length;
+      return len;
+    }),
+    bench('formatTimecode × 1000 (timecode)', () => {
+      let len = 0;
+      for (let i = 0; i < SECONDS_1000.length; i++) len += formatTimecode(SECONDS_1000[i]!, FPS).length;
+      return len;
+    }),
+    bench('framesToTimecode × 1000 — drop-frame', () => {
+      let len = 0;
+      for (let i = 0; i < FRAMES_1000.length; i++) len += framesToTimecode(FRAMES_1000[i]!, 29.97, true).length;
+      return len;
+    }),
+    bench('formatFrames × 1000 (frames)', () => {
+      let len = 0;
+      for (let i = 0; i < FRAMES_1000.length; i++) len += formatFrames(FRAMES_1000[i]!).length;
+      return len;
+    }),
+    bench('formatTimeForMode × 1000 — dispatch (timecode)', () => {
+      let len = 0;
+      for (let i = 0; i < SECONDS_1000.length; i++) len += formatTimeForMode(SECONDS_1000[i]!, 'timecode', FPS).length;
+      return len;
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
 // 5. Mode → tick-kind / format selection (cheap, but runs on every prop change).
 // ---------------------------------------------------------------------------
 
-describe('mode plumbing', () => {
+it('mode plumbing', async ({ bench }) => {
   const modes = ['seconds', 'timecode', 'frames'] as const;
-
-  bench('modeToTickKind × 3 modes', () => {
-    for (const m of modes) modeToTickKind(m);
-  });
-
-  bench('tickFormatFor × 3 modes', () => {
-    for (const m of modes) tickFormatFor(m, FPS);
-  });
-
-  bench('secondsToFrames × 1000', () => {
-    let acc = 0;
-    for (let i = 0; i < SECONDS_1000.length; i++) acc += secondsToFrames(SECONDS_1000[i]!, FPS);
-    return acc;
-  });
+  await bench.compare(
+    bench('modeToTickKind × 3 modes', () => {
+      for (const m of modes) modeToTickKind(m);
+    }),
+    bench('tickFormatFor × 3 modes', () => {
+      for (const m of modes) tickFormatFor(m, FPS);
+    }),
+    bench('secondsToFrames × 1000', () => {
+      let acc = 0;
+      for (let i = 0; i < SECONDS_1000.length; i++) acc += secondsToFrames(SECONDS_1000[i]!, FPS);
+      return acc;
+    }),
+  );
 });
 
 // ---------------------------------------------------------------------------
@@ -314,67 +313,67 @@ function rulerSlot() {
   };
 }
 
-describe('TimeRulerRoot — mount', () => {
-  bench('mount — seconds mode', () => {
-    const w = mount(TimeRulerRoot, {
-      props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'seconds', focusable: true, wheel: true, draggable: true },
-      slots: rulerSlot(),
-      attachTo: document.body,
-    });
-    w.unmount();
-  });
-
-  bench('mount — timecode mode', () => {
-    const w = mount(TimeRulerRoot, {
-      props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode', focusable: true },
-      slots: rulerSlot(),
-      attachTo: document.body,
-    });
-    w.unmount();
-  });
-
-  bench('mount — frames mode', () => {
-    const w = mount(TimeRulerRoot, {
-      props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'frames', focusable: true },
-      slots: rulerSlot(),
-      attachTo: document.body,
-    });
-    w.unmount();
-  });
+it('TimeRulerRoot — mount', async ({ bench }) => {
+  await bench.compare(
+    bench('mount — seconds mode', () => {
+      const w = mount(TimeRulerRoot, {
+        props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'seconds', focusable: true, wheel: true, draggable: true },
+        slots: rulerSlot(),
+        attachTo: document.body,
+      });
+      w.unmount();
+    }),
+    bench('mount — timecode mode', () => {
+      const w = mount(TimeRulerRoot, {
+        props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode', focusable: true },
+        slots: rulerSlot(),
+        attachTo: document.body,
+      });
+      w.unmount();
+    }),
+    bench('mount — frames mode', () => {
+      const w = mount(TimeRulerRoot, {
+        props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'frames', focusable: true },
+        slots: rulerSlot(),
+        attachTo: document.body,
+      });
+      w.unmount();
+    }),
+  );
 });
 
-describe('TimeRulerRoot — re-render after prop change', () => {
-  bench('zoom change (pan/zoom gesture stream)', async () => {
-    const w = mount(TimeRulerRoot, {
-      props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode' },
-      slots: rulerSlot(),
-      attachTo: document.body,
-    });
-    // A zoom write re-derives the visible window → ticks computed → slot re-render.
-    await w.setProps({ zoom: 120 });
-    await nextTick();
-    w.unmount();
-  });
-
-  bench('offset change (pan stream)', async () => {
-    const w = mount(TimeRulerRoot, {
-      props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode' },
-      slots: rulerSlot(),
-      attachTo: document.body,
-    });
-    await w.setProps({ offset: 120 });
-    await nextTick();
-    w.unmount();
-  });
-
-  bench('mode change (timecode → frames, regenerate ladder)', async () => {
-    const w = mount(TimeRulerRoot, {
-      props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode' },
-      slots: rulerSlot(),
-      attachTo: document.body,
-    });
-    await w.setProps({ mode: 'frames' });
-    await nextTick();
-    w.unmount();
-  });
+it('TimeRulerRoot — re-render after prop change', async ({ bench }) => {
+  await bench.compare(
+    bench('zoom change (pan/zoom gesture stream)', async () => {
+      const w = mount(TimeRulerRoot, {
+        props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode' },
+        slots: rulerSlot(),
+        attachTo: document.body,
+      });
+        // A zoom write re-derives the visible window → ticks computed → slot re-render.
+      await w.setProps({ zoom: 120 });
+      await nextTick();
+      w.unmount();
+    }),
+    bench('offset change (pan stream)', async () => {
+      const w = mount(TimeRulerRoot, {
+        props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode' },
+        slots: rulerSlot(),
+        attachTo: document.body,
+      });
+      await w.setProps({ offset: 120 });
+      await nextTick();
+      w.unmount();
+    }),
+    bench('mode change (timecode → frames, regenerate ladder)', async () => {
+      const w = mount(TimeRulerRoot, {
+        props: { duration: 600, zoom: 40, offset: 0, fps: FPS, mode: 'timecode' },
+        slots: rulerSlot(),
+        attachTo: document.body,
+      });
+      await w.setProps({ mode: 'frames' });
+      await nextTick();
+      w.unmount();
+    }),
+  );
 });

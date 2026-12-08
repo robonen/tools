@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
 import type { Rect, Viewport, XYPosition } from '../types';
@@ -117,60 +117,64 @@ let sinkVp: Viewport = { x: 0, y: 0, zoom: 1 };
 // Pure coordinate math — screen↔content (the per-frame hit-test conversions).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('screenToContent — over N points', () => {
-  bench('100 points', () => {
-    for (let i = 0; i < POINTS_100.length; i++)
-      sinkPoint = screenToContent(POINTS_100[i], VIEWPORT, SURFACE_ORIGIN);
-  });
-
-  bench('1000 points', () => {
-    for (let i = 0; i < POINTS_1000.length; i++)
-      sinkPoint = screenToContent(POINTS_1000[i], VIEWPORT, SURFACE_ORIGIN);
-  });
+it('screenToContent — over N points', async ({ bench }) => {
+  await bench.compare(
+    bench('100 points', () => {
+      for (let i = 0; i < POINTS_100.length; i++)
+        sinkPoint = screenToContent(POINTS_100[i], VIEWPORT, SURFACE_ORIGIN);
+    }),
+    bench('1000 points', () => {
+      for (let i = 0; i < POINTS_1000.length; i++)
+        sinkPoint = screenToContent(POINTS_1000[i], VIEWPORT, SURFACE_ORIGIN);
+    }),
+  );
 });
 
-describe('contentToScreen — over N points', () => {
-  bench('100 points', () => {
-    for (let i = 0; i < POINTS_100.length; i++)
-      sinkPoint = contentToScreen(POINTS_100[i], VIEWPORT, SURFACE_ORIGIN);
-  });
-
-  bench('1000 points', () => {
-    for (let i = 0; i < POINTS_1000.length; i++)
-      sinkPoint = contentToScreen(POINTS_1000[i], VIEWPORT, SURFACE_ORIGIN);
-  });
+it('contentToScreen — over N points', async ({ bench }) => {
+  await bench.compare(
+    bench('100 points', () => {
+      for (let i = 0; i < POINTS_100.length; i++)
+        sinkPoint = contentToScreen(POINTS_100[i], VIEWPORT, SURFACE_ORIGIN);
+    }),
+    bench('1000 points', () => {
+      for (let i = 0; i < POINTS_1000.length; i++)
+        sinkPoint = contentToScreen(POINTS_1000[i], VIEWPORT, SURFACE_ORIGIN);
+    }),
+  );
 });
 
-describe('round-trip screen→content→screen — over N points', () => {
-  bench('100 points', () => {
-    for (let i = 0; i < POINTS_100.length; i++) {
-      const c = screenToContent(POINTS_100[i], VIEWPORT, ORIGIN);
-      sinkPoint = contentToScreen(c, VIEWPORT, ORIGIN);
-    }
-  });
-
-  bench('1000 points', () => {
-    for (let i = 0; i < POINTS_1000.length; i++) {
-      const c = screenToContent(POINTS_1000[i], VIEWPORT, ORIGIN);
-      sinkPoint = contentToScreen(c, VIEWPORT, ORIGIN);
-    }
-  });
+it('round-trip screen→content→screen — over N points', async ({ bench }) => {
+  await bench.compare(
+    bench('100 points', () => {
+      for (let i = 0; i < POINTS_100.length; i++) {
+        const c = screenToContent(POINTS_100[i], VIEWPORT, ORIGIN);
+        sinkPoint = contentToScreen(c, VIEWPORT, ORIGIN);
+      }
+    }),
+    bench('1000 points', () => {
+      for (let i = 0; i < POINTS_1000.length; i++) {
+        const c = screenToContent(POINTS_1000[i], VIEWPORT, ORIGIN);
+        sinkPoint = contentToScreen(c, VIEWPORT, ORIGIN);
+      }
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // zoomAtPointer — the anchored-zoom transform run on every wheel/pinch step.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('zoomAtPointer — over N anchor points', () => {
-  bench('100 points', () => {
-    for (let i = 0; i < POINTS_100.length; i++)
-      sinkVp = zoomAtPointer(VIEWPORT, VIEWPORT.zoom * 1.1, POINTS_100[i], SURFACE_ORIGIN);
-  });
-
-  bench('1000 points', () => {
-    for (let i = 0; i < POINTS_1000.length; i++)
-      sinkVp = zoomAtPointer(VIEWPORT, VIEWPORT.zoom * 1.1, POINTS_1000[i], SURFACE_ORIGIN);
-  });
+it('zoomAtPointer — over N anchor points', async ({ bench }) => {
+  await bench.compare(
+    bench('100 points', () => {
+      for (let i = 0; i < POINTS_100.length; i++)
+        sinkVp = zoomAtPointer(VIEWPORT, VIEWPORT.zoom * 1.1, POINTS_100[i], SURFACE_ORIGIN);
+    }),
+    bench('1000 points', () => {
+      for (let i = 0; i < POINTS_1000.length; i++)
+        sinkVp = zoomAtPointer(VIEWPORT, VIEWPORT.zoom * 1.1, POINTS_1000[i], SURFACE_ORIGIN);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -178,56 +182,60 @@ describe('zoomAtPointer — over N anchor points', () => {
 // and the degenerate (centring) extent. Each at realistic + stress scale.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('clampViewport — zoom-only (no extent)', () => {
-  bench('100 viewports', () => {
-    for (let i = 0; i < VIEWPORTS_100.length; i++)
-      sinkVp = clampViewport(VIEWPORTS_100[i], CONSTRAINTS_ZOOM_ONLY);
-  });
-
-  bench('1000 viewports', () => {
-    for (let i = 0; i < VIEWPORTS_1000.length; i++)
-      sinkVp = clampViewport(VIEWPORTS_1000[i], CONSTRAINTS_ZOOM_ONLY);
-  });
+it('clampViewport — zoom-only (no extent)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 viewports', () => {
+      for (let i = 0; i < VIEWPORTS_100.length; i++)
+        sinkVp = clampViewport(VIEWPORTS_100[i], CONSTRAINTS_ZOOM_ONLY);
+    }),
+    bench('1000 viewports', () => {
+      for (let i = 0; i < VIEWPORTS_1000.length; i++)
+        sinkVp = clampViewport(VIEWPORTS_1000[i], CONSTRAINTS_ZOOM_ONLY);
+    }),
+  );
 });
 
-describe('clampViewport — with translate extent', () => {
-  bench('100 viewports', () => {
-    for (let i = 0; i < VIEWPORTS_100.length; i++)
-      sinkVp = clampViewport(VIEWPORTS_100[i], CONSTRAINTS_EXTENT);
-  });
-
-  bench('1000 viewports', () => {
-    for (let i = 0; i < VIEWPORTS_1000.length; i++)
-      sinkVp = clampViewport(VIEWPORTS_1000[i], CONSTRAINTS_EXTENT);
-  });
+it('clampViewport — with translate extent', async ({ bench }) => {
+  await bench.compare(
+    bench('100 viewports', () => {
+      for (let i = 0; i < VIEWPORTS_100.length; i++)
+        sinkVp = clampViewport(VIEWPORTS_100[i], CONSTRAINTS_EXTENT);
+    }),
+    bench('1000 viewports', () => {
+      for (let i = 0; i < VIEWPORTS_1000.length; i++)
+        sinkVp = clampViewport(VIEWPORTS_1000[i], CONSTRAINTS_EXTENT);
+    }),
+  );
 });
 
-describe('clampViewport — degenerate extent (centring branch)', () => {
-  bench('100 viewports', () => {
-    for (let i = 0; i < VIEWPORTS_100.length; i++)
-      sinkVp = clampViewport(VIEWPORTS_100[i], CONSTRAINTS_DEGENERATE);
-  });
-
-  bench('1000 viewports', () => {
-    for (let i = 0; i < VIEWPORTS_1000.length; i++)
-      sinkVp = clampViewport(VIEWPORTS_1000[i], CONSTRAINTS_DEGENERATE);
-  });
+it('clampViewport — degenerate extent (centring branch)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 viewports', () => {
+      for (let i = 0; i < VIEWPORTS_100.length; i++)
+        sinkVp = clampViewport(VIEWPORTS_100[i], CONSTRAINTS_DEGENERATE);
+    }),
+    bench('1000 viewports', () => {
+      for (let i = 0; i < VIEWPORTS_1000.length; i++)
+        sinkVp = clampViewport(VIEWPORTS_1000[i], CONSTRAINTS_DEGENERATE);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
 // wheelToZoomFactor — normalises deltaMode + ctrlKey on every wheel event.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('wheelToZoomFactor — over N wheel events', () => {
-  bench('100 events', () => {
-    for (let i = 0; i < WHEEL_100.length; i++)
-      sinkNum += wheelToZoomFactor(WHEEL_100[i]);
-  });
-
-  bench('1000 events', () => {
-    for (let i = 0; i < WHEEL_1000.length; i++)
-      sinkNum += wheelToZoomFactor(WHEEL_1000[i]);
-  });
+it('wheelToZoomFactor — over N wheel events', async ({ bench }) => {
+  await bench.compare(
+    bench('100 events', () => {
+      for (let i = 0; i < WHEEL_100.length; i++)
+        sinkNum += wheelToZoomFactor(WHEEL_100[i]);
+    }),
+    bench('1000 events', () => {
+      for (let i = 0; i < WHEEL_1000.length; i++)
+        sinkNum += wheelToZoomFactor(WHEEL_1000[i]);
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -235,28 +243,29 @@ describe('wheelToZoomFactor — over N wheel events', () => {
 // wheel event: factor → clampZoom → zoomAtPointer (skipping the boundary no-op).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('wheel-zoom pipeline (factor → clamp → zoomAtPointer)', () => {
-  bench('100 steps', () => {
-    let vp = VIEWPORT;
-    for (let i = 0; i < WHEEL_100.length; i++) {
-      const factor = wheelToZoomFactor(WHEEL_100[i]);
-      const next = clampZoom(vp.zoom * factor, CONSTRAINTS_ZOOM_ONLY.minZoom, CONSTRAINTS_ZOOM_ONLY.maxZoom);
-      if (next === vp.zoom) continue;
-      vp = zoomAtPointer(vp, next, POINTER_STREAM_100[i], SURFACE_ORIGIN);
-    }
-    sinkVp = vp;
-  });
-
-  bench('1000 steps', () => {
-    let vp = VIEWPORT;
-    for (let i = 0; i < WHEEL_1000.length; i++) {
-      const factor = wheelToZoomFactor(WHEEL_1000[i]);
-      const next = clampZoom(vp.zoom * factor, CONSTRAINTS_ZOOM_ONLY.minZoom, CONSTRAINTS_ZOOM_ONLY.maxZoom);
-      if (next === vp.zoom) continue;
-      vp = zoomAtPointer(vp, next, POINTER_STREAM_1000[i], SURFACE_ORIGIN);
-    }
-    sinkVp = vp;
-  });
+it('wheel-zoom pipeline (factor → clamp → zoomAtPointer)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 steps', () => {
+      let vp = VIEWPORT;
+      for (let i = 0; i < WHEEL_100.length; i++) {
+        const factor = wheelToZoomFactor(WHEEL_100[i]);
+        const next = clampZoom(vp.zoom * factor, CONSTRAINTS_ZOOM_ONLY.minZoom, CONSTRAINTS_ZOOM_ONLY.maxZoom);
+        if (next === vp.zoom) continue;
+        vp = zoomAtPointer(vp, next, POINTER_STREAM_100[i], SURFACE_ORIGIN);
+      }
+      sinkVp = vp;
+    }),
+    bench('1000 steps', () => {
+      let vp = VIEWPORT;
+      for (let i = 0; i < WHEEL_1000.length; i++) {
+        const factor = wheelToZoomFactor(WHEEL_1000[i]);
+        const next = clampZoom(vp.zoom * factor, CONSTRAINTS_ZOOM_ONLY.minZoom, CONSTRAINTS_ZOOM_ONLY.maxZoom);
+        if (next === vp.zoom) continue;
+        vp = zoomAtPointer(vp, next, POINTER_STREAM_1000[i], SURFACE_ORIGIN);
+      }
+      sinkVp = vp;
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -264,26 +273,27 @@ describe('wheel-zoom pipeline (factor → clamp → zoomAtPointer)', () => {
 // the accumulated screen delta, then clamp. One scheduled write per move.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('drag-pan move (translate + clamp)', () => {
-  bench('100 moves', () => {
-    const base = VIEWPORT;
-    for (let i = 0; i < POINTER_STREAM_100.length; i++) {
-      sinkVp = clampViewport(
-        { zoom: base.zoom, x: base.x + POINTER_STREAM_100[i].x, y: base.y + POINTER_STREAM_100[i].y },
-        CONSTRAINTS_EXTENT,
-      );
-    }
-  });
-
-  bench('1000 moves', () => {
-    const base = VIEWPORT;
-    for (let i = 0; i < POINTER_STREAM_1000.length; i++) {
-      sinkVp = clampViewport(
-        { zoom: base.zoom, x: base.x + POINTER_STREAM_1000[i].x, y: base.y + POINTER_STREAM_1000[i].y },
-        CONSTRAINTS_EXTENT,
-      );
-    }
-  });
+it('drag-pan move (translate + clamp)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 moves', () => {
+      const base = VIEWPORT;
+      for (let i = 0; i < POINTER_STREAM_100.length; i++) {
+        sinkVp = clampViewport(
+          { zoom: base.zoom, x: base.x + POINTER_STREAM_100[i].x, y: base.y + POINTER_STREAM_100[i].y },
+          CONSTRAINTS_EXTENT,
+        );
+      }
+    }),
+    bench('1000 moves', () => {
+      const base = VIEWPORT;
+      for (let i = 0; i < POINTER_STREAM_1000.length; i++) {
+        sinkVp = clampViewport(
+          { zoom: base.zoom, x: base.x + POINTER_STREAM_1000[i].x, y: base.y + POINTER_STREAM_1000[i].y },
+          CONSTRAINTS_EXTENT,
+        );
+      }
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -291,15 +301,16 @@ describe('drag-pan move (translate + clamp)', () => {
 // enough that a tight loop gives a stable baseline.
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('fitViewTransform', () => {
-  bench('single fit', () => {
-    sinkVp = fitViewTransform(CONTENT_BOUNDS, SURFACE_SIZE, { padding: 0.1, minZoom: 0.3, maxZoom: 4 });
-  });
-
-  bench('100 fits', () => {
-    for (let i = 0; i < 100; i++)
+it('fitViewTransform', async ({ bench }) => {
+  await bench.compare(
+    bench('single fit', () => {
       sinkVp = fitViewTransform(CONTENT_BOUNDS, SURFACE_SIZE, { padding: 0.1, minZoom: 0.3, maxZoom: 4 });
-  });
+    }),
+    bench('100 fits', () => {
+      for (let i = 0; i < 100; i++)
+        sinkVp = fitViewTransform(CONTENT_BOUNDS, SURFACE_SIZE, { padding: 0.1, minZoom: 0.3, maxZoom: 4 });
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -312,11 +323,11 @@ const measureEl = document.createElement('div');
 measureEl.style.cssText = 'position:absolute;left:0;top:0;width:200px;height:120px;';
 document.body.appendChild(measureEl);
 
-describe('measureContentRect (real getBoundingClientRect)', () => {
-  bench('100 measurements', () => {
+it('measureContentRect (real getBoundingClientRect)', async ({ bench }) => {
+  await bench('100 measurements', () => {
     for (let i = 0; i < 100; i++)
       sinkVp = measureContentRect(measureEl, VIEWPORT, SURFACE_ORIGIN) as unknown as Viewport;
-  });
+  }).run();
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -359,16 +370,17 @@ function mountRoot(tiles: () => ReturnType<typeof h>, viewport: Viewport) {
   return mount(Harness, { attachTo: document.body });
 }
 
-describe('ViewportRoot — mount with N tiles', () => {
-  bench('50 tiles — mount + unmount', () => {
-    const w = mountRoot(tiles50, { x: 40, y: 40, zoom: 1 });
-    w.unmount();
-  });
-
-  bench('500 tiles — mount + unmount', () => {
-    const w = mountRoot(tiles500, { x: 40, y: 40, zoom: 1 });
-    w.unmount();
-  });
+it('ViewportRoot — mount with N tiles', async ({ bench }) => {
+  await bench.compare(
+    bench('50 tiles — mount + unmount', () => {
+      const w = mountRoot(tiles50, { x: 40, y: 40, zoom: 1 });
+      w.unmount();
+    }),
+    bench('500 tiles — mount + unmount', () => {
+      const w = mountRoot(tiles500, { x: 40, y: 40, zoom: 1 });
+      w.unmount();
+    }),
+  );
 });
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -376,36 +388,54 @@ describe('ViewportRoot — mount with N tiles', () => {
 // what every pan/zoom frame ultimately drives through the content layer).
 // ─────────────────────────────────────────────────────────────────────────────
 
-describe('ViewportRoot — update after viewport prop change', () => {
-  bench('50 tiles — mount + viewport update', async () => {
-    const viewport = ref<Viewport>({ x: 40, y: 40, zoom: 1 });
-    const Harness = defineComponent({
-      setup() {
-        return () =>
-          h(
-            ViewportRoot,
-            {
-              viewport: viewport.value,
-              'min-zoom': 0.3,
-              'max-zoom': 4,
-              'content-extent': CONTENT_EXTENT,
-              style: 'width:400px;height:300px;position:relative;overflow:hidden;',
-            },
-            { default: tiles50 },
-          );
-      },
-    });
-    const w = mount(Harness, { attachTo: document.body });
-    viewport.value = { x: 80, y: -20, zoom: 1.75 };
-    await nextTick();
-    w.unmount();
-  });
-
-  bench('50 tiles — mount + minZoom prop update', async () => {
-    const w = mountRoot(tiles50, { x: 40, y: 40, zoom: 1 });
-    await w.setProps({});
-    await w.findComponent(ViewportRoot).setProps({ minZoom: 0.8 });
-    await nextTick();
-    w.unmount();
-  });
+it('ViewportRoot — update after viewport prop change', async ({ bench }) => {
+  await bench.compare(
+    bench('50 tiles — mount + viewport update', async () => {
+      const viewport = ref<Viewport>({ x: 40, y: 40, zoom: 1 });
+      const Harness = defineComponent({
+        setup() {
+          return () =>
+            h(
+              ViewportRoot,
+              {
+                viewport: viewport.value,
+                'min-zoom': 0.3,
+                'max-zoom': 4,
+                'content-extent': CONTENT_EXTENT,
+                style: 'width:400px;height:300px;position:relative;overflow:hidden;',
+              },
+              { default: tiles50 },
+            );
+        },
+      });
+      const w = mount(Harness, { attachTo: document.body });
+      viewport.value = { x: 80, y: -20, zoom: 1.75 };
+      await nextTick();
+      w.unmount();
+    }),
+    bench('50 tiles — mount + minZoom prop update', async () => {
+      // `setProps` only works on the mounted root, so the prop is driven through a ref.
+      const minZoom = ref(0.3);
+      const Harness = defineComponent({
+        setup() {
+          return () =>
+            h(
+              ViewportRoot,
+              {
+                viewport: { x: 40, y: 40, zoom: 1 },
+                'min-zoom': minZoom.value,
+                'max-zoom': 4,
+                'content-extent': CONTENT_EXTENT,
+                style: 'width:400px;height:300px;position:relative;overflow:hidden;',
+              },
+              { default: tiles50 },
+            );
+        },
+      });
+      const w = mount(Harness, { attachTo: document.body });
+      minZoom.value = 0.8;
+      await nextTick();
+      w.unmount();
+    }),
+  );
 });

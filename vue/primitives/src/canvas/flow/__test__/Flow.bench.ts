@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { h } from 'vue';
 import {
@@ -185,181 +185,194 @@ const DRAG_FROM_HANDLE: HandleBound = INTERNAL_1000[0]!.handleBounds!.source[0]!
 
 // ── Edge-path math (per-edge, runs for every visible edge every transform) ────
 
-describe('edge-paths — straight', () => {
-  bench('100 edges', () => {
-    for (let i = 0; i < ENDPOINTS_100.length; i++) getStraightPath(ENDPOINTS_100[i]!);
-  });
-
-  bench('1000 edges', () => {
-    for (let i = 0; i < ENDPOINTS_1000.length; i++) getStraightPath(ENDPOINTS_1000[i]!);
-  });
+it('edge-paths — straight', async ({ bench }) => {
+  await bench.compare(
+    bench('100 edges', () => {
+      for (let i = 0; i < ENDPOINTS_100.length; i++) getStraightPath(ENDPOINTS_100[i]!);
+    }),
+    bench('1000 edges', () => {
+      for (let i = 0; i < ENDPOINTS_1000.length; i++) getStraightPath(ENDPOINTS_1000[i]!);
+    }),
+  );
 });
 
-describe('edge-paths — bezier', () => {
-  bench('100 edges', () => {
-    for (let i = 0; i < ENDPOINTS_100.length; i++) getBezierPath(ENDPOINTS_100[i]!);
-  });
-
-  bench('1000 edges', () => {
-    for (let i = 0; i < ENDPOINTS_1000.length; i++) getBezierPath(ENDPOINTS_1000[i]!);
-  });
+it('edge-paths — bezier', async ({ bench }) => {
+  await bench.compare(
+    bench('100 edges', () => {
+      for (let i = 0; i < ENDPOINTS_100.length; i++) getBezierPath(ENDPOINTS_100[i]!);
+    }),
+    bench('1000 edges', () => {
+      for (let i = 0; i < ENDPOINTS_1000.length; i++) getBezierPath(ENDPOINTS_1000[i]!);
+    }),
+  );
 });
 
-describe('edge-paths — smoothstep (corner builder)', () => {
-  bench('100 edges', () => {
-    for (let i = 0; i < ENDPOINTS_100.length; i++) getSmoothStepPath(ENDPOINTS_100[i]!);
-  });
-
-  bench('1000 edges', () => {
-    for (let i = 0; i < ENDPOINTS_1000.length; i++) getSmoothStepPath(ENDPOINTS_1000[i]!);
-  });
+it('edge-paths — smoothstep (corner builder)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 edges', () => {
+      for (let i = 0; i < ENDPOINTS_100.length; i++) getSmoothStepPath(ENDPOINTS_100[i]!);
+    }),
+    bench('1000 edges', () => {
+      for (let i = 0; i < ENDPOINTS_1000.length; i++) getSmoothStepPath(ENDPOINTS_1000[i]!);
+    }),
+  );
 });
 
-describe('edge-paths — step (zero-radius smoothstep)', () => {
-  bench('100 edges', () => {
-    for (let i = 0; i < ENDPOINTS_100.length; i++) getStepPath(ENDPOINTS_100[i]!);
-  });
-
-  bench('1000 edges', () => {
-    for (let i = 0; i < ENDPOINTS_1000.length; i++) getStepPath(ENDPOINTS_1000[i]!);
-  });
+it('edge-paths — step (zero-radius smoothstep)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 edges', () => {
+      for (let i = 0; i < ENDPOINTS_100.length; i++) getStepPath(ENDPOINTS_100[i]!);
+    }),
+    bench('1000 edges', () => {
+      for (let i = 0; i < ENDPOINTS_1000.length; i++) getStepPath(ENDPOINTS_1000[i]!);
+    }),
+  );
 });
 
 // ── Pointer / viewport transform math (runs on every pointermove & wheel) ─────
 
-describe('pointer math — screenToFlow', () => {
-  bench('100 moves', () => {
-    for (let i = 0; i < POINTERS_100.length; i++) screenToFlow(POINTERS_100[i]!, VP, ORIGIN);
-  });
-
-  bench('1000 moves', () => {
-    for (let i = 0; i < POINTERS_1000.length; i++) screenToFlow(POINTERS_1000[i]!, VP, ORIGIN);
-  });
+it('pointer math — screenToFlow', async ({ bench }) => {
+  await bench.compare(
+    bench('100 moves', () => {
+      for (let i = 0; i < POINTERS_100.length; i++) screenToFlow(POINTERS_100[i]!, VP, ORIGIN);
+    }),
+    bench('1000 moves', () => {
+      for (let i = 0; i < POINTERS_1000.length; i++) screenToFlow(POINTERS_1000[i]!, VP, ORIGIN);
+    }),
+  );
 });
 
-describe('pointer math — flowToScreen', () => {
-  bench('100 points', () => {
-    for (let i = 0; i < POINTERS_100.length; i++) flowToScreen(POINTERS_100[i]!, VP, ORIGIN);
-  });
-
-  bench('1000 points', () => {
-    for (let i = 0; i < POINTERS_1000.length; i++) flowToScreen(POINTERS_1000[i]!, VP, ORIGIN);
-  });
+it('pointer math — flowToScreen', async ({ bench }) => {
+  await bench.compare(
+    bench('100 points', () => {
+      for (let i = 0; i < POINTERS_100.length; i++) flowToScreen(POINTERS_100[i]!, VP, ORIGIN);
+    }),
+    bench('1000 points', () => {
+      for (let i = 0; i < POINTERS_1000.length; i++) flowToScreen(POINTERS_1000[i]!, VP, ORIGIN);
+    }),
+  );
 });
 
-describe('pointer math — zoomAtPointer (wheel zoom)', () => {
-  bench('100 wheel steps', () => {
-    for (let i = 0; i < POINTERS_100.length; i++)
-      zoomAtPointer(VP, POINTERS_100[i]!, 1 + (i % 20) / 10);
-  });
-
-  bench('1000 wheel steps', () => {
-    for (let i = 0; i < POINTERS_1000.length; i++)
-      zoomAtPointer(VP, POINTERS_1000[i]!, 1 + (i % 20) / 10);
-  });
+it('pointer math — zoomAtPointer (wheel zoom)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 wheel steps', () => {
+      for (let i = 0; i < POINTERS_100.length; i++)
+        zoomAtPointer(VP, POINTERS_100[i]!, 1 + (i % 20) / 10);
+    }),
+    bench('1000 wheel steps', () => {
+      for (let i = 0; i < POINTERS_1000.length; i++)
+        zoomAtPointer(VP, POINTERS_1000[i]!, 1 + (i % 20) / 10);
+    }),
+  );
 });
 
-describe('pointer math — snapPoint (drag with snap-to-grid)', () => {
+it('pointer math — snapPoint (drag with snap-to-grid)', async ({ bench }) => {
   const grid: [number, number] = [16, 16];
-
-  bench('100 moves', () => {
-    for (let i = 0; i < POINTERS_100.length; i++) snapPoint(POINTERS_100[i]!, grid);
-  });
-
-  bench('1000 moves', () => {
-    for (let i = 0; i < POINTERS_1000.length; i++) snapPoint(POINTERS_1000[i]!, grid);
-  });
+  await bench.compare(
+    bench('100 moves', () => {
+      for (let i = 0; i < POINTERS_100.length; i++) snapPoint(POINTERS_100[i]!, grid);
+    }),
+    bench('1000 moves', () => {
+      for (let i = 0; i < POINTERS_1000.length; i++) snapPoint(POINTERS_1000[i]!, grid);
+    }),
+  );
 });
 
 // ── Bounds / fit-view (runs on fitView and minimap recompute) ─────────────────
 
-describe('getNodesBounds', () => {
-  bench('100 nodes', () => {
-    getNodesBounds(INTERNAL_100);
-  });
-
-  bench('1000 nodes', () => {
-    getNodesBounds(INTERNAL_1000);
-  });
+it('getNodesBounds', async ({ bench }) => {
+  await bench.compare(
+    bench('100 nodes', () => {
+      getNodesBounds(INTERNAL_100);
+    }),
+    bench('1000 nodes', () => {
+      getNodesBounds(INTERNAL_1000);
+    }),
+  );
 });
 
-describe('fitViewTransform (bounds + fit)', () => {
+it('fitViewTransform (bounds + fit)', async ({ bench }) => {
   const opts = { padding: 0.1, minZoom: 0.2, maxZoom: 2.5 };
-
-  bench('100 nodes', () => {
-    fitViewTransform(getNodesBounds(INTERNAL_100), CONTAINER, opts);
-  });
-
-  bench('1000 nodes', () => {
-    fitViewTransform(getNodesBounds(INTERNAL_1000), CONTAINER, opts);
-  });
+  await bench.compare(
+    bench('100 nodes', () => {
+      fitViewTransform(getNodesBounds(INTERNAL_100), CONTAINER, opts);
+    }),
+    bench('1000 nodes', () => {
+      fitViewTransform(getNodesBounds(INTERNAL_1000), CONTAINER, opts);
+    }),
+  );
 });
 
 // ── Subflow absolute position (parentId chain walk) ───────────────────────────
 
-describe('getNodePositionAbsolute — parent chain (depth 64)', () => {
-  bench('single leaf walk', () => {
-    getNodePositionAbsolute(CHAIN_LEAF, CHAIN_LOOKUP);
-  });
-
-  bench('64 nodes (all walked)', () => {
-    for (const n of CHAIN_LOOKUP.values()) getNodePositionAbsolute(n, CHAIN_LOOKUP);
-  });
+it('getNodePositionAbsolute — parent chain (depth 64)', async ({ bench }) => {
+  await bench.compare(
+    bench('single leaf walk', () => {
+      getNodePositionAbsolute(CHAIN_LEAF, CHAIN_LOOKUP);
+    }),
+    bench('64 nodes (all walked)', () => {
+      for (const n of CHAIN_LOOKUP.values()) getNodePositionAbsolute(n, CHAIN_LOOKUP);
+    }),
+  );
 });
 
 // ── Virtualization / spatial culling (runs every viewport pan/zoom) ──────────
 
-describe('visibleFlowRect + getVisibleNodeIds (node cull)', () => {
-  bench('100 nodes', () => {
-    const rect = visibleFlowRect(VP, CONTAINER, 200);
-    getVisibleNodeIds(NODES_100, LOOKUP_100, rect);
-  });
-
-  bench('1000 nodes', () => {
-    const rect = visibleFlowRect(VP, CONTAINER, 200);
-    getVisibleNodeIds(NODES_1000, LOOKUP_1000, rect);
-  });
+it('visibleFlowRect + getVisibleNodeIds (node cull)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 nodes', () => {
+      const rect = visibleFlowRect(VP, CONTAINER, 200);
+      getVisibleNodeIds(NODES_100, LOOKUP_100, rect);
+    }),
+    bench('1000 nodes', () => {
+      const rect = visibleFlowRect(VP, CONTAINER, 200);
+      getVisibleNodeIds(NODES_1000, LOOKUP_1000, rect);
+    }),
+  );
 });
 
-describe('getVisibleEdgeIds (edge cull by visible node set)', () => {
-  bench('100 edges', () => {
-    getVisibleEdgeIds(EDGES_100, VISIBLE_NODE_SET_100);
-  });
-
-  bench('1000 edges', () => {
-    getVisibleEdgeIds(EDGES_1000, VISIBLE_NODE_SET_1000);
-  });
+it('getVisibleEdgeIds (edge cull by visible node set)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 edges', () => {
+      getVisibleEdgeIds(EDGES_100, VISIBLE_NODE_SET_100);
+    }),
+    bench('1000 edges', () => {
+      getVisibleEdgeIds(EDGES_1000, VISIBLE_NODE_SET_1000);
+    }),
+  );
 });
 
-describe('getNodesInsideRect (marquee selection)', () => {
-  bench('100 nodes', () => {
-    getNodesInsideRect(INTERNAL_100, MARQUEE, 'partial');
-  });
-
-  bench('1000 nodes', () => {
-    getNodesInsideRect(INTERNAL_1000, MARQUEE, 'partial');
-  });
+it('getNodesInsideRect (marquee selection)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 nodes', () => {
+      getNodesInsideRect(INTERNAL_100, MARQUEE, 'partial');
+    }),
+    bench('1000 nodes', () => {
+      getNodesInsideRect(INTERNAL_1000, MARQUEE, 'partial');
+    }),
+  );
 });
 
 // ── Connection snapping (runs every pointermove during a connect drag) ────────
 
-describe('findClosestHandle (connect-drag snapping)', () => {
-  bench('100 nodes', () => {
-    for (let i = 0; i < POINTERS_100.length; i++)
-      findClosestHandle(POINTERS_100[i]!, LOOKUP_100, 'source', 'n0', null, 'strict', 40);
-  });
-
-  bench('1000 nodes', () => {
-    for (let i = 0; i < POINTERS_100.length; i++)
-      findClosestHandle(POINTERS_100[i]!, LOOKUP_1000, 'source', 'n0', null, 'strict', 40);
-  });
+it('findClosestHandle (connect-drag snapping)', async ({ bench }) => {
+  await bench.compare(
+    bench('100 nodes', () => {
+      for (let i = 0; i < POINTERS_100.length; i++)
+        findClosestHandle(POINTERS_100[i]!, LOOKUP_100, 'source', 'n0', null, 'strict', 40);
+    }),
+    bench('1000 nodes', () => {
+      for (let i = 0; i < POINTERS_100.length; i++)
+        findClosestHandle(POINTERS_100[i]!, LOOKUP_1000, 'source', 'n0', null, 'strict', 40);
+    }),
+  );
 });
 
 void DRAG_FROM_HANDLE; // referenced for fixture parity; snapping uses lookup handles
 
 // ── Controlled-mode change application (the @nodes-change / @edges-change path) ──
 
-describe('applyNodeChanges (drag → position changes)', () => {
+it('applyNodeChanges (drag → position changes)', async ({ bench }) => {
   // A whole-graph position update, as emitted while dragging a multi-selection.
   const changes100: NodeChange[] = NODES_100.map((n, i) => ({
     type: 'position',
@@ -371,37 +384,38 @@ describe('applyNodeChanges (drag → position changes)', () => {
     id: n.id,
     position: { x: n.position.x + i, y: n.position.y + i },
   }));
-
-  bench('100 position changes', () => {
-    applyNodeChanges(changes100, NODES_100);
-  });
-
-  bench('1000 position changes', () => {
-    applyNodeChanges(changes1000, NODES_1000);
-  });
+  await bench.compare(
+    bench('100 position changes', () => {
+      applyNodeChanges(changes100, NODES_100);
+    }),
+    bench('1000 position changes', () => {
+      applyNodeChanges(changes1000, NODES_1000);
+    }),
+  );
 });
 
-describe('applyEdgeChanges (select changes)', () => {
+it('applyEdgeChanges (select changes)', async ({ bench }) => {
   const changes100: EdgeChange[] = EDGES_100.map(e => ({ type: 'select', id: e.id, selected: true }));
   const changes1000: EdgeChange[] = EDGES_1000.map(e => ({ type: 'select', id: e.id, selected: true }));
-
-  bench('100 select changes', () => {
-    applyEdgeChanges(changes100, EDGES_100);
-  });
-
-  bench('1000 select changes', () => {
-    applyEdgeChanges(changes1000, EDGES_1000);
-  });
+  await bench.compare(
+    bench('100 select changes', () => {
+      applyEdgeChanges(changes100, EDGES_100);
+    }),
+    bench('1000 select changes', () => {
+      applyEdgeChanges(changes1000, EDGES_1000);
+    }),
+  );
 });
 
-describe('addEdge (dedupe scan on connect)', () => {
-  bench('append into 100 edges', () => {
-    addEdge({ source: 'n5', target: 'n90', sourceHandle: null, targetHandle: null }, EDGES_100);
-  });
-
-  bench('append into 1000 edges', () => {
-    addEdge({ source: 'n5', target: 'n900', sourceHandle: null, targetHandle: null }, EDGES_1000);
-  });
+it('addEdge (dedupe scan on connect)', async ({ bench }) => {
+  await bench.compare(
+    bench('append into 100 edges', () => {
+      addEdge({ source: 'n5', target: 'n90', sourceHandle: null, targetHandle: null }, EDGES_100);
+    }),
+    bench('append into 1000 edges', () => {
+      addEdge({ source: 'n5', target: 'n900', sourceHandle: null, targetHandle: null }, EDGES_1000);
+    }),
+  );
 });
 
 // ── Component: FlowRoot mount + re-render (the realistic end-to-end path) ──────
@@ -421,38 +435,40 @@ const EDGES_50 = buildEdges(50);
 const NODES_500 = buildNodes(500);
 const EDGES_500 = buildEdges(500);
 
-describe('FlowRoot — mount + unmount', () => {
-  bench('50 nodes / 50 edges', () => {
-    const w = mountFlow(NODES_50, EDGES_50);
-    w.unmount();
-  });
-
-  bench('500 nodes / 500 edges', () => {
-    const w = mountFlow(NODES_500, EDGES_500);
-    w.unmount();
-  });
+it('FlowRoot — mount + unmount', async ({ bench }) => {
+  await bench.compare(
+    bench('50 nodes / 50 edges', () => {
+      const w = mountFlow(NODES_50, EDGES_50);
+      w.unmount();
+    }),
+    bench('500 nodes / 500 edges', () => {
+      const w = mountFlow(NODES_500, EDGES_500);
+      w.unmount();
+    }),
+  );
 });
 
-describe('FlowRoot — re-render after prop change (viewport pan)', () => {
-  bench('50 nodes — viewport setProps', async () => {
-    const w = mount(FlowRoot, {
-      attachTo: document.body,
-      props: { defaultNodes: NODES_50, defaultEdges: EDGES_50, viewport: { x: 0, y: 0, zoom: 1 } },
-      slots: { 'node-default': nodeSlot },
-    });
-    await w.setProps({ viewport: { x: 120, y: -60, zoom: 1.4 } });
-    w.unmount();
-  });
-
-  bench('500 nodes — nodes setProps (controlled replace)', async () => {
-    const w = mount(FlowRoot, {
-      attachTo: document.body,
-      props: { nodes: NODES_500, edges: EDGES_500 },
-      slots: { 'node-default': nodeSlot },
-    });
-    // Move the first node — a single fresh object, rest keep identity.
-    const next = [{ ...NODES_500[0]!, position: { x: 999, y: 999 } }, ...NODES_500.slice(1)];
-    await w.setProps({ nodes: next });
-    w.unmount();
-  });
+it('FlowRoot — re-render after prop change (viewport pan)', async ({ bench }) => {
+  await bench.compare(
+    bench('50 nodes — viewport setProps', async () => {
+      const w = mount(FlowRoot, {
+        attachTo: document.body,
+        props: { defaultNodes: NODES_50, defaultEdges: EDGES_50, viewport: { x: 0, y: 0, zoom: 1 } },
+        slots: { 'node-default': nodeSlot },
+      });
+      await w.setProps({ viewport: { x: 120, y: -60, zoom: 1.4 } });
+      w.unmount();
+    }),
+    bench('500 nodes — nodes setProps (controlled replace)', async () => {
+      const w = mount(FlowRoot, {
+        attachTo: document.body,
+        props: { nodes: NODES_500, edges: EDGES_500 },
+        slots: { 'node-default': nodeSlot },
+      });
+        // Move the first node — a single fresh object, rest keep identity.
+      const next = [{ ...NODES_500[0]!, position: { x: 999, y: 999 } }, ...NODES_500.slice(1)];
+      await w.setProps({ nodes: next });
+      w.unmount();
+    }),
+  );
 });

@@ -1,7 +1,7 @@
 import type { VueWrapper } from '@vue/test-utils';
 import type { CurveEditorAnchor, CurveEditorInterpolation } from '../index';
 import { mount } from '@vue/test-utils';
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 import { defineComponent, h } from 'vue';
 import { CurveEditorCurve, CurveEditorPoint, CurveEditorRoot } from '../index';
 import {
@@ -116,34 +116,33 @@ const clampOpts = {
 // edit (`evaluator = computed(() => buildEvaluator(...))`), so its build cost is
 // on the edit hot path.
 
-describe('buildEvaluator — build cost', () => {
-  bench('linear — 16 anchors', () => {
-    buildEvaluator(anchors16, 'linear');
-  });
-  bench('linear — 256 anchors', () => {
-    buildEvaluator(anchors256, 'linear');
-  });
-
-  bench('monotone — 16 anchors', () => {
-    buildEvaluator(anchors16, 'monotone');
-  });
-  bench('monotone — 256 anchors', () => {
-    buildEvaluator(anchors256, 'monotone');
-  });
-
-  bench('catmull-rom — 16 anchors', () => {
-    buildEvaluator(anchors16, 'catmull-rom');
-  });
-  bench('catmull-rom — 256 anchors', () => {
-    buildEvaluator(anchors256, 'catmull-rom');
-  });
-
-  bench('bezier — 16 anchors', () => {
-    buildEvaluator(bezierAnchors16, 'bezier');
-  });
-  bench('bezier — 256 anchors', () => {
-    buildEvaluator(bezierAnchors256, 'bezier');
-  });
+it('buildEvaluator — build cost', async ({ bench }) => {
+  await bench.compare(
+    bench('linear — 16 anchors', () => {
+      buildEvaluator(anchors16, 'linear');
+    }),
+    bench('linear — 256 anchors', () => {
+      buildEvaluator(anchors256, 'linear');
+    }),
+    bench('monotone — 16 anchors', () => {
+      buildEvaluator(anchors16, 'monotone');
+    }),
+    bench('monotone — 256 anchors', () => {
+      buildEvaluator(anchors256, 'monotone');
+    }),
+    bench('catmull-rom — 16 anchors', () => {
+      buildEvaluator(anchors16, 'catmull-rom');
+    }),
+    bench('catmull-rom — 256 anchors', () => {
+      buildEvaluator(anchors256, 'catmull-rom');
+    }),
+    bench('bezier — 16 anchors', () => {
+      buildEvaluator(bezierAnchors16, 'bezier');
+    }),
+    bench('bezier — 256 anchors', () => {
+      buildEvaluator(bezierAnchors256, 'bezier');
+    }),
+  );
 });
 
 // ─── 2. evaluator SAMPLING cost (pre-built closure × sample density) ─────────
@@ -151,66 +150,74 @@ describe('buildEvaluator — build cost', () => {
 // search + Hermite/linear eval (bezier additionally runs a Newton-Raphson
 // per call). 256 = the editor's default sample density; 1024 = a fine LUT.
 
-describe('evaluator sampling — 256 samples', () => {
-  bench('linear', () => {
-    for (let i = 0; i < probes256.length; i++) evalLinear16(probes256[i]!);
-  });
-  bench('monotone', () => {
-    for (let i = 0; i < probes256.length; i++) evalMonotone16(probes256[i]!);
-  });
-  bench('catmull-rom', () => {
-    for (let i = 0; i < probes256.length; i++) evalCatmull16(probes256[i]!);
-  });
-  bench('bezier (Newton-Raphson per call)', () => {
-    for (let i = 0; i < probes256.length; i++) evalBezier16(probes256[i]!);
-  });
+it('evaluator sampling — 256 samples', async ({ bench }) => {
+  await bench.compare(
+    bench('linear', () => {
+      for (let i = 0; i < probes256.length; i++) evalLinear16(probes256[i]!);
+    }),
+    bench('monotone', () => {
+      for (let i = 0; i < probes256.length; i++) evalMonotone16(probes256[i]!);
+    }),
+    bench('catmull-rom', () => {
+      for (let i = 0; i < probes256.length; i++) evalCatmull16(probes256[i]!);
+    }),
+    bench('bezier (Newton-Raphson per call)', () => {
+      for (let i = 0; i < probes256.length; i++) evalBezier16(probes256[i]!);
+    }),
+  );
 });
 
-describe('evaluator sampling — 1024 samples (stress)', () => {
-  bench('monotone — 16 anchors', () => {
-    for (let i = 0; i < probes1024.length; i++) evalMonotone16(probes1024[i]!);
-  });
-  bench('monotone — 256 anchors (deep binary search)', () => {
-    for (let i = 0; i < probes1024.length; i++) evalMonotone256(probes1024[i]!);
-  });
-  bench('bezier — 16 anchors', () => {
-    for (let i = 0; i < probes1024.length; i++) evalBezier16(probes1024[i]!);
-  });
+it('evaluator sampling — 1024 samples (stress)', async ({ bench }) => {
+  await bench.compare(
+    bench('monotone — 16 anchors', () => {
+      for (let i = 0; i < probes1024.length; i++) evalMonotone16(probes1024[i]!);
+    }),
+    bench('monotone — 256 anchors (deep binary search)', () => {
+      for (let i = 0; i < probes1024.length; i++) evalMonotone256(probes1024[i]!);
+    }),
+    bench('bezier — 16 anchors', () => {
+      for (let i = 0; i < probes1024.length; i++) evalBezier16(probes1024[i]!);
+    }),
+  );
 });
 
 // ─── 3. build + sample combined (the full per-edit cost, default density) ────
 // Mirrors what `CurveEditorRoot` pays each anchor edit: rebuild the evaluator,
 // then re-sample the whole curve for the rendered polyline.
 
-describe('build + sample 256 (full per-edit, 16 anchors)', () => {
-  bench('monotone', () => {
-    const f = buildEvaluator(anchors16, 'monotone');
-    for (let i = 0; i < probes256.length; i++) f(probes256[i]!);
-  });
-  bench('catmull-rom', () => {
-    const f = buildEvaluator(anchors16, 'catmull-rom');
-    for (let i = 0; i < probes256.length; i++) f(probes256[i]!);
-  });
-  bench('bezier', () => {
-    const f = buildEvaluator(bezierAnchors16, 'bezier');
-    for (let i = 0; i < probes256.length; i++) f(probes256[i]!);
-  });
+it('build + sample 256 (full per-edit, 16 anchors)', async ({ bench }) => {
+  await bench.compare(
+    bench('monotone', () => {
+      const f = buildEvaluator(anchors16, 'monotone');
+      for (let i = 0; i < probes256.length; i++) f(probes256[i]!);
+    }),
+    bench('catmull-rom', () => {
+      const f = buildEvaluator(anchors16, 'catmull-rom');
+      for (let i = 0; i < probes256.length; i++) f(probes256[i]!);
+    }),
+    bench('bezier', () => {
+      const f = buildEvaluator(bezierAnchors16, 'bezier');
+      for (let i = 0; i < probes256.length; i++) f(probes256[i]!);
+    }),
+  );
 });
 
 // ─── 4. toLUT — pixel-application table (the consumer's apply hot path) ───────
 // `CurveEditorRoot.toLUT()` → `splineToLUT(evaluator, size, x0, x1)`. The 256
 // table backs an 8-bit channel; 1024 a higher-precision apply.
 
-describe('toLUT — spline lookup table', () => {
-  bench('monotone — 256 entries', () => {
-    toLUT(evalMonotone16, 256, 0, 1);
-  });
-  bench('monotone — 1024 entries', () => {
-    toLUT(evalMonotone16, 1024, 0, 1);
-  });
-  bench('bezier — 256 entries', () => {
-    toLUT(evalBezier16, 256, 0, 1);
-  });
+it('toLUT — spline lookup table', async ({ bench }) => {
+  await bench.compare(
+    bench('monotone — 256 entries', () => {
+      toLUT(evalMonotone16, 256, 0, 1);
+    }),
+    bench('monotone — 1024 entries', () => {
+      toLUT(evalMonotone16, 1024, 0, 1);
+    }),
+    bench('bezier — 256 entries', () => {
+      toLUT(evalBezier16, 256, 0, 1);
+    }),
+  );
 });
 
 // ─── 5. CurveEditorCurve path build (the SVG `d` hot path) ────────────────────
@@ -224,20 +231,22 @@ function project(p: { x: number; y: number }): { x: number; y: number } {
   return { x: p.x * pxScale, y: (1 - p.y) * pxScale };
 }
 
-describe('curve path `d` build — sampled polyline (256 samples)', () => {
-  bench('monotone — sample + project + buildPolylinePath', () => {
-    const samples = sampleFnToPolyline(x => evalMonotone16(x), 0, 1, 256);
-    for (let i = 0; i < samples.length; i++) samples[i] = project(samples[i]!);
-    buildPolylinePath(samples);
-  });
-  bench('catmull-rom — sample + project + buildPolylinePath', () => {
-    const samples = sampleFnToPolyline(x => evalCatmull16(x), 0, 1, 256);
-    for (let i = 0; i < samples.length; i++) samples[i] = project(samples[i]!);
-    buildPolylinePath(samples);
-  });
+it('curve path `d` build — sampled polyline (256 samples)', async ({ bench }) => {
+  await bench.compare(
+    bench('monotone — sample + project + buildPolylinePath', () => {
+      const samples = sampleFnToPolyline(x => evalMonotone16(x), 0, 1, 256);
+      for (let i = 0; i < samples.length; i++) samples[i] = project(samples[i]!);
+      buildPolylinePath(samples);
+    }),
+    bench('catmull-rom — sample + project + buildPolylinePath', () => {
+      const samples = sampleFnToPolyline(x => evalCatmull16(x), 0, 1, 256);
+      for (let i = 0; i < samples.length; i++) samples[i] = project(samples[i]!);
+      buildPolylinePath(samples);
+    }),
+  );
 });
 
-describe('curve path `d` build — bezier segment chain', () => {
+it('curve path `d` build — bezier segment chain', async ({ bench }) => {
   function buildBezierD(list: readonly CurveEditorAnchor[]): string {
     let d = '';
     for (let i = 0; i < list.length - 1; i++) {
@@ -258,53 +267,58 @@ describe('curve path `d` build — bezier segment chain', () => {
     }
     return d;
   }
-
-  bench('16 anchors (15 segments)', () => {
-    buildBezierD(bezierAnchors16);
-  });
-  bench('256 anchors (255 segments)', () => {
-    buildBezierD(bezierAnchors256);
-  });
+  await bench.compare(
+    bench('16 anchors (15 segments)', () => {
+      buildBezierD(bezierAnchors16);
+    }),
+    bench('256 anchors (255 segments)', () => {
+      buildBezierD(bezierAnchors256);
+    }),
+  );
 });
 
 // ─── 6. raw spline primitives (sub-operation baselines) ──────────────────────
 
-describe('spline primitives — per-call baselines', () => {
-  bench('linearInterpolate — 256-pt table lookup', () => {
-    linearInterpolate(points256, 0.4321);
-  });
-  bench('catmullRom — 16-pt parametric eval', () => {
-    catmullRom(points16, 0.4321);
-  });
-  bench('evalCubicBezier — single cubic eval', () => {
-    evalCubicBezier(
-      { x: 0, y: 0 },
-      { x: 0.33, y: 0.1 },
-      { x: 0.66, y: 0.9 },
-      { x: 1, y: 1 },
-      0.4321,
-    );
-  });
-  bench('monotoneCubic — build closure (16 pts)', () => {
-    monotoneCubic(points16);
-  });
+it('spline primitives — per-call baselines', async ({ bench }) => {
+  await bench.compare(
+    bench('linearInterpolate — 256-pt table lookup', () => {
+      linearInterpolate(points256, 0.4321);
+    }),
+    bench('catmullRom — 16-pt parametric eval', () => {
+      catmullRom(points16, 0.4321);
+    }),
+    bench('evalCubicBezier — single cubic eval', () => {
+      evalCubicBezier(
+        { x: 0, y: 0 },
+        { x: 0.33, y: 0.1 },
+        { x: 0.66, y: 0.9 },
+        { x: 1, y: 1 },
+        0.4321,
+      );
+    }),
+    bench('monotoneCubic — build closure (16 pts)', () => {
+      monotoneCubic(points16);
+    }),
+  );
 });
 
 // ─── 7. anchor housekeeping (sort / project) at scale ────────────────────────
 
-describe('anchor housekeeping', () => {
-  bench('sortAnchors — 16 (unsorted)', () => {
-    sortAnchors(unsorted16);
-  });
-  bench('sortAnchors — 256 (unsorted)', () => {
-    sortAnchors(unsorted256);
-  });
-  bench('anchorsToPoints — 16', () => {
-    anchorsToPoints(anchors16);
-  });
-  bench('anchorsToPoints — 256', () => {
-    anchorsToPoints(anchors256);
-  });
+it('anchor housekeeping', async ({ bench }) => {
+  await bench.compare(
+    bench('sortAnchors — 16 (unsorted)', () => {
+      sortAnchors(unsorted16);
+    }),
+    bench('sortAnchors — 256 (unsorted)', () => {
+      sortAnchors(unsorted256);
+    }),
+    bench('anchorsToPoints — 16', () => {
+      anchorsToPoints(anchors16);
+    }),
+    bench('anchorsToPoints — 256', () => {
+      anchorsToPoints(anchors256);
+    }),
+  );
 });
 
 // ─── 8. pointer-move drag math (the pointermove hot path) ─────────────────────
@@ -312,42 +326,43 @@ describe('anchor housekeeping', () => {
 // fired once per pointermove. Bench the clamp alone, and a simulated full
 // `updateAnchor` step (clamp + slice-replace, the per-frame array churn).
 
-describe('pointer-move clamp math', () => {
-  bench('clampAnchorX — interior anchor (neighbour clamp), 16', () => {
-    // index 8 has both neighbours → the monotonic-x branch does real work.
-    clampAnchorX(anchors16, 8, 0.5321, clampOpts);
-  });
-  bench('clampAnchorX — interior anchor (neighbour clamp), 256', () => {
-    clampAnchorX(anchors256, 128, 0.5321, clampOpts);
-  });
-  bench('clampAnchorY — domain clamp', () => {
-    clampAnchorY(1.2345, 0, 1);
-  });
-
-  bench('simulated updateAnchor step — clamp + slice-replace, 16', () => {
-    const list = anchors16;
-    const index = 8;
-    const cur = list[index]!;
-    const x = clampAnchorX(list, index, 0.5321, clampOpts);
-    const y = clampAnchorY(0.4567, 0, 1);
-    const candidate = list.slice();
-    candidate[index] = { ...cur, x, y };
-  });
-  bench('simulated updateAnchor step — clamp + slice-replace, 256', () => {
-    const list = anchors256;
-    const index = 128;
-    const cur = list[index]!;
-    const x = clampAnchorX(list, index, 0.5321, clampOpts);
-    const y = clampAnchorY(0.4567, 0, 1);
-    const candidate = list.slice();
-    candidate[index] = { ...cur, x, y };
-  });
+it('pointer-move clamp math', async ({ bench }) => {
+  await bench.compare(
+    bench('clampAnchorX — interior anchor (neighbour clamp), 16', () => {
+      // index 8 has both neighbours → the monotonic-x branch does real work.
+      clampAnchorX(anchors16, 8, 0.5321, clampOpts);
+    }),
+    bench('clampAnchorX — interior anchor (neighbour clamp), 256', () => {
+      clampAnchorX(anchors256, 128, 0.5321, clampOpts);
+    }),
+    bench('clampAnchorY — domain clamp', () => {
+      clampAnchorY(1.2345, 0, 1);
+    }),
+    bench('simulated updateAnchor step — clamp + slice-replace, 16', () => {
+      const list = anchors16;
+      const index = 8;
+      const cur = list[index]!;
+      const x = clampAnchorX(list, index, 0.5321, clampOpts);
+      const y = clampAnchorY(0.4567, 0, 1);
+      const candidate = list.slice();
+      candidate[index] = { ...cur, x, y };
+    }),
+    bench('simulated updateAnchor step — clamp + slice-replace, 256', () => {
+      const list = anchors256;
+      const index = 128;
+      const cur = list[index]!;
+      const x = clampAnchorX(list, index, 0.5321, clampOpts);
+      const y = clampAnchorY(0.4567, 0, 1);
+      const candidate = list.slice();
+      candidate[index] = { ...cur, x, y };
+    }),
+  );
 });
 
 // A full simulated drag stroke: 60 pointermove frames each rebuilding the
 // evaluator + re-sampling (what one second of dragging at 60fps costs).
-describe('simulated drag stroke (60 frames, monotone, 16 anchors)', () => {
-  bench('clamp + rebuild + sample-256 per frame', () => {
+it('simulated drag stroke (60 frames, monotone, 16 anchors)', async ({ bench }) => {
+  await bench('clamp + rebuild + sample-256 per frame', () => {
     let list = anchors16;
     for (let frame = 0; frame < 60; frame++) {
       const index = 8;
@@ -361,7 +376,7 @@ describe('simulated drag stroke (60 frames, monotone, 16 anchors)', () => {
       const f = buildEvaluator(list, 'monotone');
       for (let i = 0; i < probes256.length; i++) f(probes256[i]!);
     }
-  });
+  }).run();
 });
 
 // ─── 9. component mount — Root + N Points + Curve (realistic & stress) ────────
@@ -394,22 +409,24 @@ const Harness50Monotone = makeHarness(makeAnchors(50), 'monotone');
 const Harness500Monotone = makeHarness(makeAnchors(500), 'monotone');
 const Harness50Bezier = makeHarness(makeAnchorsWithHandles(50), 'bezier');
 
-describe('mount — Root + Curve + N Points', () => {
-  bench('50 points (monotone)', () => {
-    const w = mount(Harness50Monotone, { attachTo: document.body });
-    wrappers.push(w);
-    teardown();
-  });
-  bench('500 points (monotone, stress)', () => {
-    const w = mount(Harness500Monotone, { attachTo: document.body });
-    wrappers.push(w);
-    teardown();
-  });
-  bench('50 points (bezier path)', () => {
-    const w = mount(Harness50Bezier, { attachTo: document.body });
-    wrappers.push(w);
-    teardown();
-  });
+it('mount — Root + Curve + N Points', async ({ bench }) => {
+  await bench.compare(
+    bench('50 points (monotone)', () => {
+      const w = mount(Harness50Monotone, { attachTo: document.body });
+      wrappers.push(w);
+      teardown();
+    }),
+    bench('500 points (monotone, stress)', () => {
+      const w = mount(Harness500Monotone, { attachTo: document.body });
+      wrappers.push(w);
+      teardown();
+    }),
+    bench('50 points (bezier path)', () => {
+      const w = mount(Harness50Bezier, { attachTo: document.body });
+      wrappers.push(w);
+      teardown();
+    }),
+  );
 });
 
 // ─── 10. re-render / update after a prop change ──────────────────────────────
@@ -440,26 +457,27 @@ function makeControlledHarness() {
 }
 const ControlledHarness = makeControlledHarness();
 
-describe('update after prop change (50 points)', () => {
-  bench('switch interpolation monotone→bezier→monotone', async () => {
-    const w = mount(ControlledHarness, {
-      attachTo: document.body,
-      props: { modelValue: dataA, interpolation: 'monotone' },
-    });
-    wrappers.push(w);
-    await w.setProps({ interpolation: 'bezier' });
-    await w.setProps({ interpolation: 'monotone' });
-    teardown();
-  });
-
-  bench('replace model array (commit an edit)', async () => {
-    const w = mount(ControlledHarness, {
-      attachTo: document.body,
-      props: { modelValue: dataA, interpolation: 'monotone' },
-    });
-    wrappers.push(w);
-    await w.setProps({ modelValue: dataB });
-    await w.setProps({ modelValue: dataA });
-    teardown();
-  });
+it('update after prop change (50 points)', async ({ bench }) => {
+  await bench.compare(
+    bench('switch interpolation monotone→bezier→monotone', async () => {
+      const w = mount(ControlledHarness, {
+        attachTo: document.body,
+        props: { modelValue: dataA, interpolation: 'monotone' },
+      });
+      wrappers.push(w);
+      await w.setProps({ interpolation: 'bezier' });
+      await w.setProps({ interpolation: 'monotone' });
+      teardown();
+    }),
+    bench('replace model array (commit an edit)', async () => {
+      const w = mount(ControlledHarness, {
+        attachTo: document.body,
+        props: { modelValue: dataA, interpolation: 'monotone' },
+      });
+      wrappers.push(w);
+      await w.setProps({ modelValue: dataB });
+      await w.setProps({ modelValue: dataA });
+      teardown();
+    }),
+  );
 });

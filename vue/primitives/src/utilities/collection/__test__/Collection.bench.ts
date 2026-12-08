@@ -1,4 +1,4 @@
-import { bench, describe } from 'vitest';
+import { it } from 'vitest';
 
 // Baseline for the `getItems()` DOM-order sort in useCollection.ts. `getItems`
 // runs per keystroke / per pointer-move across the roving-focus / menu / listbox
@@ -57,13 +57,14 @@ const sizes = [12, 50, 200, 1000];
 for (const n of sizes) {
   const { ordered, items } = fixture(n);
 
-  describe(`getItems sort — ${n} items`, () => {
-    bench('OLD — indexOf-in-comparator (O(n² log n))', () => {
-      sortOld(ordered, items);
-    });
-
-    bench('NEW — Map<node,index> lookup (O(n log n))', () => {
-      sortNew(ordered, items);
-    });
+  it(`getItems sort — ${n} items`, async ({ bench }) => {
+    await bench.compare(
+      bench('OLD — indexOf-in-comparator (O(n² log n))', () => {
+        sortOld(ordered, items);
+      }),
+      bench('NEW — Map<node,index> lookup (O(n log n))', () => {
+        sortNew(ordered, items);
+      }),
+    );
   });
 }

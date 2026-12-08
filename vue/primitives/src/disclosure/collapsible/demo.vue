@@ -11,7 +11,7 @@ const open = ref(false);
 const commits = [
   { id: 'a1c3f9', msg: 'Reflect open state via data-state' },
   { id: 'b7e2d4', msg: 'Wire aria-controls to content id' },
-  { id: 'c0f8a1', msg: 'Unmount content with Presence when closed' },
+  { id: 'c0f8a1', msg: 'Animate the height from --collapsible-content-height' },
 ];
 </script>
 
@@ -45,11 +45,11 @@ const commits = [
       {{ commits[0].msg }}
     </div>
 
-    <CollapsibleContent class="mt-1.5 space-y-1.5">
+    <CollapsibleContent class="collapsible-demo-content">
       <div
         v-for="commit in commits.slice(1)"
         :key="commit.id"
-        class="rounded-lg border border-border bg-bg px-3 py-2 font-mono text-xs text-fg-muted"
+        class="mt-1.5 rounded-lg border border-border bg-bg px-3 py-2 font-mono text-xs text-fg-muted"
       >
         <span class="text-emerald-600 dark:text-emerald-400">{{ commit.id }}</span>
         {{ commit.msg }}
@@ -57,3 +57,34 @@ const commits = [
     </CollapsibleContent>
   </CollapsibleRoot>
 </template>
+
+<style scoped>
+/* The content carries its measured size; animate between 0 and it. */
+.collapsible-demo-content {
+  overflow: hidden;
+}
+
+.collapsible-demo-content[data-state='open'] {
+  animation: collapsible-demo-open 200ms ease-out;
+}
+
+.collapsible-demo-content[data-state='closed'] {
+  animation: collapsible-demo-close 200ms ease-out;
+}
+
+@keyframes collapsible-demo-open {
+  from { height: 0; }
+  to { height: var(--collapsible-content-height); }
+}
+
+@keyframes collapsible-demo-close {
+  from { height: var(--collapsible-content-height); }
+  to { height: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .collapsible-demo-content[data-state] {
+    animation: none;
+  }
+}
+</style>

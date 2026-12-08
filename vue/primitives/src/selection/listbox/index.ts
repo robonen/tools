@@ -1,39 +1,19 @@
-export { default as ListboxRoot } from './ListboxRoot.vue';
-export { default as ListboxContent } from './ListboxContent.vue';
-export { default as ListboxItem } from './ListboxItem.vue';
-export { default as ListboxItemIndicator } from './ListboxItemIndicator.vue';
-export { default as ListboxGroup } from './ListboxGroup.vue';
-export { default as ListboxGroupLabel } from './ListboxGroupLabel.vue';
-export { default as ListboxFilter } from './ListboxFilter.vue';
-
-export {
-  provideListboxRootContext,
-  useListboxRootContext,
-  provideListboxItemContext,
-  useListboxItemContext,
-  provideListboxGroupContext,
-  useListboxGroupContext,
-  type ListboxRootContext,
-  type ListboxItemContext,
-  type ListboxGroupContext,
-  type ListboxOrientation,
-  type ListboxDirection,
-  type ListboxSelectionBehavior,
-} from './context';
-
-export {
-  compare as compareListboxValues,
-  includes as includesListboxValue,
-  compareDeep as compareListboxValuesDeep,
-  includesDeep as includesListboxValueDeep,
-  findValuesBetween as findListboxValuesBetween,
-  type ListboxValue,
-} from './utils';
-
-export type { ListboxRootProps, ListboxRootEmits, ListboxRootSlots } from './ListboxRoot.vue';
-export type { ListboxContentProps } from './ListboxContent.vue';
-export type { ListboxItemProps, ListboxItemEmits } from './ListboxItem.vue';
-export type { ListboxItemIndicatorProps } from './ListboxItemIndicator.vue';
-export type { ListboxGroupProps } from './ListboxGroup.vue';
-export type { ListboxGroupLabelProps } from './ListboxGroupLabel.vue';
-export type { ListboxFilterProps, ListboxFilterEmits, ListboxFilterSlots } from './ListboxFilter.vue';
+export { default as ListboxRoot } from './components/ListboxRoot.vue';
+export type { ListboxRootProps } from './components/ListboxRoot.vue';
+export { default as ListboxContent } from './components/ListboxContent.vue';
+export type { ListboxContentProps } from './components/ListboxContent.vue';
+export { default as ListboxItem } from './components/ListboxItem.vue';
+export type { ListboxItemProps } from './components/ListboxItem.vue';
+export { default as ListboxItemIndicator } from './components/ListboxItemIndicator.vue';
+export type { ListboxItemIndicatorProps } from './components/ListboxItemIndicator.vue';
+export { default as ListboxGroup } from './components/ListboxGroup.vue';
+export type { ListboxGroupProps } from './components/ListboxGroup.vue';
+export { default as ListboxGroupLabel } from './components/ListboxGroupLabel.vue';
+export type { ListboxGroupLabelProps } from './components/ListboxGroupLabel.vue';
+export { default as ListboxFilter } from './components/ListboxFilter.vue';
+export type { ListboxFilterProps } from './components/ListboxFilter.vue';
+export { injectListboxContext, type ListboxContext, provideListboxContext } from './composables/context';
+export { type ListboxChangeReason, type ListboxOptionData, type ListboxOrientation, useListbox, type UseListboxOptions, type UseListboxReturn } from './composables/useListbox';
+export { useListboxFilter, type UseListboxFilterOptions } from './composables/useListboxFilter';
+export { useListboxGroup } from './composables/useListboxGroup';
+export { useListboxOption, type UseListboxOptionOptions, type UseListboxOptionReturn } from './composables/useListboxOption';

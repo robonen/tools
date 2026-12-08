@@ -8,7 +8,7 @@ import {
   ListboxRoot,
 
 } from '../index';
-import type { ListboxValue } from '../index';
+
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
@@ -24,7 +24,7 @@ function createListbox(
         return () => h(
           ListboxRoot,
           {
-            modelValue: value.value as ListboxValue | ListboxValue[] | undefined,
+            modelValue: value.value as string | string[] | undefined,
             'onUpdate:modelValue': (v: unknown) => (value.value = v),
             ...rootProps,
           },
@@ -371,7 +371,7 @@ describe('Listbox', () => {
   });
 
   it('exposes an imperative API on the root', async () => {
-    const rootRef = ref<{ highlightItem: (v: ListboxValue) => void; getItems: () => unknown[]; highlightedElement: unknown } | null>(null);
+    const rootRef = ref<{ highlight: (v: string) => void; items: () => unknown[] } | null>(null);
     const w = mount(
       defineComponent({
         setup: () => () =>
@@ -385,9 +385,9 @@ describe('Listbox', () => {
       { attachTo: document.body },
     );
     await nextTick();
-    expect(typeof rootRef.value!.highlightItem).toBe('function');
-    expect(rootRef.value!.getItems().length).toBe(3);
-    rootRef.value!.highlightItem('Cherry');
+    expect(typeof rootRef.value!.highlight).toBe('function');
+    expect(rootRef.value!.items().length).toBe(3);
+    rootRef.value!.highlight('Cherry');
     await nextTick();
     const items = w.findAll('[role="option"]');
     expect(items[2]!.attributes('data-highlighted')).toBe('');

@@ -16,10 +16,38 @@ export function getAnimationName(el: HTMLElement | undefined): string {
   return el ? getComputedStyle(el).animationName || 'none' : 'none';
 }
 
+/** Parses a computed list of CSS times (`'0.2s, 150ms'`) into milliseconds. */
+function parseTimes(value: string | undefined): number[] {
+  if (!value)
+    return [0];
+
+  return value.split(',').map((part) => {
+    const time = part.trim();
+    const number = Number.parseFloat(time);
+
+    if (Number.isNaN(number))
+      return 0;
+
+    return time.endsWith('ms') ? number : number * 1000;
+  });
+}
+
+function hasTransition(style: CSSStyleDeclaration): boolean {
+  const property = style.transitionProperty || 'none';
+
+  // `all 0s` is the initial value: a transition needs a property and a duration.
+  return property !== 'none' && property !== '' && parseTimes(style.transitionDuration).some(duration => duration > 0);
+}
+
+function hasAnimation(style: CSSStyleDeclaration): boolean {
+  const name = style.animationName || 'none';
+  return name !== 'none' && name !== '';
+}
+
 /**
  * @name isAnimatable
  * @category Browsers
- * @description Checks whether an element has a running CSS animation or transition
+ * @description Checks whether an element has a CSS animation, or a CSS transition with a duration
  *
  * @since 0.0.5
  */
@@ -27,19 +55,14 @@ export function isAnimatable(el: HTMLElement | undefined): boolean {
   if (!el) return false;
 
   const style = getComputedStyle(el);
-  const animationName = style.animationName || 'none';
-  const transitionProperty = style.transitionProperty || 'none';
 
-  const hasAnimation = animationName !== 'none' && animationName !== '';
-  const hasTransition = transitionProperty !== 'none' && transitionProperty !== '' && transitionProperty !== 'all';
-
-  return hasAnimation || hasTransition;
+  return hasAnimation(style) || hasTransition(style);
 }
 
 /**
  * @name shouldSuspendUnmount
  * @category Browsers
- * @description Determines whether unmounting should be delayed due to a running animation/transition change
+ * @description Determines whether unmounting should be delayed for an exit animation (a new animation name) or a transition (any property with a duration, `all` included)
  *
  * @since 0.0.5
  */
@@ -50,15 +73,47 @@ export function shouldSuspendUnmount(el: HTMLElement | undefined, prevAnimationN
 
   if (style.display === 'none') return false;
 
-  const animationName = style.animationName || 'none';
-  const transitionProperty = style.transitionProperty || 'none';
+  if (hasTransition(style)) return true;
 
-  const hasAnimation = animationName !== 'none' && animationName !== '';
-  const hasTransition = transitionProperty !== 'none' && transitionProperty !== '' && transitionProperty !== 'all';
+  return hasAnimation(style) && prevAnimationName !== (style.animationName || 'none');
+}
 
-  if (!hasAnimation && !hasTransition) return false;
+/**
+ * @name getMotionDuration
+ * @category Browsers
+ * @description The longest finite CSS animation or transition of an element in milliseconds, delays included. A safety timeout for code that waits for `animationend` or `transitionend`, which never fire when nothing actually moves
+ *
+ * @since 0.0.6
+ */
+export function getMotionDuration(el: HTMLElement | undefined): number {
+  if (!el) return 0;
 
-  return prevAnimationName !== animationName || hasTransition;
+  const style = getComputedStyle(el);
+  let longest = 0;
+
+  if (hasTransition(style)) {
+    const durations = parseTimes(style.transitionDuration);
+    const delays = parseTimes(style.transitionDelay);
+
+    durations.forEach((duration, index) => {
+      longest = Math.max(longest, duration + (delays[index % delays.length] ?? 0));
+    });
+  }
+
+  if (hasAnimation(style)) {
+    const durations = parseTimes(style.animationDuration);
+    const delays = parseTimes(style.animationDelay);
+    const counts = (style.animationIterationCount || '1').split(',').map(count => Number.parseFloat(count));
+
+    durations.forEach((duration, index) => {
+      const count = counts[index % counts.length] ?? 1;
+
+      if (Number.isFinite(count))
+        longest = Math.max(longest, duration * count + (delays[index % delays.length] ?? 0));
+    });
+  }
+
+  return longest;
 }
 
 /**
@@ -114,9 +169,18 @@ export function onAnimationSettle(el: HTMLElement, callbacks: AnimationSettleCal
   };
 
   const handleTransitionEnd = (event: TransitionEvent) => {
-    if (event.target === el) {
-      callbacks.onSettle();
+    if (event.target !== el)
+      return;
+
+    // With several properties, only the longest one's end means the element settled.
+    if (event.type === 'transitionend' && typeof event.elapsedTime === 'number') {
+      const longest = Math.max(...parseTimes(getComputedStyle(el).transitionDuration));
+
+      if (event.elapsedTime * 1000 < longest - 1)
+        return;
     }
+
+    callbacks.onSettle();
   };
 
   el.addEventListener('animationstart', handleAnimationStart, { passive: true });

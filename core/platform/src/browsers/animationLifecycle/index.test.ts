@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import {
   dispatchAnimationEvent,
   getAnimationName,
+  getMotionDuration,
   isAnimatable,
   onAnimationSettle,
   shouldSuspendUnmount,
@@ -50,6 +51,60 @@ describe('shouldSuspendUnmount', () => {
     expect(shouldSuspendUnmount(el, 'none')).toBe(false);
 
     document.body.removeChild(el);
+  });
+});
+
+describe('transitions', () => {
+  function styled(style: Partial<CSSStyleDeclaration>) {
+    const el = document.createElement('div');
+    Object.assign(el.style, style);
+    document.body.appendChild(el);
+    return el;
+  }
+
+  it('counts `all` with a duration as a transition', () => {
+    const el = styled({ transitionProperty: 'all', transitionDuration: '0.2s' });
+
+    expect(isAnimatable(el)).toBe(true);
+    expect(shouldSuspendUnmount(el, 'none')).toBe(true);
+    el.remove();
+  });
+
+  it('ignores a transition without a duration', () => {
+    const el = styled({ transitionProperty: 'opacity', transitionDuration: '0s' });
+
+    expect(shouldSuspendUnmount(el, 'none')).toBe(false);
+    el.remove();
+  });
+
+  it('measures the longest transition or animation, delays included', () => {
+    const el = styled({
+      transitionProperty: 'opacity, height',
+      transitionDuration: '100ms, 0.3s',
+      transitionDelay: '0s, 50ms',
+      animationName: 'fade',
+      animationDuration: '200ms',
+      animationIterationCount: '2',
+    });
+
+    expect(getMotionDuration(el)).toBe(400);
+    el.style.animationIterationCount = 'infinite';
+    expect(getMotionDuration(el)).toBe(350);
+    expect(getMotionDuration(undefined)).toBe(0);
+    el.remove();
+  });
+
+  it('settles on the end of the longest transition only', () => {
+    const el = styled({ transitionProperty: 'opacity, height', transitionDuration: '100ms, 300ms' });
+    const callback = vi.fn();
+    const end = (elapsedTime: number) => Object.assign(new Event('transitionend'), { elapsedTime });
+
+    onAnimationSettle(el, { onSettle: callback });
+    el.dispatchEvent(end(0.1));
+    expect(callback).not.toHaveBeenCalled();
+    el.dispatchEvent(end(0.3));
+    expect(callback).toHaveBeenCalledOnce();
+    el.remove();
   });
 });
 

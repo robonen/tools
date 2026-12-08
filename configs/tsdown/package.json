@@ -23,8 +23,15 @@
   "exports": {
     ".": "./src/index.ts"
   },
+  "scripts": {
+    "test": "vitest run"
+  },
   "devDependencies": {
     "@robonen/tsconfig": "workspace:*",
-    "tsdown": "catalog:"
+    "tsdown": "catalog:",
+    "unplugin-vue": "^8.0.1",
+    "vitest": "catalog:",
+    "vue": "catalog:",
+    "vue-vapor": "catalog:"
   }
 }

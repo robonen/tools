@@ -11,3 +11,5 @@ export const sharedConfig = {
     banner: BANNER,
   },
 } satisfies InlineConfig;
+
+export { VDOM_ONLY_VUE_APIS, vueDualBuild, type VueDualBuild, type VueDualBuildOptions } from './vueDualBuild.ts';

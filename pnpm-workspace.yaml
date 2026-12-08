@@ -29,6 +29,8 @@ catalog:
   typescript: npm:typescript-native-bridge@6.0.3-bridge.7.tsgo.7.0.2
   vitest: ^5.1.2
   vue: ^3.5.47
+  # Vue 3.6 (Vapor) compiler for the Vapor builds; the runtime peer stays `vue`.
+  vue-vapor: npm:vue@3.6.0-rc.17
 
 # TypeScript 7.0 dropped the classic JS compiler API (`require('typescript')`
 # exports only `version`/`versionMajorMinor`), which breaks every Volar/tsc-API

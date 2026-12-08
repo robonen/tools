@@ -19,6 +19,32 @@ export default defineConfig({
   // layer on top of the shared defaults
   dts: { vue: true },
 });`;
+
+const dualExample = `import { resolve } from 'node:path';
+import { defineConfig } from 'tsdown';
+import { sharedConfig, vueDualBuild } from '@robonen/tsdown';
+import Vue from 'unplugin-vue/rolldown';
+import * as vaporCompiler from 'vue-vapor/compiler-sfc'; // vue-vapor = npm:vue@3.6
+
+const dual = vueDualBuild({
+  root: resolve(import.meta.dirname, 'src'),
+  // folders that also ship a Vapor build
+  components: ['forms/switch'],
+  // renderer-specific modules swapped in the Vapor builds
+  overrides: { 'internal/primitive/index.ts': 'internal/primitive/index.vapor.ts' },
+  vue: Vue,
+  vueOptions: { isProduction: true },
+  vaporCompiler,
+});
+
+export default defineConfig({
+  ...sharedConfig,
+  format: ['esm'],
+  entry: ['src/*/*/index.ts'],
+  plugins: dual.plugins,
+  dts: { vue: true, entry: ['src/*/*/index.ts'] },
+  inputOptions: options => ({ ...options, input: { ...options.input, ...dual.input } }),
+});`;
 </script>
 
 <template>
@@ -103,6 +129,35 @@ export default defineConfig({
       </p>
     </div>
     <DocsCode :code="overrideExample" lang="ts" />
+
+    <div class="prose-docs">
+      <h2>Vue: VDOM and Vapor from one source</h2>
+      <p>
+        <code>vueDualBuild</code> compiles a component package for the virtual DOM
+        and for Vapor in one build. Every SFC is compiled three times — VDOM,
+        Vapor and Vapor SSR — into <code>dist/</code>, <code>dist/vapor/</code> and
+        <code>dist/vapor-ssr/</code>. TypeScript modules that never import an SFC
+        (composables, injection contexts) are shared chunks, so VDOM and Vapor
+        parts use the same context instances. The build fails if a Vapor entry
+        reaches a VDOM-only API such as <code>h</code> or <code>cloneVNode</code>, and
+        the Vapor entries get declarations that re-export the VDOM ones.
+      </p>
+    </div>
+    <DocsCode :code="dualExample" lang="ts" />
+
+    <div class="prose-docs">
+      <p>
+        Point the Vapor subpaths at the two builds with conditional exports, so
+        server renderers (they resolve <code>node</code>, not <code>browser</code>)
+        get the SSR-compiled components:
+      </p>
+    </div>
+    <DocsCode :code="`&quot;./vapor/*&quot;: {
+  &quot;types&quot;: &quot;./dist/vapor/*/index.d.mts&quot;,
+  &quot;browser&quot;: &quot;./dist/vapor/*/index.mjs&quot;,
+  &quot;node&quot;: &quot;./dist/vapor-ssr/*/index.mjs&quot;,
+  &quot;default&quot;: &quot;./dist/vapor/*/index.mjs&quot;
+}`" lang="json" />
 
     <div class="rounded-lg border border-(--border) bg-(--bg-elevated) p-5">
       <h3 class="font-medium text-(--fg) mb-2">Where to next</h3>

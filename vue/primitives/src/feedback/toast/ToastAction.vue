@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An actionable control inside a toast (e.g. "Undo" or "View"). Renders a button by
@@ -19,7 +19,7 @@ export interface ToastActionProps extends PrimitiveProps {
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import ToastAnnounceExclude from './ToastAnnounceExclude.vue';
 
 const { as = 'button', altText } = defineProps<ToastActionProps>();

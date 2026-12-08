@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The button that toggles the picker popover open and closed. Acts as the
@@ -13,7 +13,7 @@ export interface DatePickerTriggerProps extends PrimitiveProps {}
 import { useForwardExpose } from '@robonen/vue';
 import { computed, onMounted } from 'vue';
 import { PopperAnchor } from '../../overlays/popper';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useDatePickerRootContext } from './context';
 
 const { as = 'button' } = defineProps<DatePickerTriggerProps>();

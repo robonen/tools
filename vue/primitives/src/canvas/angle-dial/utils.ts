@@ -1,8 +1,7 @@
-import type { Point } from '../../internal/utils/geometry';
+import type { Point } from '@robonen/stdlib';
 import type { AngleDialSnap } from './context';
 
-// Reuse the package-canonical 2D point (internal `utils/geometry`, not in the
-// root barrel) so angle-dial's `Point` is the SAME symbol as spline/pointer-drag/
+// Reuse the shared 2D point from `@robonen/stdlib` so angle-dial's `Point` is the SAME symbol as spline/pointer-drag/
 // snapping re-export — keeps the root barrel free of a TS2308 `Point` clash.
 /** A 2D point in client (screen) pixels. */
 export type { Point };

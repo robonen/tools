@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { EditableActivationMode, EditablePlaceholder, EditableSubmitMode } from './context';
 import type { Direction } from '../../utilities/config-provider';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Inline-editable text field that toggles between a read-only preview and an
@@ -54,7 +54,7 @@ export interface EditableRootEmits {
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideEditableContext } from './context';
 import { useEventListener, useForwardExpose, useTimeoutFn } from '@robonen/vue';
 import { useDirection, useId } from '../../utilities/config-provider';

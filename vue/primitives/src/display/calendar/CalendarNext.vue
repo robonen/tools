@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Button that pages the calendar forward (by one month, or by
@@ -14,7 +14,7 @@ export interface CalendarNextProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCalendarRootContext } from './context';
 
 const { as = 'button', nextPage: nextPageProp } = defineProps<CalendarNextProps>();

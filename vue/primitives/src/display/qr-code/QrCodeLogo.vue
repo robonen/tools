@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Overlays a logo at the center of the code (or anywhere via `x`/`y`). Pass an
@@ -29,7 +29,7 @@ export interface QrCodeLogoProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, onScopeDispose, watchEffect } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useQrCodeContext } from './context';
 
 const {

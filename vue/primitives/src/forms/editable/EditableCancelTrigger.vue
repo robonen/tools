@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Button that discards the draft, restores the committed value, and leaves edit
@@ -9,7 +9,7 @@ export interface EditableCancelTriggerProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useEditableContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

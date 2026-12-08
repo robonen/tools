@@ -1,5 +1,5 @@
 import type { Ref } from 'vue';
-import type { Point } from '../../internal/utils/geometry';
+import type { Point } from '@robonen/stdlib';
 import type { UseScaleReturn } from '../../internal/scale';
 import { useContextFactory } from '@robonen/vue';
 

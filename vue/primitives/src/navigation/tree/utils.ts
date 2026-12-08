@@ -121,40 +121,6 @@ export function collectDescendantKeys<T>(
 }
 
 /**
- * Rotates `array` so it starts at `startIndex`, wrapping around.
- * `wrapArray(['a','b','c','d'], 2) === ['c','d','a','b']`.
- */
-export function wrapArray<T>(array: readonly T[], startIndex: number): T[] {
-  const len = array.length;
-  const out: T[] = Array.from({ length: len });
-  for (let i = 0; i < len; i++) out[i] = array[(startIndex + i) % len]!;
-  return out;
-}
-
-/**
- * Core type-ahead matcher. Given the list of item text values, the accumulated
- * `search` buffer, and the current match, returns the next item text to focus
- * (or `undefined`). Repeated single characters cycle through matches; longer
- * buffers match by prefix without excluding the current item. Wraps around so
- * focus always moves forward from the current item.
- */
-export function getNextMatch(
-  values: readonly string[],
-  search: string,
-  currentMatch?: string,
-): string | undefined {
-  const isRepeated = search.length > 1 && Array.from(search).every(c => c === search[0]);
-  const normalizedSearch = isRepeated ? search[0]! : search;
-  const currentMatchIndex = currentMatch ? values.indexOf(currentMatch) : -1;
-  let wrapped = wrapArray(values, Math.max(currentMatchIndex, 0));
-  const excludeCurrentMatch = normalizedSearch.length === 1;
-  if (excludeCurrentMatch) wrapped = wrapped.filter(v => v !== currentMatch);
-  const lower = normalizedSearch.toLowerCase();
-  const nextMatch = wrapped.find(v => v.toLowerCase().startsWith(lower));
-  return nextMatch !== currentMatch ? nextMatch : undefined;
-}
-
-/**
  * Returns the contiguous slice of `keys` between the first occurrences of
  * `start` and `end` (inclusive), regardless of their order. Empty if either is
  * missing. Powers Shift+Arrow/Home/End contiguous range selection.

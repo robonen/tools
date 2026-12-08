@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Direction } from '../../utilities/config-provider';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A horizontal bar of menus, like the File / Edit / View row in a desktop app.
@@ -23,7 +23,7 @@ export interface MenubarRootProps extends PrimitiveProps {
 <script setup lang="ts">
 import { ref, toRef } from 'vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideMenubarRootContext } from './context';
 import { useCollectionProvider } from '../../utilities/collection';
 import { useConfig } from '../../utilities/config-provider';

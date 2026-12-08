@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Direction } from '../../utilities/config-provider';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Orientation } from '../../utilities/roving-focus';
 
 /**
@@ -56,7 +56,7 @@ import { computed, onScopeDispose, onWatcherCleanup, ref, shallowRef, toRef, wat
 import { useForwardExpose, useId } from '@robonen/vue';
 import { useCollectionProvider } from '../../utilities/collection';
 import { useConfig } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideNavigationMenuContext } from './context';
 import { EVENT_ROOT_CONTENT_DISMISS, NAVIGATION_MENU_COLLECTION_KEY } from './utils';
 

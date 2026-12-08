@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CurveEditorAnchor, CurveEditorHandleSide } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A bezier tangent handle for an anchor, rendered only in `'bezier'`
@@ -21,7 +21,7 @@ export interface CurveEditorHandleProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCurveEditorContext } from './context';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { useForwardExpose } from '@robonen/vue';

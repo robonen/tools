@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The gradient bar. Clicking an empty part of the track adds a stop at the click
@@ -18,7 +18,7 @@ export interface GradientEditorTrackProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import { watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useGradientEditorContext } from './context';
 

@@ -1,10 +1,9 @@
 import { onScopeDispose, ref } from 'vue';
 import type { Ref } from 'vue';
 import { useEventListener } from '@robonen/vue';
-import { isPointInPolygon } from './geometry';
+import type { Point, Polygon } from '@robonen/stdlib';
+import { isPointInPolygon } from '@robonen/stdlib';
 
-interface Point { x: number; y: number }
-type Polygon = Point[];
 type Side = 'top' | 'right' | 'bottom' | 'left';
 
 const POINTER_TRANSIT_TIMEOUT = 300;

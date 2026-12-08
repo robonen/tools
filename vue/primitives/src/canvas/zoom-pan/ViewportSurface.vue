@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The clipping / interaction pane. Clips the content (`overflow: hidden`),
@@ -18,7 +18,7 @@ export interface ViewportSurfaceProps extends PrimitiveProps {}
 import type { Ref } from 'vue';
 import { watchEffect } from 'vue';
 import { useElementBounding, useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useViewportContext } from './context';
 import { useZoomPan } from './useZoomPan';
 

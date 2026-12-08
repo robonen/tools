@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A focusable control within a `ToolbarRoot`. Registers itself with the
@@ -14,7 +14,7 @@ export interface ToolbarButtonProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed } from 'vue';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';

@@ -1,6 +1,6 @@
 <script lang="ts" generic="T">
 import type { FlatItem } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A hierarchical list of expandable/collapsible nodes with full keyboard
@@ -59,11 +59,12 @@ export interface TreeRootProps<U = unknown> extends PrimitiveProps {
 <script setup lang="ts" generic="T">
 import { computed, ref, toRef, watch } from 'vue';
 import { resolveNextIndex, rovingKeyToAction } from '../../internal/utils/roving-focus';
-import { collectDescendantKeys, flattenVisible, getNextMatch, keysBetween } from './utils';
+import { findTypeaheadMatch } from '@robonen/stdlib';
+import { collectDescendantKeys, flattenVisible, keysBetween } from './utils';
 import { useCollectionProvider } from '../../utilities/collection';
 import { useConfig } from '../../utilities/config-provider';
 import { refAutoReset, useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideTreeContext } from './context';
 
 // Hoisted roving-focus options — reused on every keydown to avoid per-event
@@ -351,7 +352,7 @@ function onTypeahead(key: string, el: HTMLElement): void {
   typeaheadBuffer.value += key;
   const values = enabled.map(textOf);
   const current = textOf(el);
-  const next = getNextMatch(values, typeaheadBuffer.value, current);
+  const next = findTypeaheadMatch(values, typeaheadBuffer.value, current);
   if (next === undefined) return;
   focusElement(enabled[values.indexOf(next)]);
 }

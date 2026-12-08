@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Ref } from 'vue';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import { mount } from '@vue/test-utils';
-import { usePresence } from '../usePresence';
+import { usePresence } from '../../../core/behaviors/usePresence';
 import Presence from '../Presence.vue';
 import {
   dispatchAnimationEvent,
@@ -13,6 +13,7 @@ import {
 
 vi.mock('@robonen/platform/browsers', () => ({
   getAnimationName: vi.fn(() => 'none'),
+  getMotionDuration: vi.fn(() => 0),
   shouldSuspendUnmount: vi.fn(() => false),
   dispatchAnimationEvent: vi.fn((el, name) => {
     el?.dispatchEvent(new CustomEvent(name, { bubbles: false, cancelable: false }));
@@ -133,7 +134,8 @@ describe('Presence', () => {
     expect(wrapper.find('span').exists()).toBe(true);
 
     present.value = false;
-    await nextTick();
+    // The closed state renders first; only then is it decided there is no exit motion.
+    await new Promise(resolve => setTimeout(resolve));
 
     expect(wrapper.find('span').exists()).toBe(false);
     wrapper.unmount();
@@ -294,7 +296,7 @@ describe('usePresence (animation)', () => {
     mockDispatchEvent.mockClear();
 
     present.value = false;
-    await nextTick();
+    await new Promise(resolve => setTimeout(resolve));
 
     expect(findDispatchCall('leave')).toBeTruthy();
     expect(findDispatchCall('after-leave')).toBeTruthy();

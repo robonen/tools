@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single draggable keyframe on the track, rendered as `role="slider"`. It
@@ -24,7 +24,7 @@ export interface KeyframeTrackKeyframeProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, onBeforeUnmount, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { useKeyframeTrackContext } from './context';
 import { defaultKeyframeValueText } from './utils';

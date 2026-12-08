@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Align, Side } from './utils';
 import type { Middleware, Placement, ReferenceElement } from '@floating-ui/vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The floating element positioned against the anchor. This is the workhorse of
@@ -60,7 +60,7 @@ export interface PopperContentEmits {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import {
   autoUpdate,
   flip,

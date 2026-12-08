@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single draggable color stop, rendered as `role="slider"`. It positions
@@ -23,7 +23,7 @@ export interface GradientEditorStopProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, useAttrs, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useGradientEditorContext } from './context';
 import { usePointerDrag } from '../../internal/pointer-drag';

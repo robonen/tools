@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { LevelsDirection, LevelsOrientation } from './context';
 import type { LevelsHandleKind, LevelsValue } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A headless, accessible Photoshop-style levels control. The root owns a
@@ -45,7 +45,7 @@ export interface LevelsRootEmits {
 
 <script setup lang="ts">
 import { computed, onScopeDispose, ref, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideLevelsContext } from './context';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';

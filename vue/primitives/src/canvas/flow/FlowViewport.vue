@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The single transformed layer. Every node and the edge `<svg>` live inside it,
@@ -17,7 +17,7 @@ export interface FlowViewportProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useFlowContext } from './context';
 
 const { as = 'div' } = defineProps<FlowViewportProps>();

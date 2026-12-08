@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { AngleDialValueText } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The draggable handle of an `AngleDialRoot`, rendered as `role="slider"` and
@@ -30,7 +30,7 @@ export interface AngleDialThumbProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useAngleDialContext } from './context';
 import { angleToPoint } from './utils';

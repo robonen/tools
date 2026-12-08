@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { DateAdapter } from '../../utilities/config-provider';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { CalendarMonth, WeekDayFormat } from './utils';
 
 /**
@@ -81,7 +81,7 @@ export interface CalendarRootEmits {
 import { useEventListener, useForwardExpose } from '@robonen/vue';
 import { computed, onMounted, ref, toRef, watch } from 'vue';
 import { useDateAdapter } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideCalendarRootContext } from './context';
 
 const {

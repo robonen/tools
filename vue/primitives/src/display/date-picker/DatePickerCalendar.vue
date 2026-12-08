@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A styling wrapper for the calendar grid rendered inside the popover. The
@@ -11,7 +11,7 @@ export interface DatePickerCalendarProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'div' } = defineProps<DatePickerCalendarProps>();
 </script>

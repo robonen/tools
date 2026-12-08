@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A native text `<input>` bound to the formatted colour string of the
@@ -16,7 +16,7 @@ export interface ColorFieldInputProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { formatHsva, parseColor } from '../../internal/color';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useColorFieldContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

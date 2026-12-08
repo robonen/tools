@@ -2,6 +2,7 @@ import type { ComputedRef, MaybeRefOrGetter } from 'vue';
 import type { DateAdapter } from './date-adapter';
 import { computed, toValue } from 'vue';
 import { useConfig } from './context';
+import { nativeDateAdapter } from './date-adapter';
 
 /**
  * Resolves the effective {@link DateAdapter}: a per-component override wins over
@@ -21,6 +22,6 @@ export function useDateAdapter<TDate = Date>(
 ): ComputedRef<DateAdapter<TDate>> {
   const config = useConfig();
   return computed(
-    () => (toValue(override) ?? config.dateAdapter.value) as DateAdapter<TDate>,
+    () => (toValue(override) ?? config.dateAdapter.value ?? nativeDateAdapter) as DateAdapter<TDate>,
   );
 }

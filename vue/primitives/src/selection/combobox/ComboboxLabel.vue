@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An accessible label for a ComboboxGroup. Its id is referenced by the group's
@@ -13,7 +13,7 @@ import { onBeforeUnmount } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
 import { useId } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useComboboxGroupContext } from './context';
 
 const { as = 'div' } = defineProps<ComboboxLabelProps>();

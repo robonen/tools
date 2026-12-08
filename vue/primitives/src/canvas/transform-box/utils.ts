@@ -1,7 +1,6 @@
-import type { Point } from '../../internal/utils/geometry';
+import type { Point } from '@robonen/stdlib';
 
-// Reuse the package-canonical 2D point (internal `utils/geometry`, not in the
-// root barrel) so transform-box's `Point` is the SAME symbol as
+// Reuse the shared 2D point from `@robonen/stdlib` so transform-box's `Point` is the SAME symbol as
 // spline/pointer-drag/snapping/angle-dial re-export — keeps the root barrel free
 // of a TS2308 `Point` clash.
 /** A 2D point. Client (screen) pixels unless the call site says otherwise. */

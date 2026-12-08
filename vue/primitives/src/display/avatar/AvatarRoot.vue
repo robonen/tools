@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An image element representing a user, with a graceful text/icon fallback for
@@ -16,7 +16,7 @@ export interface AvatarRootProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import type { AvatarImageLoadingStatus } from './context';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideAvatarContext } from './context';
 import { ref } from 'vue';
 import { useForwardExpose } from '@robonen/vue';

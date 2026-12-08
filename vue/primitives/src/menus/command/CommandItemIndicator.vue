@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Renders its content only while the parent `CommandItem` matches the committed
@@ -15,7 +15,7 @@ export interface CommandItemIndicatorProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCommandItemContext } from './context';
 
 const { as = 'span', forceMount = false } = defineProps<CommandItemIndicatorProps>();

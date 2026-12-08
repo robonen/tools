@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The revealed ("after") layer, drawn on top of `CompareSliderBefore` and
@@ -14,7 +14,7 @@ export interface CompareSliderAfterProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { useCompareSliderContext } from './context';

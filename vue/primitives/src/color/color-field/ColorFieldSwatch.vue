@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A presentational swatch showing the current colour of the surrounding
@@ -23,7 +23,7 @@ export interface ColorFieldSwatchProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { formatHsva, hsvaToCss } from '../../internal/color';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useColorFieldContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

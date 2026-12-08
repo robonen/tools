@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The `'item-aligned'` positioning strategy for the content panel: positions the
@@ -25,7 +25,7 @@ import { nextTick, onMounted, ref, shallowRef } from 'vue';
 
 import { useForwardExpose, useResizeObserver } from '@robonen/vue';
 import { clamp } from '@robonen/stdlib';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import {
   provideSelectItemAlignedPositionContext,
   useSelectContentContext,

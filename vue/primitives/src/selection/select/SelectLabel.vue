@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A non-selectable heading for a `SelectGroup`. Renders the text that labels the
@@ -12,7 +12,7 @@ export interface SelectLabelProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useSelectGroupContext } from './context';
 
 const { as = 'div' } = defineProps<SelectLabelProps>();

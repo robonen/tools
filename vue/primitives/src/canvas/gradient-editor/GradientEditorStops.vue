@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Iterator part that keeps the DOM in sync with the root's sorted stops across
@@ -12,7 +12,7 @@ export interface GradientEditorStopsProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useGradientEditorContext } from './context';
 import GradientEditorStop from './GradientEditorStop.vue';

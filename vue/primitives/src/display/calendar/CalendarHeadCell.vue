@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A `scope="col"` weekday header cell (`<th>`). Renders the localized short
@@ -14,7 +14,7 @@ export interface CalendarHeadCellProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCalendarRootContext } from './context';
 
 const { as = 'th', day } = defineProps<CalendarHeadCellProps>();

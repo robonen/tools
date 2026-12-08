@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The scrollable lanes container: a vertical stack of `TimelineTrack`s and the
@@ -28,7 +28,7 @@ export interface TimelineTracksProps extends PrimitiveProps {
 <script setup lang="ts">
 import { shallowRef } from 'vue';
 import { useEventListener } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useTimelineContext } from './context';
 import { clipIntersectsTime } from './utils';
 

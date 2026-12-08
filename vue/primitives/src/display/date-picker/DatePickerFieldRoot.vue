@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { SegmentContent, SegmentPart, SegmentValues } from './use-date-field';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A segmented date field: a `role="group"` of individually-focusable
@@ -28,7 +28,7 @@ export interface DatePickerFieldRootSlot {
 <script setup lang="ts">
 import { computed, markRaw, shallowRef, triggerRef, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useDatePickerRootContext } from './context';
 import { provideDatePickerFieldContext } from './field-context';
 import {

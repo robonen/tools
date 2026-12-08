@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The decorative icon shown in the trigger (a chevron by default). Marked
@@ -11,7 +11,7 @@ export interface SelectIconProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'span' } = defineProps<SelectIconProps>();
 const { forwardRef } = useForwardExpose();

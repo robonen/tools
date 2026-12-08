@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { ScrollAreaSizes } from './types';
 
 export interface ScrollAreaScrollbarImplProps extends PrimitiveProps {
@@ -12,7 +12,7 @@ export interface ScrollAreaScrollbarImplProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
 import { debounce } from '@robonen/stdlib';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { getThumbSize, toInt } from './utils';
 import { useForwardExpose } from '@robonen/vue';
 import { useScrollAreaRootContext } from './context';

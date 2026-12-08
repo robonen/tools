@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { TransformBoxValue } from './utils';
 
 /**
@@ -31,7 +31,7 @@ function defaultFormat(v: TransformBoxValue): string {
 
 <script setup lang="ts">
 import { shallowRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useTransformBoxContext } from './context';
 

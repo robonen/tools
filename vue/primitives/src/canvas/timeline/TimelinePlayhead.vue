@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The canonical playhead scrubber. `role="slider"` over `[0, duration]` with
@@ -18,7 +18,7 @@ export interface TimelinePlayheadProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { getDirectionAwareKey } from '../../utilities/roving-focus/utils';
 import { useTimelineContext } from './context';

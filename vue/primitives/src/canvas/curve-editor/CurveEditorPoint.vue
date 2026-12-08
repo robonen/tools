@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CurveEditorAnchor } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * One anchor handle of a `CurveEditorRoot`, rendered as `role="slider"`. A 2D
@@ -30,7 +30,7 @@ export interface CurveEditorPointProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, useAttrs, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCurveEditorContext } from './context';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { useForwardExpose } from '@robonen/vue';

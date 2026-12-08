@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A marker (typically a checkmark) rendered only while its `SelectItem` is the
@@ -11,7 +11,7 @@ export interface SelectItemIndicatorProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useSelectItemContext } from './context';
 
 const { as = 'span' } = defineProps<SelectItemIndicatorProps>();

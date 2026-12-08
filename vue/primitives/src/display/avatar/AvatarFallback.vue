@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Content shown while the image is loading or when it fails to load — typically
@@ -15,7 +15,7 @@ export interface AvatarFallbackProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, ref, watch } from 'vue';
 import { useAvatarContext } from './context';
 import { useForwardExpose, useTimeoutFn } from '@robonen/vue';

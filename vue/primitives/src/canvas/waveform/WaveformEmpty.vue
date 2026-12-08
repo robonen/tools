@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Placeholder shown when there is nothing to render — `duration === 0` or the
@@ -20,7 +20,7 @@ export interface WaveformEmptyProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useWaveformContext } from './context';
 
 const { as = 'div', whileLoading = true } = defineProps<WaveformEmptyProps>();

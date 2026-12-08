@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ModelRef, Ref } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Direction } from '../../utilities/config-provider';
 import type { KeyframeTrackContext, KeyframeTrackKeyframeData } from './context';
 
@@ -81,7 +81,7 @@ export interface KeyframeTrackRootEmits {
 import { computed, shallowRef, toRef, triggerRef, watch } from 'vue';
 import { clamp } from '@robonen/stdlib';
 import { useElementSize, useForwardExpose, useId } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useDirection } from '../../utilities/config-provider';
 import { formatClock, framesToTimecode, secondsToFrames, useScale } from '../../internal/scale';
 import { gridTargets, useSnapping } from '../../internal/snapping';

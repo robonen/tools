@@ -1,5 +1,5 @@
 import type { ComputedRef, Ref } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Dimensions, Rect, Viewport, XYPosition } from '../flow/types';
 
 // The four geometry primitives are reused verbatim from the flow module rather

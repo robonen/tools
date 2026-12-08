@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A link within a `ToolbarRoot`, rendered as an `<a>` by default. It joins the
@@ -11,7 +11,7 @@ export interface ToolbarLinkProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed } from 'vue';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';

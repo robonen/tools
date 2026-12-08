@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A numeric input with stepper controls, keyboard increment/decrement, and
@@ -52,7 +52,7 @@ export interface SetValueOptions {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, ref, shallowRef, toRef, watch } from 'vue';
 import { provideNumberFieldContext } from './context';
 import { useForwardExpose } from '@robonen/vue';

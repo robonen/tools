@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The fixed-position region (an `<ol>`) where toasts are rendered. Provides the
@@ -27,7 +27,7 @@ import { focusFirst, getActiveElement, getTabbableCandidates } from '@robonen/pl
 import { unrefElement, useEventListener, useForwardExpose } from '@robonen/vue';
 import { useCollectionInjector } from '../../utilities/collection';
 import { DismissableLayerBranch } from '../../utilities/dismissable-layer';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useToastProviderContext } from './context';
 import { TOAST_COLLECTION_KEY } from './shared';
 import ToastFocusProxy from './ToastFocusProxy.vue';

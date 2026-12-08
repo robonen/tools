@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { Direction } from '../config-provider';
 import type { Orientation } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Ref } from 'vue';
 import { useContextFactory } from '@robonen/vue';
 
@@ -72,7 +72,7 @@ export const RovingFocusGroupCtx = useContextFactory<RovingFocusGroupContext>(
 <script setup lang="ts">
 import { ENTRY_FOCUS, EVENT_OPTIONS, focusFirst } from './utils';
 import { ref, toRef } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCollectionProvider } from '../collection';
 import { useConfig } from '../config-provider';
 

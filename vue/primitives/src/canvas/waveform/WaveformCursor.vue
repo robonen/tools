@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { WaveformTimeFormatter } from './context';
 
 /**
@@ -23,7 +23,7 @@ export interface WaveformCursorProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, onBeforeUnmount, useAttrs, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useWaveformContext } from './context';
 
 const { as = 'div', timeFormatter } = defineProps<WaveformCursorProps>();

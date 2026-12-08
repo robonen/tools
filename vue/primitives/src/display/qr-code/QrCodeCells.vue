@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { QrCellPattern } from './utils';
 
 /**
@@ -27,7 +27,7 @@ export interface QrCodeCellsProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, useSlots } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useQrCodeContext } from './context';
 import { cellList, cellsPath } from './utils';
 

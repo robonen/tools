@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A draggable handle rendered as `role="slider"`, one per value, placed inside
@@ -18,7 +18,7 @@ export interface SliderThumbProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, onBeforeUnmount, ref, useAttrs, watch } from 'vue';
 import { useElementSize, useForwardExpose } from '@robonen/vue';
 import { useSliderContext } from './context';

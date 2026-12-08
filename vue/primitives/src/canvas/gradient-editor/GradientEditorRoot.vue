@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { GradientEditorDirection, GradientEditorValueText, GradientStop, GradientStopEntry, GradientStopPatch, GradientType } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The headless root of a gradient-stop editor. It owns the list of color stops
@@ -70,7 +70,7 @@ export interface GradientEditorRootEmits {
 
 <script setup lang="ts">
 import { computed, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideGradientEditorContext } from './context';
 import { useDirection, useId } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';

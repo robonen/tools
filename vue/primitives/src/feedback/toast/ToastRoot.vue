@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { SwipeEvent } from './utils';
 
 /**
@@ -52,7 +52,7 @@ import { useForwardExpose, useRafFn } from '@robonen/vue';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useId } from '../../utilities/config-provider';
 import { Presence } from '../../utilities/presence';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { Teleport as TeleportPrimitive } from '../../utilities/teleport';
 import ToastAnnounce from './ToastAnnounce.vue';
 import { provideToastContext, useToastProviderContext } from './context';

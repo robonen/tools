@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { ScrollAreaType } from './types';
 
 /**
@@ -35,7 +35,7 @@ export interface ScrollAreaRootProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, toRef } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideScrollAreaRootContext } from './context';
 import { useConfig, useId } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';

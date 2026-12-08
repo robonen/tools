@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Orientation } from '../../utilities/roving-focus';
 
 /**
@@ -32,7 +32,7 @@ import { ref, shallowRef, watchEffect } from 'vue';
 
 import { useForwardExpose, useId } from '@robonen/vue';
 import { useCollectionProvider } from '../../utilities/collection';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideNavigationMenuContext, useNavigationMenuContext } from './context';
 import { NAVIGATION_MENU_COLLECTION_KEY } from './utils';
 

@@ -1,4 +1,5 @@
-import { base, compose, imports, stylistic, tests, typescript, vue } from '@robonen/eslint';
+import { base, compose, imports, stylistic, tests, typescript, vapor, vue } from '@robonen/eslint';
+import { VAPOR_LINT } from './vapor.config.ts';
 
 export default compose(base, typescript, vue, imports, stylistic, {
   name: 'primitives/overrides',
@@ -6,4 +7,4 @@ export default compose(base, typescript, vue, imports, stylistic, {
   rules: {
     '@stylistic/no-multiple-empty-lines': 'off',
   },
-}, tests);
+}, vapor(VAPOR_LINT), tests);

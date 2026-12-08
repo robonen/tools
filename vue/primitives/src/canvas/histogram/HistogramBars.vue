@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HistogramBarChannel } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Renders the per-channel bars of the enclosing `HistogramRoot` as a dense,
@@ -20,7 +20,7 @@ export interface HistogramBarsProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useHistogramContext } from './context';
 import { HISTOGRAM_CHANNEL_COLORS } from './utils';
 import { useForwardExpose } from '@robonen/vue';

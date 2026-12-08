@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A clip block. Positioned by the shared scale (`left = scale(start)`,
@@ -23,7 +23,7 @@ export interface TimelineClipProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { getDirectionAwareKey } from '../../utilities/roving-focus/utils';
 import { useTimelineContext } from './context';

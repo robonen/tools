@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { RovingDirection } from '../../internal/utils/roving-focus';
 
 /**
@@ -60,7 +60,7 @@ import { resolveNextIndex, rovingKeyToAction } from '../../internal/utils/roving
 import { useCollectionProvider } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';
 import { useDirection } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { TOOLBAR_COLLECTION_KEY, provideToolbarContext } from './context';
 
 const {

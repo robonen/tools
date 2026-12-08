@@ -14,7 +14,6 @@ export {
   focusFirst,
   getFocusIntent,
   getDirectionAwareKey,
-  wrapArray,
   type FocusIntent,
   type Orientation,
 } from './utils';

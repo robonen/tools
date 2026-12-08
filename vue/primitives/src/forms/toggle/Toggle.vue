@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /** Canonical `data-state` value reflected on the host element. */
 export type ToggleState = 'on' | 'off';
@@ -47,7 +47,7 @@ export interface ToggleProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, ref } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { VisuallyHiddenInput } from '../../utilities/visually-hidden';

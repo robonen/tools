@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Renders the resampled bar geometry from `WaveformRoot` as a row of elements,
@@ -15,7 +15,7 @@ export interface WaveformBarsProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import type { CSSProperties } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useWaveformContext } from './context';
 import type { WaveformBar } from './utils';

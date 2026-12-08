@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The interaction surface. Clips the canvas (`overflow:hidden`), disables native
@@ -25,7 +25,7 @@ export interface FlowPaneProps extends PrimitiveProps {
 <script setup lang="ts">
 import { watchEffect } from 'vue';
 import { useElementBounding, useEventListener, useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { VisuallyHidden } from '../../utilities/visually-hidden';
 import { useFlowContext } from './context';
 import { usePanZoom } from './composables/usePanZoom';

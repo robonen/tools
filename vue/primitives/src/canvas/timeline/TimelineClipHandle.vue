@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A trim handle on a clip edge. It is `role="slider"` (horizontal) over the
@@ -20,7 +20,7 @@ export interface TimelineClipHandleProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, shallowRef } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { getDirectionAwareKey } from '../../utilities/roving-focus/utils';
 import { useTimelineContext } from './context';

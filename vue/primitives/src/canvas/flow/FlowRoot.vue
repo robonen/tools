@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Component, Ref } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type {
   Connection,
   ConnectionMode,

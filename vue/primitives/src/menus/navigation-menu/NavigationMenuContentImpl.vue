@@ -22,7 +22,8 @@ import { focusFirst, getActiveElement, getTabbableCandidates } from '@robonen/pl
 import { useForwardExpose } from '@robonen/vue';
 import { DismissableLayer } from '../../utilities/dismissable-layer';
 import { FocusScope } from '../../utilities/focus-scope';
-import { getFocusIntent, wrapArray } from '../../utilities/roving-focus/utils';
+import { rotate } from '@robonen/stdlib';
+import { getFocusIntent } from '../../utilities/roving-focus/utils';
 import { useNavigationMenuContext, useNavigationMenuItemContext } from './context';
 import { COLLECTION_ITEM_ATTR, EVENT_ROOT_CONTENT_DISMISS, getOpenState } from './utils';
 
@@ -116,7 +117,7 @@ function handleKeydown(ev: KeyboardEvent) {
     if (focusFirst(linkItems)) ev.preventDefault();
     return;
   }
-  const rotated = wrapArray(linkItems, focusedIndex);
+  const rotated = rotate(linkItems, focusedIndex);
   const candidates = intent === 'prev' ? rotated.slice(1).reverse() : rotated.slice(1);
   if (focusFirst(candidates)) ev.preventDefault();
 }

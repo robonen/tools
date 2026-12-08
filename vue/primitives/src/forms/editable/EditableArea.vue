@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Wrapper that groups the preview and input. It mirrors edit/empty/disabled
@@ -10,7 +10,7 @@ export interface EditableAreaProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useEditableContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

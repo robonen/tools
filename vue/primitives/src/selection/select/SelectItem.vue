@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { AcceptableValue } from './utils';
 
 /**
@@ -38,7 +38,7 @@ import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 
 import { useForwardExpose } from '@robonen/vue';
 import { getActiveElement } from '@robonen/platform/browsers';
 import { useId } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideSelectItemContext, useSelectContentContext, useSelectRootContext } from './context';
 import { SELECTION_KEYS, valueComparator } from './utils';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Groups a set of related items under a shared label. Renders as a
@@ -13,7 +13,7 @@ export interface SelectGroupProps extends PrimitiveProps {}
 import { useForwardExpose } from '@robonen/vue';
 
 import { useId } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideSelectGroupContext } from './context';
 
 const { as = 'div' } = defineProps<SelectGroupProps>();

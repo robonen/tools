@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An optional playhead / hover indicator, positioned at a given `time` (seconds)
@@ -21,7 +21,7 @@ export interface TimeRulerCursorProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useTimeRulerContext } from './context';
 
 const { time, as = 'div' } = defineProps<TimeRulerCursorProps>();

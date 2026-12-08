@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The collapsible panel revealed when its item is open. Rendered as an ARIA
@@ -35,7 +35,7 @@ import type { ComponentPublicInstance } from 'vue';
 import { computed, nextTick, onMounted, ref, shallowRef, useTemplateRef, watch } from 'vue';
 import { useAccordionContext, useAccordionItemContext } from './context';
 import { Presence } from '../../utilities/presence';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useEventListener, useForwardExpose } from '@robonen/vue';
 
 defineOptions({

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { CropDirection, CropUnits } from './context';
 import type { CropBounds, CropHandlePosition, CropRect } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Headless crop selector rendered **over** a media element (`<img>`, `<video>`,
@@ -63,7 +63,7 @@ export interface CropRootEmits {
 
 <script setup lang="ts">
 import { computed, onScopeDispose, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideCropContext } from './context';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';

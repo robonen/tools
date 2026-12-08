@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Embeds a `CurveEditorRoot` (in `'bezier'` interpolation) bound to the SELECTED
@@ -25,7 +25,7 @@ export interface KeyframeTrackEasingEditorProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { CurveEditorRoot } from '../curve-editor';
 import type { CurveEditorAnchor } from '../curve-editor';
 import { DEFAULT_KEYFRAME_EASING, useKeyframeTrackContext } from './context';

@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { AlphaSliderDirection, AlphaSliderOrientation } from './context';
 import type { HSVA } from '../../internal/color';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A 1D slider for picking the alpha (opacity, `0–1`) of a colour. It works
@@ -34,7 +34,7 @@ export interface AlphaSliderRootProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, shallowRef, toRef, watch } from 'vue';
 import { clampChannel } from '../../internal/color';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideAlphaSliderContext } from './context';
 import { useColorState } from '../color-field/useColorState';
 import { useDirection } from '../../utilities/config-provider';

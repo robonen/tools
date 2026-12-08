@@ -1,22 +1,22 @@
-import { resolve } from 'node:path';
 import { playwright } from '@vitest/browser-playwright';
-import Vue from 'unplugin-vue/vite';
 import { defineConfig } from 'vitest/config';
+import { rendererConfig } from './test/kit/vite.ts';
 
+// VDOM: every browser test (`*.test.ts`) plus the component specs (`*.spec.ts`).
+// The Vapor specs and the Node logic tests run in their own processes
+// (`vitest.vapor.config.ts`, `vitest.logic.config.ts`): the SFC compile cache
+// must not mix renderers.
 export default defineConfig({
-  plugins: [Vue()],
-  define: {
-    __DEV__: 'true',
-  },
-  resolve: {
-    alias: {
-      '@': resolve(__dirname, './src'),
-    },
-  },
+  ...rendererConfig('vdom', 'browser'),
   optimizeDeps: {
-    include: ['@robonen/vue'],
+    // `vue/server-renderer` is pre-bundled up front: discovered mid-run, Vite
+    // reloads the page and the browser suite flakes.
+    include: ['@robonen/vue', 'vue/server-renderer'],
   },
   test: {
+    include: ['src/**/*.{test,spec}.ts', 'test/**/*.{test,spec}.ts'],
+    exclude: ['**/node_modules/**', '**/*.logic.test.ts'],
+    globalSetup: ['./test/kit/ssr.vdom.setup.ts'],
     browser: {
       enabled: true,
       provider: playwright(),

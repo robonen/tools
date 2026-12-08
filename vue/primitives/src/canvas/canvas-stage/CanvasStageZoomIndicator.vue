@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An accessible zoom-level announcer for a `CanvasStage`. Renders a
@@ -26,7 +26,7 @@ export interface CanvasStageZoomIndicatorProps extends PrimitiveProps {
 <script setup lang="ts">
 import { shallowRef, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { VisuallyHidden } from '../../utilities/visually-hidden';
 import { useCanvasStageContext } from './context';
 

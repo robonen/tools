@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A button that clears the current search term and refocuses the input. Typically shown
@@ -11,7 +11,7 @@ export interface ComboboxCancelProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useComboboxRootContext } from './context';
 
 const { as = 'button' } = defineProps<ComboboxCancelProps>();

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { StepperOrientation } from './context';
 
 /**
@@ -19,7 +19,7 @@ export interface StepperSeparatorProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useStepperItemContext, useStepperRootContext } from './context';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 
 const { as = 'div', orientation } = defineProps<StepperSeparatorProps>();

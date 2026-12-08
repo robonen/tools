@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { ToggleGroupValue } from './context';
 /**
  * A single toggle button within a `ToggleGroupRoot`, rendered as a native
@@ -19,7 +19,7 @@ export interface ToggleGroupItemProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';
 import { useToggleGroupContext } from './context';

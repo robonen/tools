@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The marquee selection rectangle overlay. It reads the live marquee geometry
@@ -13,7 +13,7 @@ export type TimelineSelectionProps = PrimitiveProps;
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useTimelineContext } from './context';
 
 const { as = 'div' } = defineProps<TimelineSelectionProps>();

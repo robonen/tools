@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single `role="gridcell"` day container (`<td>`). Reflects the date's state
@@ -15,7 +15,7 @@ export interface CalendarCellProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCalendarGridContext, useCalendarRootContext } from './context';
 
 const { as = 'td', date } = defineProps<CalendarCellProps>();

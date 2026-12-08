@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A visual and semantic divider (`role="separator"`) between groups of menu
@@ -9,7 +9,7 @@ export interface MenuSeparatorProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'div' } = defineProps<MenuSeparatorProps>();
 </script>

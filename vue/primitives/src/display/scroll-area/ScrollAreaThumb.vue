@@ -1,11 +1,11 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 </script>
 
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
 import { Presence } from '../../utilities/presence';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useScrollAreaRootContext, useScrollAreaScrollbarContext } from './context';
 import { addUnlinkedScrollListener } from './utils';

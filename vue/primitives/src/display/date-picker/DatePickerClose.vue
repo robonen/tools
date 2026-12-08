@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A button that closes the picker popover when clicked. Render it inside
@@ -9,7 +9,7 @@ export interface DatePickerCloseProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useDatePickerRootContext } from './context';
 
 const { as = 'button' } = defineProps<DatePickerCloseProps>();

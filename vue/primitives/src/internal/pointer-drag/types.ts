@@ -1,8 +1,8 @@
-// Re-export the package-canonical 2D point (from internal `utils/geometry`,
-// which is not in the root barrel) so `spline` and `pointer-drag` share one
-// identical `Point` symbol and the root barrel stays free of a TS2308 clash.
-// Imported locally as well so the interfaces below can reference it.
-import type { Point } from '../utils/geometry';
+// Re-export the shared 2D point from `@robonen/stdlib` so `spline` and
+// `pointer-drag` share one identical `Point` symbol and the root barrel stays
+// free of a TS2308 clash. Imported locally as well so the interfaces below can
+// reference it.
+import type { Point } from '@robonen/stdlib';
 
 /** A 2D point in client (screen) pixels unless stated otherwise. */
 export type { Point };

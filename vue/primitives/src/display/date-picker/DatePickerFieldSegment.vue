@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { DayPeriod, SegmentPart } from './use-date-field';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single segment of a `DatePickerFieldRoot`. Editable parts (`day`, `month`,
@@ -18,7 +18,7 @@ export interface DatePickerFieldSegmentProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useDatePickerFieldContext } from './field-context';
 import {
   applySegmentKeydown,

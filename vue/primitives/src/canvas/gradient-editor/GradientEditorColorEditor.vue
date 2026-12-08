@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ColorFormat } from '../../color/color-field';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Optional color editor for the selected stop. It mounts a `ColorFieldRoot`

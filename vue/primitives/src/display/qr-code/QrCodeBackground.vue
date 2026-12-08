@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A rectangle covering the entire code, quiet zone included. Use it for a solid
@@ -17,7 +17,7 @@ export interface QrCodeBackgroundProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useQrCodeContext } from './context';
 
 const { as = 'rect', fill = 'none', radius = 0 } = defineProps<QrCodeBackgroundProps>();

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { AngleDialDirection, AngleDialSnap, AngleDialWrap } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An accessible circular angle / rotation picker. The root owns the angle value
@@ -56,7 +56,7 @@ export interface AngleDialRootEmits {
 
 <script setup lang="ts">
 import { computed, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideAngleDialContext } from './context';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';

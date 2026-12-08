@@ -1,6 +1,6 @@
 <script lang="ts" generic="T">
 import type { FlatItem } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single node within a `TreeRoot`, rendered once per visible `flatItem`.
@@ -43,7 +43,7 @@ export interface TreeItemEmits<U = unknown> {
 import { computed } from 'vue';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useTreeContext } from './context';
 
 const { as = 'li', item, disabled = false } = defineProps<TreeItemProps<T>>();

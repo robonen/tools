@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * One track lane. Looks its track record up from the Root by `trackId`, applies
@@ -16,7 +16,7 @@ export interface TimelineTrackProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideTimelineTrackContext, useTimelineContext } from './context';
 import type { TimelineTrack } from './utils';
 

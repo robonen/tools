@@ -511,7 +511,7 @@ describe('useDirection / useLocale / useNonce', () => {
 // --- dateAdapter config + useDateAdapter resolver ---
 
 describe('dateAdapter / useDateAdapter', () => {
-  it('exposes the native date adapter by default', () => {
+  it('resolves the native date adapter by default, with the config left unset', () => {
     const Child = defineComponent({
       setup() {
         const config = useConfig();
@@ -520,14 +520,14 @@ describe('dateAdapter / useDateAdapter', () => {
       },
       render() {
         return h('div', {
-          'data-config-native': this.config.dateAdapter.value === nativeDateAdapter,
+          'data-config-unset': this.config.dateAdapter.value === undefined,
           'data-resolved-native': this.adapter === nativeDateAdapter,
         });
       },
     });
 
     const wrapper = mount(Child);
-    expect(wrapper.find('div').attributes('data-config-native')).toBe('true');
+    expect(wrapper.find('div').attributes('data-config-unset')).toBe('true');
     expect(wrapper.find('div').attributes('data-resolved-native')).toBe('true');
     wrapper.unmount();
   });

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Internal base for every selectable menu item (MenuItem, MenuCheckboxItem,
@@ -22,7 +22,7 @@ export interface MenuItemImplEmits {
 import { computed, ref, shallowRef } from 'vue';
 
 import { RovingFocusItem } from '../../utilities/roving-focus';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useMenuContentContext, useMenuItemSelectContext } from './context';
 
 const {

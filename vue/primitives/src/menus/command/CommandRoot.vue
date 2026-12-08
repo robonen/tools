@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Direction } from '../../utilities/config-provider';
 import type { CommandFilterFunction } from './utils';
 
@@ -47,7 +47,7 @@ import { computed, ref, shallowRef, toRef, triggerRef, watch } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
 import { useDirection, useId } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { VisuallyHidden } from '../../utilities/visually-hidden';
 import { provideCommandContext } from './context';
 import type { CommandItemInfo } from './context';

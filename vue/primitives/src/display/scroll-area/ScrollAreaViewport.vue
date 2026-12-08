@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The scrollable region that clips and natively scrolls its content while the OS scrollbars
@@ -24,7 +24,7 @@ export interface ScrollAreaViewportProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, onMounted, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useNonce } from '../../utilities/config-provider';
 import { useScrollAreaRootContext } from './context';

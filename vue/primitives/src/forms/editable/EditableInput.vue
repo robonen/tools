@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The text input shown while editing. It binds the draft value, auto-focuses
@@ -11,7 +11,7 @@ export interface EditableInputProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import { nextTick, onMounted, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useEditableContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

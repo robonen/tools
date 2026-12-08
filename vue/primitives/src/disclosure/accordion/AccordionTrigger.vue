@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The interactive header button that toggles its item's content open and
@@ -13,7 +13,7 @@ export interface AccordionTriggerProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { useAccordionContext, useAccordionItemContext } from './context';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The heading element that wraps an `AccordionTrigger`. The WAI-ARIA accordion
@@ -13,7 +13,7 @@ export interface AccordionHeaderProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { useAccordionContext, useAccordionItemContext } from './context';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 
 const { as = 'h3' } = defineProps<AccordionHeaderProps>();

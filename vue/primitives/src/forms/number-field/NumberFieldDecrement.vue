@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A button that decreases the value by one `step`. Rendered as a `<button>` by
@@ -21,7 +21,7 @@ export interface NumberFieldDecrementProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { useNumberFieldContext } from './context';

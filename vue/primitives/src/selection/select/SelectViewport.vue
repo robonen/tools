@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The scrollable region inside the content that wraps the options. Marked
@@ -22,7 +22,7 @@ import { ref, toRef, watchPostEffect } from 'vue';
 
 import { useForwardExpose, useStyleTag } from '@robonen/vue';
 import { useNonce } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useSelectContentContext, useSelectItemAlignedPositionContext } from './context';
 import { CONTENT_MARGIN, VIEWPORT_SCROLLBAR_CSS } from './utils';
 

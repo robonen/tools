@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { LevelsHandleKind } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A visible, editable numeric entry box bound to one levels `kind` — the precise

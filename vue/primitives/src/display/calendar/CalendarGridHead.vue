@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The grid's `<thead>` wrapper holding the row of weekday `CalendarHeadCell`
@@ -10,7 +10,7 @@ export interface CalendarGridHeadProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'thead' } = defineProps<CalendarGridHeadProps>();
 </script>

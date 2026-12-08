@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Empty-state message shown when the search yields no matching items. By default
@@ -16,7 +16,7 @@ export interface CommandEmptyProps extends PrimitiveProps {
 import { computed } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCommandContext } from './context';
 
 const { as = 'div', always = false } = defineProps<CommandEmptyProps>();

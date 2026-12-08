@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A visual divider between groups or items in the content. Renders as a
@@ -11,7 +11,7 @@ export interface SelectSeparatorProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'div' } = defineProps<SelectSeparatorProps>();
 const { forwardRef } = useForwardExpose();

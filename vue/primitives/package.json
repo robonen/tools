@@ -26,31 +26,41 @@
   ],
   "exports": {
     ".": {
-      "import": {
-        "types": "./dist/index.d.mts",
-        "default": "./dist/index.mjs"
-      },
-      "require": {
-        "types": "./dist/index.d.cts",
-        "default": "./dist/index.cjs"
-      }
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    },
+    "./agent": {
+      "types": "./dist/core/agent/index.d.mts",
+      "default": "./dist/core/agent/index.mjs"
+    },
+    "./vapor": {
+      "types": "./dist/vapor/index.d.mts",
+      "browser": "./dist/vapor/index.mjs",
+      "node": "./dist/vapor-ssr/index.mjs",
+      "default": "./dist/vapor/index.mjs"
+    },
+    "./vapor/*": {
+      "types": "./dist/vapor/*/index.d.mts",
+      "browser": "./dist/vapor/*/index.mjs",
+      "node": "./dist/vapor-ssr/*/index.mjs",
+      "default": "./dist/vapor/*/index.mjs"
     },
     "./*": {
-      "import": {
-        "types": "./dist/*/index.d.mts",
-        "default": "./dist/*/index.mjs"
-      },
-      "require": {
-        "types": "./dist/*/index.d.cts",
-        "default": "./dist/*/index.cjs"
-      }
+      "types": "./dist/*/index.d.mts",
+      "default": "./dist/*/index.mjs"
     }
   },
   "scripts": {
     "lint:check": "eslint .",
     "lint:fix": "eslint . --fix",
-    "test": "vitest run",
-    "bench": "vitest bench",
+    "test": "vitest run && vitest run -c vitest.logic.config.ts && vitest run -c vitest.vapor.config.ts",
+    "test:vdom": "vitest run",
+    "test:vapor": "vitest run -c vitest.vapor.config.ts",
+    "test:logic": "vitest run -c vitest.logic.config.ts",
+    "bench": "vitest bench --run --reporter=verbose",
+    "bench:vapor": "vitest bench --run --reporter=verbose -c vitest.vapor.config.ts",
+    "size": "node scripts/size-budget.ts",
+    "size:update": "node scripts/size-budget.ts --update",
     "dev": "vitest dev",
     "build": "tsdown"
   },
@@ -63,12 +73,13 @@
     "@vue/test-utils": "catalog:",
     "axe-core": "^4.14.1",
     "eslint": "catalog:",
-    "playwright": "^1.65.1",
+    "playwright": "^1.65.2",
     "tsdown": "catalog:",
     "unplugin-vue": "^8.0.1",
     "vitest-browser-vue": "^3.1.0",
     "vue": "catalog:",
-    "vue-tsc": "^3.3.14"
+    "vue-tsc": "^3.4.0",
+    "vue-vapor": "catalog:"
   },
   "dependencies": {
     "@floating-ui/vue": "^2.0.1",

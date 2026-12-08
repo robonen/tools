@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Button that commits the draft value and leaves edit mode. It is only shown
@@ -9,7 +9,7 @@ export interface EditableSubmitTriggerProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useEditableContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

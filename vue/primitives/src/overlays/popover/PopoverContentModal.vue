@@ -2,8 +2,7 @@
 import type { PopoverContentImplEmits, PopoverContentImplProps } from './PopoverContentImpl.vue';
 import PopoverContentImpl from './PopoverContentImpl.vue';
 import { ref } from 'vue';
-import { useBodyScrollLock, useForwardExpose, useForwardProps } from '@robonen/vue';
-import { useHideOthers } from '../../internal/utils/useHideOthers';
+import { useBodyScrollLock, useForwardExpose, useForwardProps, useHideOthers } from '@robonen/vue';
 import { usePopoverContext } from './context';
 
 const props = defineProps<PopoverContentImplProps>();

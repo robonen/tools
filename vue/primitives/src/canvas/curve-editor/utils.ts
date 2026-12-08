@@ -1,4 +1,4 @@
-import type { Point } from '../../internal/utils/geometry';
+import type { Point } from '@robonen/stdlib';
 import type { CurveEditorAnchor, CurveEditorInterpolation } from './context';
 import { round } from '@robonen/stdlib';
 import { catmullRom, evalCubicBezier, linearInterpolate, monotoneCubic } from '../../internal/spline';

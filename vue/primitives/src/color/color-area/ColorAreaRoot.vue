@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ColorAreaDirection } from './context';
 import type { HSVA } from '../../internal/color';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The 2D saturation/value square of a colour picker. The x-axis maps saturation
@@ -32,7 +32,7 @@ export interface ColorAreaRootProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, shallowRef, toRef, watch } from 'vue';
 import { clampChannel, hsvToRgb } from '../../internal/color';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideColorAreaContext } from './context';
 import { useColorState } from '../color-field/useColorState';
 import { useDirection } from '../../utilities/config-provider';

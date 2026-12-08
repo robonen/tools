@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CompareSliderDirection, CompareSliderOrientation, CompareSliderValueText } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A before/after split-reveal slider: two stacked layers (a base
@@ -45,7 +45,7 @@ export interface CompareSliderRootProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, ref, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideCompareSliderContext } from './context';
 import { useDirection } from '../../utilities/config-provider';
 import { usePointerDrag } from '../../internal/pointer-drag';

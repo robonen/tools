@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Renders only while its parent MenuCheckboxItem or MenuRadioItem is checked (or
@@ -16,7 +16,7 @@ export interface MenuItemIndicatorProps extends PrimitiveProps {
 import { computed } from 'vue';
 
 import { Presence } from '../../utilities/presence';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useMenuItemIndicatorContext } from './context';
 import { getCheckedState, isIndeterminate } from './utils';
 

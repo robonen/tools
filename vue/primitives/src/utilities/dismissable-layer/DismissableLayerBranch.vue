@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Marks a subtree as belonging to a sibling DismissableLayer even though it is
@@ -13,9 +13,9 @@ export interface DismissableLayerBranchProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { onScopeDispose, watch } from 'vue';
-import { dismissableLayerStack } from './stack';
+import { dismissableLayerStack } from '../../core/behaviors/dismissableStack';
 import { useForwardExpose } from '@robonen/vue';
 
 const { as = 'div' } = defineProps<DismissableLayerBranchProps>();

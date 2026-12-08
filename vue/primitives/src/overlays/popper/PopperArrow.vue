@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Side } from './utils';
 
 const OPPOSITE_SIDE: Record<Side, Side> = {
@@ -51,7 +51,7 @@ export interface PopperArrowProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import type { CSSProperties, ComponentPublicInstance } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { usePopperContentContext } from './context';

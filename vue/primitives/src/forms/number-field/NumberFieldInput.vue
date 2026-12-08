@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The text field that displays and edits the value, rendered as a native
@@ -18,7 +18,7 @@ export interface NumberFieldInputProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, onMounted, ref, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { getActiveElement } from '@robonen/platform/browsers';

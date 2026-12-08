@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The rendered curve of a `CurveEditorRoot`, an SVG `<path>` whose `d` is built
@@ -15,7 +15,7 @@ export interface CurveEditorCurveProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCurveEditorContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 import { buildBezierPath, buildPolylinePath, sampleFnToPolyline } from '../../internal/spline';

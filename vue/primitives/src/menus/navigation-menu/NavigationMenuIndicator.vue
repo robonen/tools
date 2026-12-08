@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An optional visual cue (e.g. an arrow or underline) that tracks the currently active
@@ -16,7 +16,7 @@ import { computed, ref, watch } from 'vue';
 
 import { useForwardExpose, useResizeObserver } from '@robonen/vue';
 import { Presence } from '../../utilities/presence';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useNavigationMenuContext } from './context';
 
 defineOptions({ inheritAttrs: false });

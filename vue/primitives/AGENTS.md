@@ -1,447 +1,313 @@
 # AGENTS.md — UI Primitives
 
-Руководство по работе с UI-пакетом примитивов. Описывает правила создания **новых компонентов** и **доработки существующих**. Применимо только к этому пакету (`vue/primitives/`).
+Руководство по работе с пакетом `@robonen/primitives` (`vue/primitives/`): как устроены компоненты, как писать новые, как переводить старые на новую архитектуру и как их тестировать.
 
-> Прочитай этот файл **до** того, как трогать код в `src/`.
+> Прочитай этот файл **до** того, как трогать код в `src/`. Общий план версии 1.0 — [`NEXT_PLAN.md`](./NEXT_PLAN.md).
+
+Пакет сейчас в переходе. **Новые и мигрированные** компоненты пишутся по новому контракту (§3–§9). **Старые** компоненты живут по прежним правилам (§11), пока их не переведут; новый код в старом стиле не пишем.
 
 ---
 
 ## 0. Tooling и команды
 
 - **Менеджер пакетов:** `pnpm` (workspaces + catalogs).
-- **Линтер и форматтер:** `eslint` (flat config, пресеты `@robonen/eslint`). Prettier/Biome не использовать.
-- **Сборка:** `tsdown`.
-- **Тесты:** `vitest` (jsdom + browser mode на `@vitest/browser-playwright` + Chromium).
+- **Линтер и форматтер:** `eslint` (flat config, пресеты `@robonen/eslint`, включая `vapor()`). Prettier/Biome не использовать.
+- **Сборка:** `tsdown` + `vueDualBuild` из `@robonen/tsdown`: из одного исходника собираются `dist/` (VDOM), `dist/vapor/` и `dist/vapor-ssr/`. Только ESM.
+- **Тесты:** `vitest` в Chromium (browser mode, `@vitest/browser-playwright`) и в Node. Три конфига, каждый в своём процессе: VDOM и Vapor не должны делить кэш компиляции SFC.
 
 ```bash
-pnpm exec vitest run                # jsdom-сьют
-pnpm exec vitest run src/<name>     # один компонент
-pnpm run test:browser               # browser mode (Playwright)
-pnpm exec tsdown                    # сборка ESM + CJS + .d.ts
+pnpm test                           # всё: VDOM + логика + Vapor
+pnpm test:vdom                      # vitest.config.ts: все *.test.ts и *.spec.ts в браузере, VDOM
+pnpm test:vapor                     # vitest.vapor.config.ts: *.spec.ts на Vue 3.6, SFC в Vapor
+pnpm test:logic                     # vitest.logic.config.ts: *.logic.test.ts в Node, без DOM
+pnpm exec vitest run src/<path>     # один компонент (VDOM)
+pnpm bench / pnpm bench:vapor       # бенчмарки (фикстура `bench` Vitest 5); bench:vapor — только компоненты из VAPOR_COMPONENTS
+pnpm build && pnpm size             # бюджет размера (size-budget.json; pnpm size:update — принять новые размеры)
 pnpm lint:check / pnpm lint:fix     # eslint
 ```
 
----
-
-## 1. Структура пакета
-
-```
-src/
-  <component>/                # kebab-case
-    <Component>Root.vue       # PascalCase, корневой провайдер контекста
-    <Component><Part>.vue     # части (Trigger / Content / Item / Indicator…)
-    context.ts                # фабрика + типы контекста
-    index.ts                  # барель
-    __test__/
-      <Component>.test.ts     # jsdom-тесты
-      <Component>.browser.test.ts   # опционально, если нужен реальный браузер
-  utils/                      # общие хелперы (roving-focus, getRawChildren …)
-  primitive/                  # polymorphic <Primitive :as="…">
-  index.ts                    # реэкспорт всех компонентов
-```
-
-**Правила структуры:**
-
-- Каждый примитив = отдельная папка. Никаких «всё в одном файле».
-- Имя папки — `kebab-case`, файлы — `PascalCase.vue`.
-- Корневой компонент **обязан** называться `<Name>Root.vue` и быть провайдером контекста.
-- Никаких циклических зависимостей между примитивами. Общий код — в `src/utils/`.
-- `index.ts` примитива экспортирует **все** компоненты + контекст-хук + типы.
-- После создания примитива добавь `export * from './<name>';` в `src/index.ts`.
+Соседние пакеты primitives видит через их `dist`: после изменений в `@robonen/stdlib`, `@robonen/platform`, `@robonen/vue` или `@robonen/eslint` пересобери их (`pnpm build` в пакете) и удали `node_modules/.vite` в primitives.
 
 ---
 
-## 2. Нейминг и data-атрибуты
+## 1. Жёсткие правила
 
-В коде, комментариях, доках, тестах и коммитах **не должно быть имён сторонних UI-библиотек** и внутренних кодовых названий бренда/форка. Описывай компоненты через их роль (`dialog`, `radio-group`, `spinbutton`) и паттерн (`roving-focus`, `dismissable-layer`).
+Нарушать нельзя, даже «временно».
 
-| Артефакт | Формат |
+- **`src/core/primitive/` (`Primitive`, `Slot`) и `src/internal/utils/getRawChildren.ts` не трогать.** Они настроены по бенчмаркам. Для Vapor есть отдельные файлы в `src/core/primitive/vapor/`.
+- **Никакого `asChild`.** Слияние со своим элементом — `as="template"` (§6).
+- **Зависимости — только `@robonen/*`** и собственный код пакета. Никаких внешних UI-библиотек и `@internationalized/date` (даты на нативном `Date`). Новая рантайм-зависимость — только по согласованию и через catalog.
+- **Общий код не копируется.** Нужен хелпер, который полезен вне UI-компонентов? Сначала вынеси его в соседний пакет (§2), потом используй.
+- **DOM-элементы — только в `shallowRef` / `useTemplateRef`**, никогда в глубоком `ref()`. Для коллекций элементов, которые меняются на месте, — `shallowRef` + `triggerRef`.
+- **`defineExpose` раньше `useForwardExpose`**, иначе предупреждение «expose() called only once» и затёртые `$el`/props.
+- **`useEventListener` без статического `document`/`globalThis`** в качестве target: на сервере это падает. Используй вариант без target (window) или getter `() => globalThis.document`.
+- **Не переводи props на reactive destructure** там, где идёт `v-bind="props"`, `toRefs(props)` или обход приведения `boolean` к `false` (`{ x: undefined }` в `withDefaults`).
+- **В коде, комментариях, тестах, доках и коммитах нет имён сторонних UI-библиотек** и внутренних кодовых названий. Компоненты описываются ролью (`dialog`, `spinbutton`) и паттерном (`roving-focus`, `dismissable-layer`).
+
+---
+
+## 2. Соседние пакеты: что брать и куда выносить
+
+В primitives живёт только то, что специфично для headless UI-компонентов.
+
+| Что | Где |
 |---|---|
-| Имя контекста | `'<component>'` — аргумент в `useContextFactory('<component>')` |
-| ID-префикс | `'<component>-<part>'` — аргумент в `useId(undefined, '<component>-<part>')` |
-| Data-атрибуты состояния | `data-state`, `data-disabled`, `data-orientation`, `data-side`, `data-align` |
+| Чистые алгоритмы и структуры (геометрия `isPointInPolygon`/`Point`/`Polygon`, `rotate`, `findTypeaheadMatch`, `isEqual`, `Stack`, `LRUCache`, `PubSub`, `StateMachine`) | `@robonen/stdlib` |
+| DOM- и платформенные алгоритмы (`getAccessibleName`, `getVisibleText`, `focus`, `getTabbableEdges`, `getActiveElement`, `hideOthers`, `focusGuard`, Intl, номера карт) | `@robonen/platform` (`browsers` / `multi`) |
+| Общие Vue-composables (`useControllable` + `ChangeDetails`, `useKeymap`, `useHideOthers`, `useId`, `useContextFactory`, `useEventListener`, `useScrollLock`, `useVirtualList`, `useField`/`useForm`, маски) | `@robonen/vue` |
+| UI-специфичные behaviors (roving, list selection, dismiss-стек, popper, presence), parts, agent bridge | этот пакет |
+| Lint-правила и настройки сборки | `@robonen/eslint`, `@robonen/tsdown` |
 
-`data-state` — каноническое отражение состояния:
-- toggle/checkbox: `"checked" | "unchecked" | "indeterminate"`
-- collapsible/dialog/popover: `"open" | "closed"`
-- progress: `"complete" | "loading" | "indeterminate"`
-
-Любая интерактивная часть с `disabled` получает `data-disabled=""` (без значения), чтобы CSS-селектор `[data-disabled]` работал одинаково.
+Подробная карта — `NEXT_PLAN.md` §3.0.
 
 ---
 
-## 3. Архитектурные паттерны
+## 3. Архитектура и структура
 
-### 3.1. Контекст — только через фабрику
-
-**Ручные `Symbol`, `InjectionKey`, `provide()`/`inject()` в коде примитивов запрещены.** Контекст создаётся **только** через `useContextFactory` из тулкита. Фабрика:
-
-- единообразно генерирует ключ (`Symbol(name)` внутри неё),
-- типизирует `provide` и `inject` одним generic-аргументом,
-- бросает консистентную ошибку, если `inject` делается без предка-провайдера,
-- поддерживает `appProvide(app)` для глобальных провайдеров (config, dir, и т.п.).
-
-```ts
-// context.ts
-import type { ComputedRef, Ref } from 'vue';
-import { useContextFactory } from '<toolkit>';
-
-export interface FooContext {
-  open: Ref<boolean>;
-  disabled: ComputedRef<boolean>;
-  onToggle: () => void;
-}
-
-export const {
-  inject: useFooContext,
-  provide: provideFooContext,
-} = useContextFactory<FooContext>('foo');
+```
+L4  src/core/agent/                          agent bridge (snapshot/query/act, WebMCP)
+L3  src/<category>/<name>/components/*.vue   тонкие SFC-оболочки, по одной на part
+L2  src/<category>/<name>/composables/       use<Name>: state + actions + parts + agent descriptor
+L1  src/core/behaviors/                      formControl, focus, roving, typeahead, dismiss, presence, popper, collection, …
+    src/core/parts/                          definePart, useElement, mergeParts, TemplateMerge
+    src/core/primitive/                      Primitive, Slot
+L0  @robonen/stdlib, @robonen/platform, @robonen/vue
 ```
 
-```ts
-// FooRoot.vue
-provideFooContext({ open, disabled, onToggle });
+Внутренние модули с Vapor-версией держат её в подпапке `vapor/` рядом с оригиналом (`core/primitive/vapor/`, `core/parts/vapor/`). Старые хелперы legacy-компонентов остаются в `src/internal/`.
 
-// FooTrigger.vue
-const ctx = useFooContext();            // кидает, если нет <FooRoot>
-const ctx = useFooContext(fallback);    // опционально: дефолт без ошибки
+Слой импортирует только нижние слои. Папка компонента:
+
+```
+src/<category>/<name>/              # kebab-case: forms, selection, overlays, menus, …
+  index.ts                          # composable, компоненты, контекст, типы
+  demo.vue                          # демо для документации
+  composables/
+    use<Name>.ts                    # L2-composable
+    context.ts                      # useContextFactory<Use<Name>Return>('<name>')
+  components/
+    <Name>Root.vue, <Name><Part>.vue  # оболочки (PascalCase)
+  __test__/
+    <name>.spec.ts                  # типовой набор (§10), VDOM и Vapor
+    <name>.logic.test.ts            # логика composable в Node
+    <name>.api.test.ts              # опционально: VDOM-only проверки API оболочек
+    <name>.bench.ts                 # бенчмарк на фикстуре
+    __fixtures__/*.vue              # фикстуры спеки (только файлы прямо в папке)
+    __fixtures__/parts/*.vue        # вспомогательные компоненты фикстур, на сервере отдельно не рендерятся
 ```
 
-**Правила:**
+Имена тестов одинаковые во всех компонентах: тип файла виден по суффиксу, а не по названию сценария.
 
-- Никаких ручных `Symbol(...)` / `InjectionKey<...>` в папке примитива.
-- Имя фабрики описательное (`'foo'`, `'foo-item'`, `'dialog'`), без префиксов брендов.
-- Контекст хранит **`Ref` / `ComputedRef`** для реактивных полей и **функции** для действий. Не передавай голые значения — потеряешь реактивность у потребителей.
-- Для per-item данных (например, `RadioGroupIndicator` смотрит на свой `RadioGroupItem`) создавай **item sub-context** отдельной фабрикой (`useContextFactory<ItemCtx>('foo-item')`). Не ходи по DOM ради `data-*`.
-- Контекст-хук и типы экспортируются из `index.ts` примитива.
+- Новый компонент регистрируется в `src/index.ts` (`export * from './<category>/<name>'`).
+- Никаких циклических зависимостей между компонентами. Общий код — в behaviors или соседних пакетах.
+- Образец новой архитектуры целиком — `test/kit/__test__/sample/`.
 
-### 3.2. v-model: продвинутая работа с `defineModel`
+---
 
-`defineModel` — первичный инструмент для любой двусторонней связи со state. Используем его продвинутые возможности.
-
-#### 3.2.1. Контролируемый + неконтролируемый режим через get/set
-
-Вместо ручного `ref + computed`-обёртки используй **`defineModel({ get, set })`** — встроенный способ навесить преобразование/нормализацию прямо на модель:
+## 4. L2: composable компонента
 
 ```ts
-interface Props {
-  defaultOpen?: boolean;
-}
-const { defaultOpen = false } = defineProps<Props>();
-const local = ref<boolean>(defaultOpen);
+export function useSwitch(options: UseSwitchOptions = {}) {
+  const element = useElement<HTMLButtonElement>();
+  const model = useControllable<boolean, 'press'>({ value: options.modelValue, defaultValue: false, onChange: options.onChange });
+  const checked = computed(() => model.value.value);
+  const disabled = computed(() => toValue(options.disabled) === true);
 
-const open = defineModel<boolean>('open', {
-  // когда родитель не связал v-model — читаем локальный стейт
-  get: (external) => external ?? local.value,
-  // пишем и наружу (emit), и в локальный стейт
-  set: (value) => {
-    local.value = value;
-    return value;
-  },
-});
-```
+  const root = definePart(() => ({
+    'role': 'switch',
+    'aria-checked': checked.value,
+    'data-state': checked.value ? 'checked' : 'unchecked',
+    'onClick': (event: Event) => !disabled.value && model.set(!checked.value, { reason: 'press', source: 'user', event }),
+  }), element.setRef);
 
-- Если `v-model` не привязан снаружи — `defineModel` эмитит `update:open` в пустоту, а локальный ref обеспечивает работу компонента. Это и есть «uncontrolled» режим.
-- Если привязан — родитель writable source of truth, локальный ref просто зеркалит его через `get`.
-- Никаких отдельных `computed({ get, set })` поверх `defineModel` — всё делается в одном месте.
+  useAgentDescriptor({
+    kind: 'switch',
+    element: () => element.el.value,
+    state: () => ({ checked: checked.value }),
+    disabled: () => disabled.value,
+    actions: { setChecked: (v: boolean) => !disabled.value && model.set(v, { reason: 'press', source: 'agent' }) },
+  });
 
-#### 3.2.2. Модификаторы v-model
-
-Поддерживай пользовательские модификаторы, если это осмысленно для примитива (`trim`, `lazy`, `number`, кастомные):
-
-```ts
-const [model, modifiers] = defineModel<string>({
-  set: (value) => (modifiers.trim ? value.trim() : value),
-});
-```
-
-Любой кастомный модификатор документируется в README примитива.
-
-#### 3.2.3. Нормализация union-значений
-
-Для union-типов (`string | string[]`, `number | null`, …) ставь преобразование в `set`, а наружу эмить нормализованный вид. Если Vue не может вывести тип модели или теряет записи — **fallback: explicit `modelValue` prop + `emit('update:modelValue', …)` + `watch(() => props.modelValue, …)`**:
-
-```ts
-interface Props { modelValue?: string | string[] }
-const props = withDefaults(defineProps<Props>(), { modelValue: undefined });
-const emit = defineEmits<{ 'update:modelValue': [v: string[] | string | undefined] }>();
-
-const local = shallowRef<string[]>(normalize(props.modelValue));
-watch(() => props.modelValue, (v) => { local.value = normalize(v); });
-
-function commit(next: string[]) {
-  local.value = next;
-  emit('update:modelValue', serialize(next));
+  return { checked, disabled, parts: { root } };
 }
 ```
 
-Это обход, а не правило — **сначала попробуй `defineModel({ get, set })`**.
+Правила:
 
-### 3.3. Продвинутая реактивность
-
-Используй реактивность по полной — она бесплатная и устраняет ручной оркестр watch-ей.
-
-| Задача | Инструмент |
-|---|---|
-| Ссылка на элемент шаблона | `useTemplateRef('name')` (Vue 3.5+), не `ref<HTMLElement>()` |
-| Развернуть `MaybeRef<T>` | `toValue(source)` — работает и с функциями, и с refs |
-| Реактивное значение из пропса | `toRef(() => props.foo)` (getter-форма, не строковая) |
-| Большой список/мап, не нужна глубокая реактивность | `shallowRef` / `shallowReactive` |
-| Гонки с внешним state | `watchSyncEffect` / `watch(..., { flush: 'sync' })` (осторожно) |
-| «Один раз при создании» | `computed` с кэшированием, **не** вызов функции в template |
-| Escape-hatch от трекинга | `markRaw`, `readonly`, `customRef` (если реально нужен дебаунс/throttle) |
-| Очистка эффектов у регистров | `effectScope` + `onScopeDispose`, не `onBeforeUnmount` в циклах |
-| DOM-измерения при ресайзе/скролле | `useResizeObserver`, `useEventListener`, `useMutationObserver` |
-
-Типовые практики:
-
-- **Props через getter.** `watch(() => props.value, …)` и `toRef(() => props.value)` — не деструктурируй пропсы в локальные переменные (сломаешь реактивность).
-- **Computed для derived state.** Любой `data-state` / `aria-*` / классовая строка — `computed`, не вычисление в `<template>`.
-- **Effect scope для регистров.** Если корень хранит массив дочерних элементов (`items: Ref<HTMLElement[]>`), регистрация/снятие идёт через пару `register(el) + onScopeDispose(() => unregister(el))` в child — scope снимет подписку автоматически при размонтировании ветки.
-- **`watch` с `immediate: true`** — когда sync-реакция нужна сразу; иначе первая синхронизация делается отдельно.
-- **`watchEffect` vs `watch`.** `watchEffect` — для реактивных деревьев без явного источника; `watch` — когда важна старая-новая пара и источник известен.
-- **`shallowRef` для ссылок на массивы/объекты**, которые меняются целиком (replace), — меньше лишних триггеров.
-
-### 3.4. Roving focus
-
-Для коллекций фокусируемых элементов (Toolbar, RadioGroup, ToggleGroup, NavigationMenu …) используй `src/utils/roving-focus.ts`:
-
-- `rovingKeyToAction(event, { orientation, dir, loop })` → `{ delta, absolute? } | null`
-- `resolveNextIndex(current, delta, count, loop)` — wrap-or-clamp
-
-Items сами регистрируются в Root через item sub-context (`useContextFactory`). Root хранит `Ref<HTMLElement[]>` и `activeIndex`. Фильтрация disabled:
-
-```ts
-const enabled = items.value.filter(x => !x.hasAttribute('data-disabled'));
-```
-
-`tabindex`: активный/выбранный = `0`, остальные = `-1`.
-
-### 3.5. ID и ARIA
-
-- ID генерируй через `useId(undefined, '<component>-<part>')` из тулкита. Один ID — один reactive ref.
-- Роли — по WAI-ARIA APG (`role="dialog"`, `role="radiogroup"`, `role="spinbutton"`, …).
-- `Title` / `Description` регистрируют свой ID в контексте Root; Root прокидывает их в `aria-labelledby` / `aria-describedby` контента.
-
-### 3.6. Slots, polymorphism, forwarding
-
-- Корень обычно не рендерит DOM, кроме `<slot>` со scope-параметрами:
-  ```vue
-  <template><slot :open="open" :close="() => open = false" /></template>
-  ```
-- **`Primitive` из `src/primitive/`** — базовый polymorphic-рендерер. Любая часть, рендерящая DOM, обязана прокидывать `as` через `Primitive`, а не рендерить тег напрямую. `as="template"` включает режим slot-merging (merged props + один дочерний элемент из слота — аналог `asChild`).
-- **Доступ к элементу + проброс ref** — `useForwardExpose` из тулкита. Он даёт `{ forwardRef, currentElement }`: `forwardRef` привязывается к `Primitive` (`:ref="forwardRef"`), `currentElement` — реактивный `Ref<HTMLElement>`, работает даже при `as="template"` и условных рендерах (`v-if`/`v-else`).
-- **`inheritAttrs: false`** на Root (через `defineOptions`), если Root не рендерит DOM — attrs не должны утекать на `<slot>`.
-- **Минимум DOM:** не оборачивай контент лишними `<div>`-обёртками.
-
-### 3.7. Утилиты — выноси, а не копируй
-
-Паттерн повторяется в ≥2 примитивах → в `src/utils/`. Уже доступно:
-
-- `roving-focus.ts` — клавиатурная навигация по коллекции
-- `getRawChildren.ts` — VNode walk для slotted children
-
-Не дублируй helper'ы внутри папок примитивов.
-
-### 3.8. Composition-слои внутри одного примитива
-
-Сложные примитивы (Dialog / Popover / Select) разбиваются на слои композиции, а не ветвятся внутри одного компонента.
-
-- **`<Name>Content.vue`** — публичный wrapper: решает, какой внутренний импл рендерить на основе `modal`/`nonModal`/`forceMount`.
-- **`<Name>ContentImpl.vue`** — общая часть (focus scope, dismiss layer, ариа-связки).
-- **`<Name>ContentModal.vue` / `<Name>ContentNonModal.vue`** — ветки, отличающиеся только scroll-lock / `aria-hidden` соседей / трап фокуса.
-- **`<Name>Overlay.vue` + `<Name>OverlayImpl.vue`** — такая же пара, если overlay нужен только в модальном режиме.
-
-Результат: каждый файл плоский, без `v-if`-деревьев веток по режиму, и легко тестируется по отдельности.
-
-### 3.9. Ordered collection вместо ручного реестра
-
-Когда порядок элементов важен (roving focus, typeahead, indexOf), **не держи ручной `items: Ref<HTMLElement[]>` с push/splice** — порядок ломается при перепаковке детей. Используй паттерн:
-
-1. Каждый item выставляет дата-атрибут (например `data-collection-item=""`).
-2. `itemMap: Ref<Map<HTMLElement, ItemData>>` в контексте — регистрация через `watchEffect(cleanup)` в child:
-   ```ts
-   watchEffect((onCleanup) => {
-     const el = currentElement.value
-     if (!el) return
-     const key = markRaw(el)
-     ctx.itemMap.value.set(key, { ref: el, value: props.value })
-     onCleanup(() => ctx.itemMap.value.delete(key))
-   })
-   ```
-3. `getItems()` считывает текущий DOM-порядок через `querySelectorAll('[data-collection-item]')` и сортирует значения мапы по `indexOf`.
-4. `markRaw(el)` обязательно — иначе Vue сделает DOM-узел реактивным и сломает производительность.
-
-### 3.10. Presence и анимации выхода
-
-Для любого примитива, у которого часть может иметь exit-анимацию (Dialog.Content, Collapsible.Content, Popover.Content, …) рендер идёт через `Presence` из `src/presence/`:
-
-- `<Presence :present="open">` монтирует слот при `present=true` и удерживает его, пока CSS-анимация не завершилась после `present=false`.
-- Пропс `forceMount` — обязательный escape-hatch, для случаев, когда пользователь хочет держать DOM в дереве принудительно (например, для measurement).
-- Императивный малый FSM для состояний `mounted` / `unmountSuspended` / `unmounted` — через `useStateMachine` (если добавим) или локально, но кратко и декларативно.
-
-### 3.11. Single-or-multiple абстракция
-
-Компоненты типа `Accordion` / `ToggleGroup` / `Combobox`, поддерживающие оба режима, делают это **через единый хелпер**, а не двумя ветками. Правила:
-
-- Тип выводится из фактического `modelValue`/`defaultValue` (`Array` → multiple, иначе single).
-- Явный `type="single" | "multiple"` перекрывает вывод, но если значение конфликтует — логируем warning и следуем типу значения.
-- Единая функция `change(v)`: в single — переключает/сбрасывает; в multiple — добавляет/удаляет из массива.
-- Сравнение значений — через deep equality (`ohash.isEqual` или аналог), а не `===`, иначе объектные значения не будут тоглиться.
-
-### 3.12. Shared composables для глобальных стеков
-
-Состояния уровня документа (scroll-lock, focus-scope stack, dismissable-layer stack, aria-hide других узлов) должны быть **одним экземпляром на приложение**, иначе два Dialog'а записывают `overflow: hidden` поверх друг друга и теряют исходное значение.
-
-- Используй `createSharedComposable` (VueUse) для таких хелперов.
-- Храни внутри counter / Map по ID лайера — фактический lock/hide включается, пока хотя бы один потребитель активен.
-- Снимай побочные эффекты на эффект-скоупе последнего подписчика, не в `onBeforeUnmount` каждой копии.
-- SSR: все такие композаблы guards'ят на `isClient` / `typeof document !== 'undefined'`.
-
-### 3.13. ConfigProvider и глобальные настройки
-
-Всё, что логично задавать раз на дерево (направление `dir`, кастомный `useId`, `nonce` для CSP, `scrollBody` конфиг), живёт в `ConfigProvider`. Правила:
-
-- Примитив читает такие настройки через `inject` с **фолбэком-дефолтом** (`inject(fallback)`), а не бросает, если provider не стоит.
-- Личный проп на Root перекрывает глобальную настройку (локальный `dir` на Popover > глобальный `dir`).
-- `useId` из тулкита уже учитывает `ConfigProvider.useId` — не дублируй логику внутри компонента.
-
-### 3.14. Focus и dismiss — всегда через примитивы, не ручной код
-
-- **`FocusScope`** — любой modal/popover/menu оборачивает `Content` в `FocusScope` с `trapped` и/или `loop`. Ручный trap-код в компоненте запрещён.
-- **`DismissableLayer`** — все escape/pointer-outside/focus-outside диспетчеры идут через этот компонент и его stack — иначе вложенный Popover закроет оба уровня по Esc.
-- **`FocusGuards` / visually-hidden sentinel'ы** — в краях portaled-контента, чтобы tab не убегал в URL-бар браузера.
-- **`useHideOthers`** (aria-hidden соседних деревьев) — для modal-Content, чтобы screen reader не уходил за пределы.
+1. **Опции** — `MaybeRefOrGetter`, читаются через `toValue` внутри `computed`. Не делай snapshot опций.
+   **Значение по умолчанию — после `toValue`**: `toValue(options.x) ?? default`, а не `options.x === undefined ? default : …`. Оболочки всегда передают getter (`() => props.x`), и он возвращает `undefined` для незаданного пропа.
+   **Свойства, зависящие от элемента** (кнопка это или нет и т.п.), решает привязанный элемент (`element.el.value?.tagName`); до привязки и на сервере — подсказка из опций. Так `as="template"` и компоненты-обёртки получают правильные атрибуты, а SSR и первый рендер совпадают.
+2. **Состояние наружу — только readonly** (`computed`, `readonly(shallowRef)`). Меняется оно только через действия.
+3. **Модель — `useControllable`** из `@robonen/vue`. Внутренний `shallowRef` — синхронный источник истины. Внешнее значение синхронизируется в него; значение, которое владелец не принял, откатывается; записываемый `ref` пишется напрямую.
+   **`defineModel({ get: v => v ?? local })` как источник истины не используем**: при серии изменений без `nextTick` (вставка, несколько клавиш) он читает устаревшее значение controlled-пропа и затирает свежие записи.
+4. **Каждое изменение несёт `ChangeDetails`**: `reason`, `source` (`user` / `agent` / `api`), `event`, `cancel()` в `onBeforeChange`.
+5. **Parts — через `definePart(build, setRef)`**: это `computed` с атрибутами, `on*`-обработчиками и `ref`. Элемент хранится в `useElement()` (`shallowRef` + стабильный setter).
+6. **В setup никакого чтения DOM.** Всё, что требует элемента, выполняется после привязки `ref` part'а. Это нужно для SSR и для гидрации без mismatch.
+7. **Горячие атрибуты** (подсветка при навигации, позиция при drag) пишутся прямо в элемент вне пересборки parts.
+8. **Клавиатура — через `useKeymap`** с дефолтной картой по APG и опцией `keymap` для override. Значения любые (`T`), сравнение через `by` (по умолчанию `Object.is`).
+9. **`useAgentDescriptor`** в каждом L2 (§9). Без установленного агента это бесплатно.
+10. **ID — `useId` из `@robonen/vue`** с префиксом `'<name>-<part>'`.
+11. **Связь composables — явной опцией, не через `inject`.** Член группы получает группу аргументом (`useCheckbox({ group })`); `inject` делает только оболочка (`injectCheckboxGroupContext(null)`) и передаёт результат. Тип опции — узкий `Pick<UseXReturn<unknown>, …>` из нужных методов с параметрами `unknown`, тогда подходит группа с любым типом значений (без `any`). Контекст, у которого есть `null`-fallback, объявляется как `useContextFactory<X | null>`.
+12. **Состояние, которое видно на сервере, считается из опций, а не из регистрации детей.** Родитель рендерится раньше, чем дети успеют зарегистрироваться, поэтому, например, parent checkbox берёт список из `allValues`, а регистрация детей нужна только для действий (пропустить disabled).
+13. **Видимость части с анимацией выхода — `usePresence` в оболочке**, а не в L2: composable отдаёт атрибуты part'а, оболочка решает, монтировать ли. L2 не платит за presence, если индикатор не нужен.
+14. **Behaviors импортируются из своего файла** (`core/behaviors/useFormControl`), не из barrel `core/behaviors`: через barrel rolldown собирает общие чанки по графу модулей, и switch получил в бандл roving focus и config-provider (+25–32%). Barrel — только публичный вход пакета.
+15. **Навигация стрелками — `useRovingFocus`** (`core/behaviors`): клавиши привязаны к физическим направлениям (`left`/`right`/`up`/`down`/`first`/`last`), ориентация и `dir` превращают их в «следующий/предыдущий». Элемент регистрируется через `roving.item({ key, disabled })` и биндит `tabindex`, `onKeydown` (возвращает `true`, если обработал), `onFocus`, `onBlur`, `ref`. Tab stop: фокусированный элемент, пока фокус в группе, потом `preferred` (выбранная вкладка), потом первый доступный.
+16. **Слои и фокус — `useDismissable` и `useFocusScope`** (`core/behaviors`): общие стеки с legacy `DismissableLayer`/`FocusScope`, так что новые и старые слои вкладываются друг в друга. Слушатели (Escape, pointer/focus outside) вешаются **только пока элемент слоя привязан** — закрытые диалоги ничего не стоят. Escape идёт через один общий слушатель к верхнему слою стека: стек тулкита `useEscapeKey` зовёт последнего зарегистрированного, а это не верхний слой, когда родитель и ребёнок открываются вместе (ref'ы привязываются от детей к родителю; стек слоёв поэтому ставит слой ниже тех, что внутри него).
+17. **Очистка в одном watcher'е:** при dispose scope Vue сначала выполняет cleanup watcher'ов, потом `onScopeDispose`. Состояние, которое cleanup должен видеть уже изменённым (слой удалён из стека, прежде чем решать, вернуть ли `pointer-events` странице), меняется в том же cleanup.
+18. **Списки — `useCollection` + `useListSelection` + `useTypeahead`** (`core/behaviors`): коллекция в порядке страницы с кэшем сортировки (ключ — значение элемента, данные — текст и id), выбор single/multiple с `by` (глубокое равенство по умолчанию), toggle/replace и диапазонами, typeahead с буфером на секунду. Подсветка списков — **`aria-activedescendant`**, фокус остаётся на списке или фильтре: одна модель для клавиатуры, фильтра и будущей виртуализации. Shift-варианты клавиш (`'Shift+ArrowDown'`) нужно биндить явно: `useKeymap` сравнивает модификаторы точно.
 
 ---
 
-## 4. Стиль кода (eslint + @stylistic)
+## 5. Parts и композиция
 
-- Всегда `<script setup lang="ts">`. Composition API. Options API запрещён.
-- Отдельный `<script lang="ts">` блок допускается **только** для экспорта типов/интерфейсов пропсов наружу.
-- Импорты типов — через `import type { … }`.
-- Не пиши docstring/комментарии к коду, который не меняешь. Не добавляй type-аннотации сверх необходимого.
-- Не добавляй ненужный error handling «на всякий случай» — валидируй только на границах (props, входные DOM events).
-- Без default exports в `.ts`. В `.vue` — только дефолтный экспорт компонента (через `<script setup>`).
-
-После любых правок: `pnpm lint:fix`.
-
----
-
-## 5. Тесты
-
-### 5.1. Структура
-
-- jsdom-тесты: `src/<component>/__test__/<Component>.test.ts`.
-- `@vue/test-utils` (`mount`) + `vitest`.
-- Требуется реальный focus-менеджмент / pointer events / scroll-lock / `inert` / IntersectionObserver → добавь browser-сьют.
-
-### 5.2. Минимум сценариев для нового примитива
-
-1. Корректный ARIA-каркас (`role`, `aria-*`, `data-state`).
-2. Контролируемый режим (`v-model` обновляется → DOM реагирует).
-3. Неконтролируемый режим (`default*` пропс задаёт начальное состояние).
-4. Все интерактивные действия (click / keyboard).
-5. Клавиатура: Enter/Space/Arrow*/Home/End/Esc — в зависимости от паттерна.
-6. `disabled` блокирует мутации.
-7. Edge-cases: пустые массивы, null, экстремальные min/max.
-8. Модификаторы v-model, если поддерживаются (`trim`, кастомные).
-
-### 5.3. Хелперы и гочи jsdom
-
-```ts
-function press(el: Element, key: string) {
-  el.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
-}
-
-// jsdom: DataTransfer не определён — стабь clipboardData вручную:
-const event = new Event('paste', { bubbles: true, cancelable: true }) as unknown as ClipboardEvent;
-Object.defineProperty(event, 'clipboardData', { value: { getData: () => 'text' } });
-```
-
-- Всегда `attachTo: document.body`, иначе focus-тесты ломаются.
-- После каждого теста `wrapper.unmount()`.
-- `await nextTick()` после программных мутаций перед assert'ом.
-- Не используй `vi.useFakeTimers()` без необходимости.
-
-### 5.4. Browser mode
-
-- Файл: `src/<component>/__test__/<Component>.browser.test.ts`.
-- Запуск: `pnpm run test:browser`.
-- Перед коммитом прогоняй оба сьюта, если затронут focus/inert/scroll.
+- **Привязка:** `<button v-bind="root" :ref="root.ref">`. `ref` указывается отдельно: в Vapor ключ `ref` внутри `v-bind`-объекта игнорируется.
+- `parts` возвращаются объектом `computed`. Деструктурируй их (`const { parts: { root } } = useX()`), тогда шаблон развернёт значение на верхнем уровне.
+- **Несколько behaviors на одном элементе — `mergeParts(a, b, …)`:**
+  - обработчики вызываются по порядку, `preventDefault()` останавливает следующие;
+  - `class` и `style` объединяются, id-списки (`aria-labelledby`, `aria-describedby`, …) объединяются;
+  - `id` и `data-state` принадлежат первому part'у; вторичные behaviors публикуют своё состояние в `data-<behavior>-state`;
+  - все `ref` вызываются, по остальным ключам побеждает последний.
 
 ---
 
-## 6. Workflow для нового примитива
+## 6. L3: оболочки и `as="template"`
 
-1. **Спецификация.** WAI-ARIA APG для паттерна — единственный источник истины по ARIA/клавиатуре.
-2. **Скаффолдинг папки** (`<name>/context.ts`, `<Name>Root.vue`, парты, `__test__/`, `index.ts`).
-3. **Контекст** через `useContextFactory` — сначала определи поля и действия, потом пиши компоненты.
-4. **Root** — модель состояния (`defineModel` с `get/set` или fallback-паттерн), `provide*Context`.
-5. **Parts** — каждая часть тонкая, без дублирующего state.
-6. **Тесты** пиши параллельно с кодом, не «потом».
-7. **Регистрация в `src/index.ts`.**
-8. **Локальный прогон:** `pnpm exec vitest run src/<name>` → 0 fail.
-9. **Полный прогон:** `pnpm exec vitest run` (+ `test:browser` при необходимости).
-10. **Сборка:** `pnpm exec tsdown` — проверь, что bundle не вырос аномально и `.d.ts` валиден.
-11. **Линт:** `pnpm lint:fix`.
-12. **Обнови session-память** (`/memories/session/progress-log.md`), если идёт многошаговая работа.
+- **Один SFC на part, без логики.** Root вызывает `use<Name>()` и кладёт **весь его возврат** в контекст (`useContextFactory`). Части берут свой part из контекста.
+- **Root принимает `modelValue` (с `default: undefined`) + `emit('update:modelValue')`** и передаёт их в composable (`modelValue: () => props.modelValue`, `onChange: v => emit(...)`), чтобы composable и компонент вели себя одинаково. **Без `defineModel`**: в неуправляемом режиме он держит свою локальную копию, и состояние раздваивается.
+- **Ровно один корневой элемент в каждой ветке** (`v-if`/`v-else-if`/`v-else` по `as`, без оборачивающего `<template>` и без соседних узлов, даже `<x v-if>`). Vue (VDOM) даёт scoped-атрибут родителя (`data-v-…`) только корню однокорневого компонента: у фрагмента `<style scoped>` родителя не достаёт до элемента оболочки. Проверяет `test/kit/__test__/scoped/` в обоих рендерерах; новая оболочка добавляется в его фикстуру.
+- **Скрытый form-`input` (`useFormControl`) — последний ребёнок корня**, с `inert` (его ставит part): inert-поле не фокусируется и не в дереве доступности (axe `nested-interactive` молчит), но отправляется формой и проверяет `required`. В режиме `as="template"` (корень — элемент пользователя из его шаблона) input рендерится рядом в `<template v-if="as === 'template'">`. Атрибуты — `inheritAttrs: false` + `mergeProps(part, $attrs)`.
+- **Тег по умолчанию рендерится напрямую**: `<button v-bind="root" :ref="root.ref"><slot /></button>`. Лишний компонент на part дорог: `Primitive` даёт +28% mount в VDOM и +64% в Vapor. `Primitive`/`<component :is>` используется только когда задан `as`.
+- **`as="template"`:**
+  - **каноническая и единственная переносимая форма** — scoped-slot: `<XRoot as="template" v-slot="{ props }"><MyEl v-bind="props" :ref="props.ref" /></XRoot>`. Документация и демо пишутся в ней;
+  - в VDOM-сборке дополнительно работает **авто-слияние**: `<TemplateMerge :part="root"><slot :props="root" /></TemplateMerge>` из `core/parts`. Атрибуты элемента побеждают, обработчик элемента вызывается первым, одинаковые значения не дублируются. Это отдельный компонент, а не `Primitive`: у `Primitive` при конфликте побеждают атрибуты ядра;
+  - в Vapor `TemplateMerge` только рендерит слот (Vapor-override) и в dev предупреждает, если элемент не связан.
 
 ---
 
-## 7. Доработка существующего компонента
+## 7. Vapor
 
-- **Не ломай публичный API без миграции.** Имена пропсов/событий/контекстных полей — semver'но значимы.
-- **Не добавляй фичи «попутно».** Меняй только то, что просили.
-- **Сначала прочитай тесты** — они описывают контракт.
-- **Расширил поведение → добавь тест.** Любое новое условие/ветка покрывается.
-- **Удалил поведение → удали тест** и упомяни в PR-описании.
-- **Баг в shared-утилите** (`utils/roving-focus`, `utils/getRawChildren`) — фикси в утилите, а не локально.
-- **Регрессии:** при правке логики прогоняй **весь** sweep пакета.
-
----
-
-## 8. Что **не** делать
-
-- ❌ Тянуть внешние UI-зависимости (Radix, Headless UI, Ark, floating-vue, …). Все примитивы — свои.
-- ❌ Создавать `Symbol(...)` / `InjectionKey<...>` вручную в папке примитива — только `useContextFactory`.
-- ❌ Вызывать `provide()` / `inject()` из `vue` напрямую — только через `useContextFactory`.
-- ❌ Писать имена сторонних UI-библиотек и внутренние кодовые имена бренда/форка в коде/доках/тестах.
-- ❌ Деструктурировать пропсы в переменные (теряется реактивность); используй getter-форму и `toRef(() => props.x)`.
-- ❌ Дублировать стейт между `defineModel` и локальным ref — используй `get/set` на модели.
-- ❌ Класть бизнес-логику в `<template>` — выноси в `computed` / функции.
-- ❌ Полагаться на DOM-walk для чтения данных у соседей — используй context / sub-context.
-- ❌ `pnpm install <pkg>` без согласования: новые рантайм-зависимости должны проходить через catalog.
-- ❌ Создавать markdown-документацию по компоненту без запроса.
-- ❌ `git push --force`, `git reset --hard`, удалять файлы без подтверждения.
-- ❌ `--no-verify` и обход pre-commit хуков.
+- В Vapor-сборку попадают папки из `VAPOR_COMPONENTS` в [`vapor.config.ts`](./vapor.config.ts). Там же `VAPOR_OVERRIDES` (модули, которые Vapor берёт вместо VDOM-оригиналов) и globs для lint-пресета. Сборка, Vapor-тесты и lint читают этот один файл.
+- **В переносимом коде запрещены VDOM-only API**: `h`, `cloneVNode`, `createVNode`, `renderSlot`, `withCtx`, `Fragment`, `getCurrentInstance`, `resolveComponent`, `defineAsyncComponent`, … и прямые импорты `@vue/runtime-core` / `@vue/runtime-dom`. Это ловят lint (`vapor()` из `@robonen/eslint`) и сборка (`vueDualBuild` падает со списком «вход → чанк: API»).
+- Рендерер-специфичный код живёт за override в подпапке `vapor/` рядом с оригиналом (`X.ts` → `vapor/X.ts`, пара прописана в `VAPOR_OVERRIDES`), а не за `if`.
+- **`v-show` только на элементах**, не на компонентах.
+- Видимость с анимацией выхода (`usePresence`): решение «ждать ли» принимается после рендера закрытого состояния (post-flush), потому что exit-анимация обычно задана на `[data-state=closed]`. Без анимации элемент уходит на следующий flush, а не синхронно.
+- Composables и контексты не импортируют `.vue`, поэтому они общие для VDOM и Vapor: части из обеих сборок можно смешивать.
+- **Gotcha Vue 3.6 SSR:** если родитель скомпилирован в Vapor, его слоты на сервере приходят непрозрачным `VaporSlot`, и код, который обходит VNode слота, на сервере ничего не видит.
 
 ---
 
-## 9. Memory-протокол для агентов
+## 8. SSR
+
+- `renderToString` должен работать в Node без DOM-глобалов: никаких `window`/`document` в setup и в верхнем уровне модулей.
+- id стабильны между сервером и клиентом (`useId`), начальные `data-state` / `aria-*` / `hidden` совпадают.
+- Закрытые popups на сервере не рендерят ничего; hidden form inputs рендерятся, чтобы форма работала до гидрации.
+- Kit рендерит все фикстуры на сервере (§10), так что нарушение видно сразу.
+
+---
+
+## 9. Agent bridge
+
+- Каждый L2 вызывает `useAgentDescriptor({ kind, element, state, actions, items?, disabled?, secret?, owns? })` из `src/core/agent/descriptor.ts`.
+  - `state()` — то, что видит и меняет человек (`checked`, `value`, `open`, `min`/`max`);
+  - `actions` — стандартные имена `setValue`, `setChecked`, `press`, `setOpen`. Они идут **через ту же модель, что и клик**, с `source: 'agent'`;
+  - `items()` — для списков; `owns()` — элементы порталов, кнопки которых принадлежат компоненту.
+- Без установленного агента (`app.use(createAgent())` / `AgentPlugin`) и на сервере descriptor ничего не делает.
+- Пометки в разметке: `data-agent-hidden` (агент не видит), `data-agent-secret` (видно только, заполнено ли поле), `data-agent-confirm="…"` (шаг требует человека).
+- Компонент с секретом (пароль, PIN) ставит `secret: true`.
+
+---
+
+## 10. Тесты
+
+Новые и мигрированные компоненты тестируются **типовым набором** через kit `test/kit/` (образец — `test/kit/__test__/sample/`). Компонент готов, только когда зелёные все шесть групп во всех режимах.
+
+| Группа | Файл | Что |
+|---|---|---|
+| 1. Логика | `<name>.logic.test.ts` | composable в Node через `runComposable` (`test/kit/composable.ts`): переходы, controlled/uncontrolled, `cancel()`, `disabled`, `keymap`, крайние значения |
+| 2. Рендер | `<name>.spec.ts` | сценарии для каждого способа использования (composable / компонент / `as="template"`) + проверка, что после unmount на `window`/`document`/`body` не остаётся listener'ов |
+| 3. SSR | `<name>.spec.ts` | все `__test__/__fixtures__/*.vue` рендерятся на сервере в `globalSetup`, затем гидрация без mismatch и интерактивность |
+| 4. Agent | `<name>.spec.ts` | компонент виден в `snapshot`, шаги `act` применяются, без агента регистраций нет |
+| 5. Доступность | `<name>.spec.ts` | axe в каждом состоянии, клавиатура по APG настоящими событиями (`userEvent`) |
+| 6. Перф | `<name>.bench.ts` + `pnpm size` | `benchComponent` на фикстуре с `n` экземпляров; бюджет размера бандла |
+
+- Спека: `runComponentSpec(defineComponentSpec({ name, fixtures, target, render, ssr, agent, a11y }))`. Для частей в портале — `a11y.context: () => document.body` (axe по умолчанию смотрит только контейнер фикстуры). Сценарии взаимодействуют через `t.user` (`click`, `keyboard('{Space}')`, `tab()`) и ждут `t.settle()`.
+- Фикстуры — SFC с одинаковыми props, переносимые в Vapor (`v-bind="part" :ref="part.ref"`, scoped-форма `as="template"`). Они же проверяются lint-пресетом `vapor`.
+- Бенчмарки — фикстура Vitest 5: `it('группа', async ({ bench }) => bench.compare(bench('a', fn), bench('b', fn)))`, одиночный — `bench(…).run()`; для подготовки — `bench(name, { beforeAll, afterAll }, fn)`. В измеряемой функции не жди кадров (`mountFixtureNow`). Бенчмарки компонентов из `VAPOR_COMPONENTS` запускаются и в Vapor (`VAPOR_BENCH` в `vapor.config.ts`), остальные только в VDOM.
+- Базовая линия бенчмарков — `.bench-baseline.txt`, бюджет размера — `size-budget.json` (допуск +3%).
+- Старые компоненты тестируются обычными `*.test.ts` (`@vue/test-utils`, `mount(..., { attachTo: document.body })`, `wrapper.unmount()` после теста). Полный браузерный прогон иногда флакает 1–3 теста фокуса и таймингов под нагрузкой: перед выводом о регрессии перезапусти их отдельно.
+
+---
+
+## 11. Старые компоненты (до миграции)
+
+Пока компонент не переведён, правьте его в его собственном стиле:
+
+- контекст — только `useContextFactory` (никаких ручных `Symbol`, `InjectionKey`, `provide()`/`inject()`); per-item данные — отдельный sub-context, а не чтение DOM соседей;
+- полиморфизм — `Primitive` + `useForwardExpose`; `as="template"` у `Primitive` сливает атрибуты через `cloneVNode` (атрибуты ядра побеждают);
+- roving focus — `utilities/roving-focus`; упорядоченные коллекции — `utilities/collection` (VDOM-only, будет заменена behavior'ом);
+- анимации выхода — `Presence`; modal/popover — `FocusScope` + `DismissableLayer` + `useHideOthers` (из `@robonen/vue`); глобальные стеки (scroll lock, hide-others, focus) — shared composables;
+- `ConfigProvider` для `dir`, `useId`, `nonce`: читается через `inject` с fallback, локальный проп важнее глобального.
+
+Исправление бага в старом компоненте не требует миграции. Новая функциональность — повод перевести компонент по чек-листу §12.
+
+---
+
+## 12. Workflow: новый компонент или миграция старого
+
+1. **Спецификация** — WAI-ARIA APG для паттерна: роли, состояния, клавиатура.
+2. **Общий код** — чего нет в соседних пакетах и behaviors, сначала выносится туда (§2).
+3. **L2** `composables/use<Name>.ts` по §4: модель, parts, keymap, descriptor.
+4. **Оболочки** в `components/` по §6 и `composables/context.ts`.
+5. **Тесты** по §10: спека, фикстуры, логика, бенчмарк.
+6. **Vapor:** папка добавляется в `VAPOR_COMPONENTS` (`vapor.config.ts`), `pnpm test:vapor` и `pnpm build` зелёные.
+7. **Паритет:** раздел компонента в `REKA_COMPARISON.md` закрыт.
+8. **Доки и демо** — в scoped-форме `as="template"`.
+9. `pnpm test`, `pnpm lint:fix`, `pnpm build && pnpm size` — всё зелёное. Изменение бюджета размера объясни.
+
+---
+
+## 13. Стиль кода
+
+- Всегда `<script setup lang="ts">`, Composition API. Options API запрещён.
+- Отдельный `<script lang="ts">` в SFC — только для экспорта типов пропсов.
+- Импорты типов — `import type { … }`. В `.ts` без default exports; в `.vue` только дефолтный экспорт компонента.
+- Не пиши docstring/комментарии к коду, который не меняешь. Без лишних type-аннотаций и защитного error handling: валидируй на границах.
+- Derived state (`data-state`, `aria-*`) — `computed`/parts, а не выражения в `<template>`.
+- После правок — `pnpm lint:fix`. Осторожно с `unicorn/no-useless-spread`: снимок `for (const x of [...set])` автоисправление превращает в живой обход; присваивай копию в переменную (`const snapshot = [...set]`).
+
+---
+
+## 14. Что **не** делать
+
+- ❌ Внешние UI-зависимости и любые рантайм-зависимости вне `@robonen/*` без согласования.
+- ❌ `asChild`; правки `core/primitive/` и `getRawChildren.ts`.
+- ❌ Ручные `Symbol(...)` / `InjectionKey` / прямые `provide()`/`inject()` — только `useContextFactory`.
+- ❌ `defineModel` как источник истины в новом коде — только `useControllable`.
+- ❌ VDOM-only API в переносимом коде (§7) и `if (vapor)` вместо override.
+- ❌ Чтение DOM в setup; глубокий `ref()` для элементов.
+- ❌ Копирование хелпера, который уже есть или должен быть в соседнем пакете.
+- ❌ Имена сторонних UI-библиотек и внутренние кодовые имена в коде, доках, тестах и коммитах.
+- ❌ Markdown-документация по компоненту без запроса.
+- ❌ `git push --force`, `git reset --hard`, удаление файлов без подтверждения, `--no-verify`.
+
+---
+
+## 15. Memory-протокол для агентов
 
 - Большая задача (≥3 шага) — план в `/memories/session/plan.md`.
 - Этап завершён — прогресс в `/memories/session/progress-log.md`.
-- Repo-факты, верифицированные на практике (команды, версии, гочи) — в `/memories/repo/`.
-- Встретил гочу, которая проявится снова — добавь её в этот `AGENTS.md` (§3 или §5.3).
+- Repo-факты, проверенные на практике (команды, версии, гочи) — в `/memories/repo/`.
+- Встретил гочу, которая проявится снова, — добавь её в этот `AGENTS.md`.
 
 ---
 
-## 10. Чеклист перед PR
+## 16. Чеклист перед PR
 
-- [ ] Папка примитива оформлена по §1.
-- [ ] Контекст только через `useContextFactory`, 0 ручных `Symbol` / `InjectionKey`.
-- [ ] v-model через `defineModel({ get, set })` (или обоснованный fallback по §3.2.3).
-- [ ] Реактивность: `toValue` / `toRef(() => props.x)` / `useTemplateRef` вместо ручных паттернов.
-- [ ] Полиморфизм через `Primitive` + `useForwardExpose`, не ручные teg-свитчи.
-- [ ] Для анимируемых частей (Content/Overlay) использован `Presence`.
-- [ ] Modal/popover-примитивы завёрнуты в `FocusScope` + `DismissableLayer`, не ручные листенеры.
-- [ ] Глобальные стеки (scroll-lock, hide-others, focus-stack) — через shared composables, 0 дублирующегося state.
-- [ ] Roving-focus через `src/utils/roving-focus.ts`, если применимо.
-- [ ] ARIA-роли и `data-state` — соответствуют APG.
-- [ ] Тесты: минимум из §5.2, всё зелёное.
-- [ ] Browser-сьют не сломан (если затронут focus/inert/scroll).
-- [ ] `pnpm exec tsdown` собирается, `.d.ts` валиден.
-- [ ] `pnpm lint:fix` без diff'а.
-- [ ] Никаких имён сторонних UI-либ и внутренних кодовых имён бренда.
-- [ ] `src/index.ts` обновлён.
+- [ ] Жёсткие правила §1 соблюдены.
+- [ ] Общий код взят из соседних пакетов или вынесен в них (§2).
+- [ ] L2 по §4: `useControllable`, readonly-состояние, parts, `useKeymap`, `useAgentDescriptor`, без DOM в setup.
+- [ ] Оболочки по §6: одна на part, без логики, тег по умолчанию напрямую, scoped-форма `as="template"`.
+- [ ] Папка в `VAPOR_COMPONENTS`; `pnpm test:vapor` и `pnpm build` зелёные, lint-пресет `vapor` без ошибок.
+- [ ] Типовой набор §10 зелёный во всех режимах; бенчмарк и `pnpm size` в норме.
+- [ ] ARIA, клавиатура и `data-state` соответствуют APG.
+- [ ] `pnpm lint:fix` без diff'а, `src/index.ts` обновлён.

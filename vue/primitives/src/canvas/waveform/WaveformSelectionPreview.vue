@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The transient marquee shown while a new region is being dragged out
@@ -14,7 +14,7 @@ export interface WaveformSelectionPreviewProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useWaveformContext } from './context';
 
 const { as = 'div' } = defineProps<WaveformSelectionPreviewProps>();

@@ -1,7 +1,13 @@
 import type { CheckedState } from './types';
 
 import { getActiveElement } from '@robonen/platform/browsers';
-import { isPointInPolygon } from '../../internal/utils/geometry';
+import type { Polygon } from '@robonen/stdlib';
+import { isPointInPolygon } from '@robonen/stdlib';
+
+/** The text a menu item or trigger is matched by in a typeahead search. */
+export function getTypeaheadText(el: HTMLElement): string {
+  return el.dataset['primitiveMenuItemTextValue'] ?? el.textContent?.trim() ?? '';
+}
 
 /** Any serialisable value a radio item can carry (not just strings). */
 export type AcceptableValue = string | number | boolean | Record<string, unknown>;
@@ -41,28 +47,6 @@ export function focusFirst(candidates: HTMLElement[]): void {
   }
 }
 
-export function getNextMatch(
-  items: HTMLElement[],
-  search: string,
-  currentItem?: HTMLElement | null,
-): HTMLElement | undefined {
-  const isRepeating = search.length > 1 && Array.from(search).every(c => c === search[0]);
-  const normalizedSearch = isRepeating ? search[0]! : search;
-
-  const currentIndex = currentItem ? items.indexOf(currentItem) : -1;
-  const wrappedItems = currentIndex !== -1
-    ? [...items.slice(currentIndex + 1), ...items.slice(0, currentIndex + 1)]
-    : items;
-
-  const getText = (el: HTMLElement) =>
-    el.dataset['primitiveMenuItemTextValue'] ?? el.textContent?.trim() ?? '';
-
-  return wrappedItems.find(item =>
-    getText(item).toLowerCase().startsWith(normalizedSearch.toLowerCase()));
-}
-
-export interface Point { x: number; y: number };
-export type Polygon = Point[];
 export type Side = 'left' | 'right';
 export interface GraceIntent { area: Polygon; side: Side }
 

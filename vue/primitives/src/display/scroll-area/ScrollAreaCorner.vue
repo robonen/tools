@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Fills the square where the horizontal and vertical scrollbars meet. It only renders when
@@ -10,7 +10,7 @@ export type ScrollAreaCornerProps = PrimitiveProps;
 
 <script setup lang="ts">
 import { computed, onMounted, onScopeDispose, ref, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useScrollAreaRootContext } from './context';
 

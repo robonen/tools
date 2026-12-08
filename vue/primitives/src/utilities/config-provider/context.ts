@@ -2,7 +2,6 @@ import type { App, ComputedRef, MaybeRefOrGetter, Ref, ShallowRef } from 'vue';
 import type { AnyDateAdapter } from './date-adapter';
 import { getCurrentScope, isRef, ref, shallowRef, toValue, watch } from 'vue';
 import { useId as toolkitUseId, useInjectionStore } from '@robonen/vue';
-import { nativeDateAdapter } from './date-adapter';
 
 export type Direction = 'ltr' | 'rtl';
 
@@ -42,9 +41,11 @@ export interface ConfigContext {
   /**
    * Pluggable date backend inherited by every date/calendar primitive. The
    * adapter is type-erased here; resolve it with `useDateAdapter<TDate>()` to
-   * recover the concrete date type at the call site.
+   * recover the concrete date type at the call site. Unset by default:
+   * `useDateAdapter` falls back to the native `Date` adapter, so reading the
+   * config (for `dir`, say) never loads date code.
    */
-  dateAdapter: ShallowRef<AnyDateAdapter>;
+  dateAdapter: ShallowRef<AnyDateAdapter | undefined>;
 }
 
 export interface ConfigOptions {
@@ -97,7 +98,7 @@ const DEFAULT_CONFIG = {
   nonce: undefined as string | undefined,
   scrollBody: true as boolean | ScrollBodyOption,
   teleportTarget: 'body' as string | HTMLElement,
-  dateAdapter: nativeDateAdapter as AnyDateAdapter,
+  dateAdapter: undefined as AnyDateAdapter | undefined,
 };
 
 /**
@@ -150,7 +151,7 @@ function resolveContext(options?: ConfigOptions): ConfigContext {
       options?.dateAdapter,
       DEFAULT_CONFIG.dateAdapter,
       true,
-    ) as ShallowRef<AnyDateAdapter>,
+    ) as ShallowRef<AnyDateAdapter | undefined>,
   };
 }
 

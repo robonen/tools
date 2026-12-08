@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CalendarMonth, CalendarRootProps, WeekDayFormat } from '../calendar';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Granularity, HourCycle } from './use-date-field';
 
 /**
@@ -58,7 +58,7 @@ import { computed, onMounted, ref, shallowRef, toRef, watch } from 'vue';
 import { provideCalendarRootContext } from '../calendar';
 import { useDateAdapter, useId } from '../../utilities/config-provider';
 import { PopperRoot } from '../../overlays/popper';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { VisuallyHidden } from '../../utilities/visually-hidden';
 import { provideDatePickerRootContext } from './context';
 import { hasTimeGranularity } from './use-date-field';

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { ProgressState } from './context';
 
 /**
@@ -51,7 +51,7 @@ export interface ProgressRootEmits {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, ref } from 'vue';
 import type { ModelRef } from 'vue';
 import { provideProgressContext } from './context';

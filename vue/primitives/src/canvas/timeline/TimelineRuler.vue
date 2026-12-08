@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The time axis sitting above the tracks. It embeds a {@link TimeRulerRoot} bound
@@ -19,7 +19,7 @@ export interface TimelineRulerProps extends PrimitiveProps {
 <script setup lang="ts">
 import { useEventListener } from '@robonen/vue';
 import { shallowRef } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { TimeRulerRoot } from '../time-ruler';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { useTimelineContext } from './context';

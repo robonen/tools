@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A low-level building block that detects when the user interacts away from its
@@ -34,9 +34,9 @@ export interface DismissableLayerEmits {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, onBeforeUnmount, onMounted, onWatcherCleanup, watch, watchPostEffect } from 'vue';
-import { dismissableLayerStack, dismissableLayerVersion } from './stack';
+import { dismissableLayerStack, dismissableLayerVersion } from '../../core/behaviors/dismissableStack';
 import { useClickOutside, useEscapeKey, useEventListener, useForwardExpose } from '@robonen/vue';
 
 const { disableOutsidePointerEvents = false, as = 'div' } = defineProps<DismissableLayerProps>();

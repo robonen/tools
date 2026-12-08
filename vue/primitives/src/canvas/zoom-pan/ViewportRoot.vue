@@ -21,7 +21,7 @@ export type { ViewportRootProps };
 <script setup lang="ts">
 import { computed, shallowRef, toRef, useSlots, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import ViewportSurface from './ViewportSurface.vue';
 import ViewportContent from './ViewportContent.vue';
 import { provideViewportContext } from './context';

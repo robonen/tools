@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A button that dismisses the toast it lives in. Renders a button by default and
@@ -14,7 +14,7 @@ export interface ToastCloseProps extends PrimitiveProps {}
 import { computed } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useToastContext } from './context';
 import ToastAnnounceExclude from './ToastAnnounceExclude.vue';
 

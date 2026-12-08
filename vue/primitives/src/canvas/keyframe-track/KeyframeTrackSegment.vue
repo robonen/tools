@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The interval between two adjacent keyframes — the visual + interactive
@@ -27,7 +27,7 @@ export interface KeyframeTrackSegmentProps extends PrimitiveProps {
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { round } from '@robonen/stdlib';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useKeyframeTrackContext } from './context';
 
 const { keyframeId, samples = 0, as = 'div' } = defineProps<KeyframeTrackSegmentProps>();

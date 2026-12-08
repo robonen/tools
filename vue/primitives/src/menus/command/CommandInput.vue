@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Search box that drives the command palette: typing updates the root search
@@ -25,7 +25,7 @@ export interface CommandInputEmits {
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCommandContext } from './context';
 
 const {

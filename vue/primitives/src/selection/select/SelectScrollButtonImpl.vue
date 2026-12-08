@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Shared implementation behind the up/down scroll buttons: auto-scrolls the
@@ -16,7 +16,7 @@ export interface SelectScrollButtonImplProps extends PrimitiveProps {
 import { onBeforeUnmount } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useSelectContentContext } from './context';
 
 const { as = 'div', direction } = defineProps<SelectScrollButtonImplProps>();

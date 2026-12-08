@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The track gutter: the label plus mute / lock / solo toggle buttons and a
@@ -21,7 +21,7 @@ export interface TimelineTrackHeaderProps extends PrimitiveProps {
 <script setup lang="ts">
 import { shallowRef } from 'vue';
 import { clamp } from '@robonen/stdlib';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { useTimelineContext, useTimelineTrackContext } from './context';
 

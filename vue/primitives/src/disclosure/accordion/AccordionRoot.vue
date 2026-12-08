@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { RovingDirection } from '../../internal/utils/roving-focus';
 
 /**
@@ -67,7 +67,7 @@ export interface AccordionRootEmits<Type extends AccordionType = AccordionType> 
 <script setup lang="ts">
 import { computed, ref, toRef, watchEffect } from 'vue';
 import { resolveNextIndex, rovingKeyToAction } from '../../internal/utils/roving-focus';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideAccordionContext } from './context';
 import { toArray } from '@robonen/stdlib';
 import { useCollectionProvider } from '../../utilities/collection';

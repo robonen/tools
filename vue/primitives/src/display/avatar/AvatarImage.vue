@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ImgHTMLAttributes } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { AvatarImageLoadingStatus } from './context';
 
 /**
@@ -37,7 +37,7 @@ export interface AvatarImageEmits {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
 import { useAvatarContext } from './context';
 import { useForwardExpose } from '@robonen/vue';

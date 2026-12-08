@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 export interface FocusScopeEmits {
   /** Автофокус при монтировании. Можно предотвратить через `event.preventDefault()`. */
@@ -36,11 +36,11 @@ export interface FocusScopeProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import type { FocusScopeAPI } from './stack';
-import { Primitive } from '../../internal/primitive';
+import type { FocusScopeAPI } from '../../core/behaviors/focus/focusScopeStack';
+import { Primitive } from '../../core/primitive';
 import { focus, getActiveElement, getTabbableEdges } from '@robonen/platform/browsers';
-import { useAutoFocus } from './useAutoFocus';
-import { useFocusTrap } from './useFocusTrap';
+import { useAutoFocus } from '../../core/behaviors/focus/useAutoFocus';
+import { useFocusTrap } from '../../core/behaviors/focus/useFocusTrap';
 import { useForwardExpose } from '@robonen/vue';
 
 const { loop = false, trapped = false, as } = defineProps<FocusScopeProps>();

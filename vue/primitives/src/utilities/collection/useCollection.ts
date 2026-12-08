@@ -9,7 +9,7 @@ import {
   watch,
 } from 'vue';
 import { unrefElement, useContextFactory } from '@robonen/vue';
-import { Slot } from '../../internal/primitive';
+import { Slot } from '../../core/primitive';
 
 /**
  * Data attribute used to locate items inside a collection via `querySelectorAll`.

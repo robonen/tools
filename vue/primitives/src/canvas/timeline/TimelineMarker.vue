@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A marker pin at `marker.time`. Positioned at `scale(marker.time)`. It is a
@@ -13,7 +13,7 @@ export interface TimelineMarkerProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useTimelineContext } from './context';
 
 const { markerId, as = 'button' } = defineProps<TimelineMarkerProps>();

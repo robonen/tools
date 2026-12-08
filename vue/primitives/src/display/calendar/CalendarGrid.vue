@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The `role="grid"` table for a single month. Provides grid context (the month
@@ -14,7 +14,7 @@ export interface CalendarGridProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, toRef } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideCalendarGridContext, useCalendarRootContext } from './context';
 
 const { as = 'table', month } = defineProps<CalendarGridProps>();

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CropHandlePosition } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * One of the eight resize handles — four corners and four edge midpoints. Render
@@ -20,7 +20,7 @@ export interface CropHandleProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useCropContext } from './context';
 

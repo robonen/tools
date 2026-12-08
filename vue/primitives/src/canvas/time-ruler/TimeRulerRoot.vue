@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { TimeRulerDirection, TimeRulerMode } from './context';
 
 /**
@@ -72,7 +72,7 @@ export interface TimeRulerRootEmits {
 import { computed, shallowRef, watch } from 'vue';
 import { clamp } from '@robonen/stdlib';
 import { useElementSize, useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useScale } from '../../internal/scale';
 import type { TickKind } from '../../internal/scale';
 import { usePointerDrag } from '../../internal/pointer-drag';

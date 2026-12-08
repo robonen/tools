@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The focusable, clickable day button inside a `CalendarCell`. Selects its
@@ -28,7 +28,7 @@ export interface CalendarCellTriggerSlotProps {
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 import { computed, nextTick } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCalendarGridContext, useCalendarRootContext } from './context';
 
 /**

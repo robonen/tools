@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single focusable item within a `RovingFocusGroup`. It registers itself with
@@ -28,8 +28,9 @@ export interface RovingFocusItemProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, nextTick, onMounted, onUnmounted } from 'vue';
-import { focusFirst, getFocusIntent, wrapArray } from './utils';
-import { Primitive } from '../../internal/primitive';
+import { rotate } from '@robonen/stdlib';
+import { focusFirst, getFocusIntent } from './utils';
+import { Primitive } from '../../core/primitive';
 import { RovingFocusGroupCtx } from './RovingFocusGroup.vue';
 import { useCollectionInjector } from '../collection';
 import { useId } from '../config-provider';
@@ -92,7 +93,7 @@ function handleKeydown(event: KeyboardEvent): void {
     const currentIndex = candidateNodes.indexOf(event.currentTarget as HTMLElement);
 
     candidateNodes = context.loop.value
-      ? wrapArray(candidateNodes, currentIndex + 1)
+      ? rotate(candidateNodes, currentIndex + 1)
       : candidateNodes.slice(currentIndex + 1);
   }
 

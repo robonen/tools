@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { CurveEditorAnchor, CurveEditorChannel, CurveEditorDirection, CurveEditorHandleSide, CurveEditorInterpolation } from './context';
-import type { Point } from '../../internal/utils/geometry';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { Point } from '@robonen/stdlib';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A headless control-point curve editor: a draggable set of anchors defining a
@@ -73,7 +73,7 @@ export interface CurveEditorRootEmits {
 
 <script setup lang="ts">
 import { computed, ref, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideCurveEditorContext } from './context';
 import { useScale } from '../../internal/scale';
 import { useDirection, useId } from '../../utilities/config-provider';

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Fallback content shown when the current search term matches no items. Renders only when
@@ -15,7 +15,7 @@ export interface ComboboxEmptyProps extends PrimitiveProps {
 import { computed } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useComboboxRootContext } from './context';
 
 const { as = 'div', always = false } = defineProps<ComboboxEmptyProps>();

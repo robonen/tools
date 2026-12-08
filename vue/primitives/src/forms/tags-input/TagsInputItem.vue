@@ -1,5 +1,5 @@
 <script lang="ts" generic="T extends TagValue = string">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { TagValue } from './context';
 
 /**
@@ -18,7 +18,7 @@ export interface TagsInputItemProps<U extends TagValue = string> extends Primiti
 import type { Ref } from 'vue';
 import { computed, ref, toRef } from 'vue';
 import { provideTagsInputItemContext, useTagsInputContext } from './context';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';
 

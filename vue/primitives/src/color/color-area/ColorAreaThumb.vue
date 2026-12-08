@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The 2D handle of a `ColorAreaRoot`. A single thumb carries two axes
@@ -25,7 +25,7 @@ export interface ColorAreaThumbProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useColorAreaContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

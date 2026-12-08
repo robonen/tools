@@ -1,7 +1,7 @@
-import type { Point } from '../utils/geometry';
+import type { Point } from '@robonen/stdlib';
 
 // Re-export the package-canonical 2D point so consumers can name it from this
-// module without reaching into `utils/geometry`, while avoiding a second
+// module without importing `@robonen/stdlib`, while avoiding a second
 // `Point` declaration that would clash in the root barrel.
 export type { Point };
 

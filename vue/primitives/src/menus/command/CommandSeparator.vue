@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Visual divider between groups or items. Hidden automatically while a search
@@ -15,7 +15,7 @@ export interface CommandSeparatorProps extends PrimitiveProps {
 import { computed } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCommandContext } from './context';
 
 const { as = 'div', alwaysRender = false } = defineProps<CommandSeparatorProps>();

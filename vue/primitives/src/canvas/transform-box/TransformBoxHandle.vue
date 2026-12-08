@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CSSProperties } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { TransformBoxHandlePosition } from './utils';
 
 /**
@@ -27,7 +27,7 @@ export interface TransformBoxHandleProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, shallowRef, useAttrs, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { useTransformBoxContext } from './context';

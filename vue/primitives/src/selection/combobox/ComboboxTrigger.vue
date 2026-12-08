@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A button, usually a chevron next to the input, that toggles the popup open and closed.
@@ -15,7 +15,7 @@ export interface ComboboxTriggerProps extends PrimitiveProps {
 import { computed, onBeforeUnmount, watchPostEffect } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useComboboxRootContext } from './context';
 import { getOpenState } from './utils';
 

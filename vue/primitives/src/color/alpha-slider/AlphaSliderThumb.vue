@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The draggable handle of an `AlphaSliderRoot`, rendered as `role="slider"`
@@ -15,7 +15,7 @@ export interface AlphaSliderThumbProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import { computed, useAttrs } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useAlphaSliderContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

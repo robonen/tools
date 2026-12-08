@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A clear/reset affordance for the palette: on click it empties the search term,
@@ -16,7 +16,7 @@ export interface CommandCancelProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCommandContext } from './context';
 
 const {

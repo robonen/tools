@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The region that captures right-click (and touch/pen long-press), preventing the
@@ -22,7 +22,7 @@ import { nextTick, onMounted, onScopeDispose, shallowRef } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
 import { MenuAnchor, useMenuContext } from '../menu';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useContextMenuRootContext } from './context';
 
 const { disabled = false, as = 'span' } = defineProps<ContextMenuTriggerProps>();

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { PopperAnchorProps } from '../popper';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The element that opens the hover card on pointer enter or focus and anchors
@@ -12,7 +12,7 @@ export interface HoverCardTriggerProps extends PrimitiveProps, Pick<PopperAnchor
 
 <script setup lang="ts">
 import { PopperAnchor } from '../popper';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { excludeTouch } from './utils';
 import { useForwardExpose } from '@robonen/vue';
 import { useHoverCardContext } from './context';

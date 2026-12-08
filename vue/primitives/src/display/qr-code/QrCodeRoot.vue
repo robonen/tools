@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { QrCodeErrorCorrection, QrCodeMargin } from './context';
 
 /**
@@ -43,7 +43,7 @@ export interface QrCodeRootProps extends PrimitiveProps {
 import { computed, reactive } from 'vue';
 import { EccMap, QrCodeDataType, encodeSegments, makeSegments } from '@robonen/encoding';
 import { useForwardExpose, useId } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideQrCodeContext } from './context';
 import type { QrCodeRegion } from './utils';
 import { markerPlacements } from './utils';

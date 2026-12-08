@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Dimensions, Rect, Viewport, ViewportApi, XYPosition } from '../zoom-pan';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Root of a headless pan/zoom **canvas stage** — a thin photo-editing shell over

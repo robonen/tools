@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Displays the currently visible month and year (e.g. "June 2026"), or a range
@@ -11,7 +11,7 @@ export interface CalendarHeadingProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCalendarRootContext } from './context';
 
 const { as = 'div' } = defineProps<CalendarHeadingProps>();

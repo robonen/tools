@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The background gridlines of a `CurveEditorRoot`, drawn from `niceTicks` on
@@ -14,7 +14,7 @@ export interface CurveEditorGridProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCurveEditorContext } from './context';
 import { useForwardExpose } from '@robonen/vue';
 

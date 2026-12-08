@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { RovingDirection } from '../../internal/utils/roving-focus';
 import type { AcceptableValue, RadioCompareBy } from './utils';
 
@@ -56,7 +56,7 @@ import { resolveNextIndex, rovingKeyToAction } from '../../internal/utils/roving
 import { useCollectionProvider } from '../../utilities/collection';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideRadioGroupContext } from './context';
 import { compareValues } from './utils';
 

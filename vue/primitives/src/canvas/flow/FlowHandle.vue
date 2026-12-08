@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CSSProperties } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { HandleType, IsValidConnection, Position } from './types';
 
 /**
@@ -38,7 +38,7 @@ const POSITION_STYLES: Record<Position, CSSProperties> = {
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useFlowContext, useFlowNodeContext } from './context';
 
 // `isConnectable` MUST default to `undefined` (not via destructure default):

@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { ComponentPublicInstance } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The button that opens its item's `NavigationMenuContent` on hover, click, or keyboard.
@@ -19,7 +19,7 @@ import { computed, onMounted, ref, watch } from 'vue';
 
 import { unrefElement, useForwardExpose } from '@robonen/vue';
 import { useCollectionInjector } from '../../utilities/collection';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { RovingFocusItem } from '../../utilities/roving-focus';
 import { VisuallyHidden } from '../../utilities/visually-hidden';
 import { useNavigationMenuContext, useNavigationMenuItemContext } from './context';

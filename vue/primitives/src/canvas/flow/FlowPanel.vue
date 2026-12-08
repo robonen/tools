@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CSSProperties } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 export type FlowPanelPosition =
   | 'top-left' | 'top-center' | 'top-right'
@@ -21,7 +21,7 @@ export interface FlowPanelProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { position = 'top-left', as = 'div' } = defineProps<FlowPanelProps>();
 const { forwardRef } = useForwardExpose();

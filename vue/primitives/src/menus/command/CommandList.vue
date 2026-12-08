@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Scrollable listbox container that holds the items, groups, and empty/loading
@@ -13,7 +13,7 @@ export interface CommandListProps extends PrimitiveProps {}
 import { onBeforeUnmount, onMounted, watch } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCommandContext } from './context';
 
 const { as = 'div' } = defineProps<CommandListProps>();

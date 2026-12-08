@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { RovingDirection } from '../../internal/utils/roving-focus';
 import type { ToggleGroupType, ToggleGroupValue } from './context';
 
@@ -50,7 +50,7 @@ import { useCollectionProvider } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';
 import { useDirection } from '../../utilities/config-provider';
 import { VisuallyHiddenInput } from '../../utilities/visually-hidden';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideToggleGroupContext } from './context';
 
 const {

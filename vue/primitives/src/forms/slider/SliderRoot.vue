@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { SliderDirection, SliderOrientation, SliderThumbAlignment, SliderValueText } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An accessible slider for picking one or more numeric values from a range by
@@ -73,7 +73,7 @@ import {
   scaleLinear,
 } from './utils';
 import { computed, nextTick, onScopeDispose, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideSliderContext } from './context';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';

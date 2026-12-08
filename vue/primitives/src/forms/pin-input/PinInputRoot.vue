@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Direction } from '../../utilities/config-provider';
 
 /**
@@ -40,7 +40,7 @@ export interface PinInputRootProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, ref, shallowRef, toRef, triggerRef, watch } from 'vue';
 import { providePinInputContext } from './context';
 import { useForwardExpose } from '@robonen/vue';

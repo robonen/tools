@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { Tick } from '../../internal/scale';
 
 /**
@@ -17,7 +17,7 @@ export interface TimeRulerLabelProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { tick, as = 'span' } = defineProps<TimeRulerLabelProps>();
 

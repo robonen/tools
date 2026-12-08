@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Renders its content only when the parent `RadioGroupItem` is selected,
@@ -15,7 +15,7 @@ export interface RadioGroupIndicatorProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { Presence } from '../../utilities/presence';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useRadioGroupItemContext } from './context';
 

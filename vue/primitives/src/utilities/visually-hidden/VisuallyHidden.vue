@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Visually hides its content while keeping it available to assistive
@@ -21,7 +21,7 @@ export interface VisuallyHiddenProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 
 const { as = 'span', feature = 'focusable' } = defineProps<VisuallyHiddenProps>();

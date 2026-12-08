@@ -1,4 +1,4 @@
-import type { Point } from '../../internal/utils/geometry';
+import type { Point } from '@robonen/stdlib';
 
 /**
  * An axis-aligned crop rectangle. Lives in whatever coordinate space the

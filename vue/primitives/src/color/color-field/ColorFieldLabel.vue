@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The accessible name for the whole colour-picker cluster. It renders a
@@ -17,7 +17,7 @@ export interface ColorFieldLabelProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { onScopeDispose, watchEffect } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useColorFieldContext } from './context';
 import { useId } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';

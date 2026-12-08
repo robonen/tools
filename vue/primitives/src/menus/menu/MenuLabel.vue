@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A non-interactive heading for a section of the menu. It is skipped by keyboard
@@ -10,7 +10,7 @@ export interface MenuLabelProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useMenuGroupContext } from './context';
 
 const { as = 'div' } = defineProps<MenuLabelProps>();

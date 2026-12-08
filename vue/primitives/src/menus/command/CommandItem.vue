@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A selectable option in the list. Registers itself with the root (so it can be
@@ -32,7 +32,7 @@ export interface CommandItemEmits {
 import { computed, onBeforeUnmount, onMounted, watch } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideCommandItemContext, useCommandContext, useCommandGroupContext } from './context';
 
 const {

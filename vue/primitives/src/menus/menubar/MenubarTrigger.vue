@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The button in the menubar that opens its menu and anchors the content.
@@ -18,8 +18,9 @@ import { computed, onMounted, onUnmounted, ref, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { useCollectionInjector } from '../../utilities/collection';
 import { MenuAnchor, useMenuContext } from '../menu';
-import { getNextMatch } from '../menu/utils';
-import { Primitive } from '../../internal/primitive';
+import { findTypeaheadMatch } from '@robonen/stdlib';
+import { getTypeaheadText } from '../menu/utils';
+import { Primitive } from '../../core/primitive';
 import { useMenubarMenuContext, useMenubarRootContext } from './context';
 
 const { disabled = false, as = 'button' } = defineProps<MenubarTriggerProps>();
@@ -153,7 +154,7 @@ watch(() => rootCtx.searchRef.value, (search) => {
     .getItems(true)
     .map(i => i.ref)
     .filter(el => el.dataset['disabled'] !== '');
-  const match = getNextMatch(triggers, search, currentElement.value as HTMLElement | null);
+  const match = findTypeaheadMatch(triggers, search, (currentElement.value as HTMLElement | null) ?? undefined, getTypeaheadText);
   if (match && match !== currentElement.value) focusTrigger(match);
 });
 </script>

@@ -1,4 +1,4 @@
-import type { Point } from '../../internal/utils/geometry';
+import type { Point } from '@robonen/stdlib';
 
 /** The amplitude range the supplied `peaks` are normalized to. */
 export type WaveformPeaksRange = '0..1' | '-1..1';

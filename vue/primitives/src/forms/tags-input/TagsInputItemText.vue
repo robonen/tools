@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The visible label for a tag. Renders the item's display value and exposes an
@@ -9,7 +9,7 @@ export interface TagsInputItemTextProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { useId } from '../../utilities/config-provider';
 import { useTagsInputItemContext } from './context';

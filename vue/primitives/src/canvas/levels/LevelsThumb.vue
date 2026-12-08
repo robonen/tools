@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { LevelsHandleKind } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A draggable levels handle rendered as `role="slider"`, one per `kind`
@@ -22,7 +22,7 @@ export interface LevelsThumbProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useLevelsContext } from './context';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { useForwardExpose } from '@robonen/vue';

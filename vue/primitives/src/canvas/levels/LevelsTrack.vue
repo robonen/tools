@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The `0..255` rail the levels thumbs travel along, rendered inside
@@ -12,7 +12,7 @@ export interface LevelsTrackProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { onBeforeUnmount, watch } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { useLevelsContext } from './context';

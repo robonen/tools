@@ -26,8 +26,8 @@ export default {
 </script>
 
 <script setup lang="ts">
-import { Slot } from '../../internal/primitive/Slot';
-import { usePresence } from './usePresence';
+import { Slot } from '../../core/primitive/Slot';
+import { usePresence } from '../../core/behaviors/usePresence';
 
 const {
   present,
@@ -38,7 +38,9 @@ defineSlots<{
   default?: (props: { present: boolean }) => unknown;
 }>();
 
-const { isPresent, setRef } = usePresence(() => present);
+// Legacy components expect the element to leave in the same flush (menubar
+// switches menus that way); new components use the deferred default.
+const { isPresent, setRef } = usePresence(() => present, { deferLeave: false });
 
 defineExpose({ present: isPresent });
 </script>

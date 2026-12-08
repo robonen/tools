@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { StepperDirection, StepperOrientation } from './context';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A multi-step progress control that guides users through a sequence of steps —
@@ -64,7 +64,7 @@ export interface StepperRootSlotProps {
 <script setup lang="ts">
 import { computed, toRef } from 'vue';
 import { resolveNextIndex, rovingKeyToAction } from '../../internal/utils/roving-focus';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { VisuallyHidden } from '../../utilities/visually-hidden';
 import { provideStepperRootContext } from './context';
 import { useCollectionProvider } from '../../utilities/collection';

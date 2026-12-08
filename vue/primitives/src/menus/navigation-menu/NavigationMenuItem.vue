@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single entry in a `NavigationMenuList`. Groups one trigger (or link) with its
@@ -20,7 +20,7 @@ import { computed, ref, shallowRef, toValue } from 'vue';
 
 import { focusFirst, getTabbableCandidates } from '@robonen/platform/browsers';
 import { useForwardExpose, useId } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideNavigationMenuItemContext, useNavigationMenuContext } from './context';
 import { makeContentId, makeTriggerId, removeFromTabOrder } from './utils';
 

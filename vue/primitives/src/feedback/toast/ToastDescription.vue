@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The toast's supporting text. Renders the longer description beneath the
@@ -11,7 +11,7 @@ export interface ToastDescriptionProps extends PrimitiveProps {}
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
 
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'div' } = defineProps<ToastDescriptionProps>();
 const { forwardRef } = useForwardExpose();

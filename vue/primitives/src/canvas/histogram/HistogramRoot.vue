@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { HistogramBarChannel, HistogramChannel, HistogramData, HistogramScaleType } from './utils';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A headless, accessible per-channel image histogram. The root owns the bin
@@ -44,7 +44,7 @@ export interface HistogramRootProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, toRef } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideHistogramContext } from './context';
 import { getChannelBins, histogramMax, isSingleChannelData, projectBars } from './utils';
 import { useForwardExpose } from '@robonen/vue';

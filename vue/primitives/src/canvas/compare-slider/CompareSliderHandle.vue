@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The keyboard- and screen-reader-accessible divider handle, rendered as
@@ -25,7 +25,7 @@ export interface CompareSliderHandleProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed, useAttrs } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
 import { useCompareSliderContext } from './context';

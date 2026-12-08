@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The button that toggles the select open and anchors the floating content.
@@ -20,7 +20,8 @@ import { computed, onBeforeUnmount, watchEffect } from 'vue';
 import { refAutoReset, useForwardExpose } from '@robonen/vue';
 import { PopperAnchor } from '../../overlays/popper';
 import { useSelectRootContext } from './context';
-import { OPEN_KEYS, getNextMatch, getOpenState, shouldShowPlaceholder } from './utils';
+import { findTypeaheadMatch } from '@robonen/stdlib';
+import { OPEN_KEYS, getOpenState, shouldShowPlaceholder } from './utils';
 
 const { as = 'button', disabled = false } = defineProps<SelectTriggerProps>();
 
@@ -92,7 +93,7 @@ function typeaheadSelect(key: string) {
   const labels = options.map(o => o.textContent);
   const current = Array.isArray(rootCtx.value.value) ? rootCtx.value.value[0] : rootCtx.value.value;
   const currentLabel = options.find(o => o.value === current)?.textContent;
-  const next = getNextMatch(labels, search.value, currentLabel);
+  const next = findTypeaheadMatch(labels, search.value, currentLabel);
   if (next === undefined) return;
 
   const matched = options[labels.indexOf(next)];

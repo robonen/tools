@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A visually-hidden, `aria-live="polite"` region that announces the visible
@@ -34,7 +34,7 @@ export interface TimeRulerScreenReaderSummaryProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
 import { useDebounceFn, useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useTimeRulerContext } from './context';
 
 const {

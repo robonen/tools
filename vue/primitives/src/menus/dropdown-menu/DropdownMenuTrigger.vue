@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The button that toggles the menu open on click, Enter, Space, or the arrow
@@ -17,7 +17,7 @@ import { onMounted, onUnmounted } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
 import { MenuAnchor, useMenuContext } from '../menu';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useDropdownMenuRootContext } from './context';
 
 const { disabled = false, as = 'button' } = defineProps<DropdownMenuTriggerProps>();

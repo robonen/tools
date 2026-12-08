@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Displays the label(s) of the currently selected option(s) inside the trigger,
@@ -19,7 +19,7 @@ export interface SelectValueProps extends PrimitiveProps {
 import { computed, watchPostEffect } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useSelectRootContext } from './context';
 import { valueComparator } from './utils';
 

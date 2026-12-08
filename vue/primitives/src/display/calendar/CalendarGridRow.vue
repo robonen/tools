@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single table row (`<tr>`) representing one week of the month, or the
@@ -9,7 +9,7 @@ export interface CalendarGridRowProps extends PrimitiveProps {}
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'tr' } = defineProps<CalendarGridRowProps>();
 </script>

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The scrollable region inside ComboboxContent that holds the items. Provides the overflow
@@ -19,7 +19,7 @@ import { toRef, watchPostEffect } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
 import { useNonce } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useComboboxContentContext } from './context';
 
 const props = defineProps<ComboboxViewportProps>();

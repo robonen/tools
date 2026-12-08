@@ -6,8 +6,7 @@ import type { MenuContentImplEmits, MenuContentImplProps } from './MenuContentIm
 
 import { shallowRef, watchEffect } from 'vue';
 
-import { useBodyScrollLock, useFocusGuard, useForwardProps } from '@robonen/vue';
-import { useHideOthers } from '../../internal/utils/useHideOthers';
+import { useBodyScrollLock, useFocusGuard, useForwardProps, useHideOthers } from '@robonen/vue';
 import MenuContentImpl from './MenuContentImpl.vue';
 import { useMenuContext } from './context';
 

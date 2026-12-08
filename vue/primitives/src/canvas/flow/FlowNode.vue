@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { Component } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * One node. Reads only its own entry from `nodeLookup` (computed by id) so
@@ -22,7 +22,7 @@ export interface FlowNodeProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, nextTick, useSlots, watch } from 'vue';
 import { useForwardExpose, useResizeObserver } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideFlowNodeContext, useFlowContext } from './context';
 import type { FlowNodeContext, HandleRegistration } from './context';
 import type { HandleType } from './types';

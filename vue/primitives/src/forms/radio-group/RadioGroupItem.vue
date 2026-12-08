@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { AcceptableValue } from './utils';
 
 /**
@@ -31,7 +31,7 @@ export interface RadioGroupItemEmits<T extends AcceptableValue = AcceptableValue
 
 <script setup lang="ts" generic="T extends AcceptableValue = AcceptableValue">
 import { computed } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useCollectionInjector } from '../../utilities/collection';
 import { useForwardExpose } from '@robonen/vue';
 import { provideRadioGroupItemContext, useRadioGroupContext } from './context';

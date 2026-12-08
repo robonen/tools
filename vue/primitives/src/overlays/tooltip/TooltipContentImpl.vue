@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { PopperContentProps } from '../popper';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Internal implementation behind `TooltipContent`: renders the Popper content

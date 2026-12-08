@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * An optional shared container that all `NavigationMenuContent` panels teleport into,
@@ -25,7 +25,7 @@ import { computed, onScopeDispose, ref, shallowRef, watch } from 'vue';
 import { useEventListener, useForwardExpose, useResizeObserver } from '@robonen/vue';
 import { Presence } from '../../utilities/presence';
 import { clamp } from '@robonen/stdlib';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useNavigationMenuContext } from './context';
 import { whenMouse } from './utils';
 

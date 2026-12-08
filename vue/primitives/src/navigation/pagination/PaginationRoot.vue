@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Splits a large collection into discrete pages and lets users move between
@@ -48,7 +48,7 @@ export interface PaginationRootEmits {
 
 <script setup lang="ts">
 import { useForwardExpose, useOffsetPagination } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { providePaginationContext } from './context';
 import { computed, toRef } from 'vue';
 

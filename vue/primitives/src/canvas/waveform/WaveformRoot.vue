@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { WaveformDirection, WaveformProjection, WaveformTimeFormatter } from './context';
 import type { WaveformMode, WaveformPeaksRange, WaveformRegionData } from './utils';
 
@@ -89,7 +89,7 @@ export interface WaveformRootEmits {
 import { computed, shallowRef, toRef, watch } from 'vue';
 import { useElementSize } from '@robonen/vue';
 import { clamp } from '@robonen/stdlib';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { formatClock, useScale } from '../../internal/scale';
 import { useDirection } from '../../utilities/config-provider';
 import { usePointerDrag } from '../../internal/pointer-drag';

@@ -4,11 +4,13 @@ export default defineConfig({
   test: {
     projects: [
       'configs/eslint/vitest.config.ts',
+      'configs/tsdown/vitest.config.ts',
       'core/fetch/vitest.config.ts',
       'core/stdlib/vitest.config.ts',
       'core/platform/vitest.config.ts',
       'vue/toolkit/vitest.config.ts',
       'vue/primitives/vitest.config.ts',
+      'vue/primitives/vitest.logic.config.ts',
       'docs/vitest.config.ts',
     ],
     coverage: {

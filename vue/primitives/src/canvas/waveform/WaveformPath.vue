@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Alternative SVG rendering of the waveform: a single smoothed `<path>` through
@@ -27,7 +27,7 @@ export interface WaveformPathProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed } from 'vue';
 import { useElementSize, useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { buildSmoothPath } from '../../internal/spline';
 import { useWaveformContext } from './context';
 import { buildPathPoints } from './utils';

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The container that computes the visible page sequence (page numbers and
@@ -12,7 +12,7 @@ export interface PaginationListProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import type { PaginationItem } from './utils';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { computed } from 'vue';
 import { getRange } from './utils';
 import { injectPaginationContext } from './context';

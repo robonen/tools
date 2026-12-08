@@ -64,15 +64,3 @@ export function focusFirst(candidates: HTMLElement[], preventScroll = false): vo
     if (getActiveElement() !== previouslyFocused) return;
   }
 }
-
-/**
- * Rotates `array` so that the element at `startIndex` becomes first.
- *
- * @example
- * wrapArray(['a','b','c','d'], 2) // => ['c','d','a','b']
- */
-export function wrapArray<T>(array: T[], startIndex: number): T[] {
-  const len = array.length;
-  if (len === 0) return array;
-  return Array.from({ length: len }, (_, i) => array[(startIndex + i) % len]!);
-}

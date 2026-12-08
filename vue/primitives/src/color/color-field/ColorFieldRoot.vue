@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { ColorFormat } from './context';
 import type { HSV, HSVA, RGB } from '../../internal/color';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The composite root of the colour-picker cluster. It owns the canonical
@@ -38,7 +38,7 @@ export interface ColorFieldRootProps extends PrimitiveProps {
 import { computed, ref, shallowRef, toRef, watch } from 'vue';
 import { formatHsva, hsvToRgb, hsvaToCss, parseColor } from '../../internal/color';
 import { VisuallyHiddenInput } from '../../utilities/visually-hidden';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideColorFieldContext } from './context';
 import { useHsvaSetters } from './useColorState';
 import { useForwardExpose } from '@robonen/vue';

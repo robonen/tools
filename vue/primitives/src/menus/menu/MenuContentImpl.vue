@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { PopperContentProps } from '../../overlays/popper';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Internal shared implementation behind MenuContent and MenuSubContent. It
@@ -51,7 +51,8 @@ import { RovingFocusGroup } from '../../utilities/roving-focus';
 import { refAutoReset, useForwardExpose, useForwardProps } from '@robonen/vue';
 import { provideMenuContentContext, provideMenuItemSelectContext, useMenuContext, useMenuRootContext } from './context';
 import type { GraceIntent, Side } from './utils';
-import { FIRST_LAST_KEYS, LAST_KEYS, focusFirst, getNextMatch, getOpenState, isMousePointer, isPointerInGraceArea } from './utils';
+import { findTypeaheadMatch } from '@robonen/stdlib';
+import { FIRST_LAST_KEYS, LAST_KEYS, focusFirst, getOpenState, getTypeaheadText, isMousePointer, isPointerInGraceArea } from './utils';
 
 const {
   loop = false,
@@ -159,7 +160,7 @@ function handleKeyDown(event: KeyboardEvent) {
       content.querySelectorAll<HTMLElement>('[data-primitives-menu-item]:not([data-disabled])'),
     );
     const currentItem = content.querySelector<HTMLElement>('[data-primitives-menu-item][data-highlighted]');
-    const match = getNextMatch(items, searchRef.value, currentItem);
+    const match = findTypeaheadMatch(items, searchRef.value, currentItem ?? undefined, getTypeaheadText);
     if (match) match.focus({ preventScroll: true });
     event.stopPropagation();
   }

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 export interface ScrollAreaScrollbarAutoProps extends PrimitiveProps {
   orientation?: 'horizontal' | 'vertical';

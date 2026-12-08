@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Groups a set of related menu items under `role="group"` for accessibility.
@@ -10,7 +10,7 @@ export interface MenuGroupProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import { useId } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideMenuGroupContext } from './context';
 
 const { as = 'div' } = defineProps<MenuGroupProps>();

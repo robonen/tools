@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Excludes its subtree from the screen-reader announcement harvested by
@@ -14,7 +14,7 @@ export interface ToastAnnounceExcludeProps extends PrimitiveProps {
 </script>
 
 <script setup lang="ts">
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 
 const { as = 'div', altText } = defineProps<ToastAnnounceExcludeProps>();
 </script>

@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The text field users type into to filter options. Owns the search term, ARIA combobox
@@ -21,7 +21,7 @@ export interface ComboboxInputProps extends PrimitiveProps {
 import { computed, nextTick, onBeforeUnmount, onMounted, watch } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useComboboxRootContext } from './context';
 import { INPUT_OPEN_KEYS } from './utils';
 

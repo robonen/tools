@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { CSSProperties, Ref } from 'vue';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { TransformBoxDirection, TransformBoxModifiers } from './context';
 import type { Point, TransformBoxHandlePosition, TransformBoxPivot, TransformBoxValue } from './utils';
 
@@ -87,7 +87,7 @@ const DEFAULT_VALUE: TransformBoxValue = { x: 0, y: 0, width: 100, height: 100, 
 
 <script setup lang="ts">
 import { computed, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useDirection } from '../../utilities/config-provider';
 import { useForwardExpose } from '@robonen/vue';
 import { useSnapping } from '../../internal/snapping';

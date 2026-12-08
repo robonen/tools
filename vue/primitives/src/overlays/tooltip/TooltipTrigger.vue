@@ -1,6 +1,6 @@
 <script lang="ts">
 import type { PopperAnchorProps } from '../popper';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The element the tooltip describes and anchors to. Hovering or focusing it
@@ -16,7 +16,7 @@ export interface TooltipTriggerProps extends PrimitiveProps, Pick<PopperAnchorPr
 import { onMounted, ref } from 'vue';
 import { useTooltipContext, useTooltipProviderContext } from './context';
 import { PopperAnchor } from '../popper';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 
 const { as = 'button', reference } = defineProps<TooltipTriggerProps>();

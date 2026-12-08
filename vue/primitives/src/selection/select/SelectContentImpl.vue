@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { DismissableLayerEmits } from '../../utilities/dismissable-layer';
 import type { FocusScopeEmits } from '../../utilities/focus-scope';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * The mounted body of the content panel: it traps focus, dismisses on outside
@@ -29,15 +29,14 @@ export interface SelectContentImplEmits {
 <script setup lang="ts">
 import { ref, shallowRef, watch } from 'vue';
 
-import { refAutoReset, useBodyScrollLock, useFocusGuard, useForwardExpose } from '@robonen/vue';
+import { refAutoReset, useBodyScrollLock, useFocusGuard, useForwardExpose, useHideOthers } from '@robonen/vue';
 import { getActiveElement } from '@robonen/platform/browsers';
 import { DismissableLayer } from '../../utilities/dismissable-layer';
 import { FocusScope } from '../../utilities/focus-scope';
-import { useHideOthers } from '../../internal/utils/useHideOthers';
 import { provideSelectContentContext, useSelectRootContext } from './context';
 import SelectItemAlignedPosition from './SelectItemAlignedPosition.vue';
 import SelectPopperPosition from './SelectPopperPosition.vue';
-import { getNextMatch } from './utils';
+import { findTypeaheadMatch } from '@robonen/stdlib';
 
 const {
   as = 'div',
@@ -127,7 +126,7 @@ function handleTypeahead(key: string) {
   const values = items.map(textOf);
   const active = getActiveElement() as HTMLElement | null;
   const currentMatch = active && items.includes(active) ? textOf(active) : undefined;
-  const next = getNextMatch(values, search.value, currentMatch);
+  const next = findTypeaheadMatch(values, search.value, currentMatch);
   if (next === undefined) return;
   const matched = items[values.indexOf(next)];
   matched?.focus({ preventScroll: true });

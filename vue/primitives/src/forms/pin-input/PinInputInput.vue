@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 const DIGIT_RE = /\d/;
 const NON_DIGIT_G = /\D/g;
@@ -24,7 +24,7 @@ export interface PinInputInputProps extends PrimitiveProps {
 
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { rovingKeyToAction } from '../../internal/utils/roving-focus';
 import { usePinInputContext } from './context';

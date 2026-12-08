@@ -1,7 +1,7 @@
 <script lang="ts">
 import type { HueSliderDirection, HueSliderOrientation } from './context';
 import type { HSVA } from '../../internal/color';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A 1D slider for picking the hue (`0–360°`) of a colour. It works standalone —
@@ -33,7 +33,7 @@ export interface HueSliderRootProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, shallowRef, toRef, watch } from 'vue';
 import { clampChannel } from '../../internal/color';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideHueSliderContext } from './context';
 import { useColorState } from '../color-field/useColorState';
 import { useDirection } from '../../utilities/config-provider';

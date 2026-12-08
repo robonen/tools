@@ -1,5 +1,5 @@
 export * from './utilities/config-provider';
-export * from './internal/primitive';
+export * from './core/primitive';
 export * from './utilities/presence';
 export * from './utilities/collection';
 export * from './utilities/roving-focus';

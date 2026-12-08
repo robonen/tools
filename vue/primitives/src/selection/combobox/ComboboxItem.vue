@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { AcceptableValue } from './utils';
 
 /**
@@ -36,7 +36,7 @@ import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue';
 
 import { useForwardExpose } from '@robonen/vue';
 import { useId } from '../../utilities/config-provider';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { provideComboboxItemContext, useComboboxGroupContext, useComboboxRootContext } from './context';
 
 const props = defineProps<ComboboxItemProps<T>>();

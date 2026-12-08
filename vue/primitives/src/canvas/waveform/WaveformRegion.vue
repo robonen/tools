@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A single audio region (selection), rendered as `role="group"` whose
@@ -21,7 +21,7 @@ export interface WaveformRegionProps extends PrimitiveProps {
 <script setup lang="ts">
 import { computed, shallowRef, toRef } from 'vue';
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { usePointerDrag } from '../../internal/pointer-drag';
 import { provideWaveformRegionContext, useWaveformContext } from './context';
 import type { WaveformRegionEdge } from './context';

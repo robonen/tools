@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A navigable link, rendered as an `<a>` by default, usable as a top-level menu item
@@ -23,7 +23,7 @@ export interface NavigationMenuLinkEmits {
 
 <script setup lang="ts">
 import { useForwardExpose } from '@robonen/vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { COLLECTION_ITEM_ATTR, EVENT_ROOT_CONTENT_DISMISS, LINK_SELECT_EVENT } from './utils';
 
 const { as = 'a', active = false } = defineProps<NavigationMenuLinkProps>();

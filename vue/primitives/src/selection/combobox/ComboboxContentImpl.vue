@@ -2,7 +2,7 @@
 import type { DismissableLayerEmits } from '../../utilities/dismissable-layer';
 import type { FocusScopeEmits } from '../../utilities/focus-scope';
 import type { PopperContentProps } from '../../overlays/popper';
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * Internal implementation of the content popup: wires up focus scoping, dismiss-on-outside,
@@ -31,13 +31,12 @@ export interface ComboboxContentImplEmits {
 <script setup lang="ts">
 import { computed, onBeforeUnmount, shallowRef, toRef, watch, watchPostEffect } from 'vue';
 
-import { useBodyScrollLock, useForwardExpose } from '@robonen/vue';
+import { useBodyScrollLock, useForwardExpose, useHideOthers } from '@robonen/vue';
 import { DismissableLayer } from '../../utilities/dismissable-layer';
 import { FocusScope } from '../../utilities/focus-scope';
 import { PopperContent } from '../../overlays/popper';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { VisuallyHidden } from '../../utilities/visually-hidden';
-import { useHideOthers } from '../../internal/utils/useHideOthers';
 import { provideComboboxContentContext, useComboboxRootContext } from './context';
 
 const props = defineProps<ComboboxContentImplProps>();

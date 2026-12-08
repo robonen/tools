@@ -1,5 +1,5 @@
 <script lang="ts">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 
 /**
  * A button that removes its parent tag from the list when clicked. Render it
@@ -10,7 +10,7 @@ export interface TagsInputItemDeleteProps extends PrimitiveProps {}
 
 <script setup lang="ts">
 import { useTagsInputContext, useTagsInputItemContext } from './context';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import { useForwardExpose } from '@robonen/vue';
 import { isEqual } from '@robonen/stdlib';
 

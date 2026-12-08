@@ -1,5 +1,5 @@
 <script lang="ts" generic="T extends TagValue = string">
-import type { PrimitiveProps } from '../../internal/primitive';
+import type { PrimitiveProps } from '../../core/primitive';
 import type { TagValue } from './context';
 
 /**
@@ -53,7 +53,7 @@ export interface TagsInputRootEmits<U extends TagValue = string> {
 
 <script setup lang="ts" generic="T extends TagValue = string">
 import { computed, ref, shallowRef, toRef, watch } from 'vue';
-import { Primitive } from '../../internal/primitive';
+import { Primitive } from '../../core/primitive';
 import type { Ref } from 'vue';
 import { provideTagsInputContext } from './context';
 import { useCollectionProvider } from '../../utilities/collection';

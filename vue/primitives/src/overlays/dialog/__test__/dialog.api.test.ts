@@ -2,7 +2,7 @@ import type { VueWrapper } from '@vue/test-utils';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { userEvent } from 'vitest/browser';
-import { render } from 'vitest-browser-vue';
+import { cleanup, render } from 'vitest-browser-vue';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import {
   DialogClose,
@@ -18,6 +18,8 @@ import {
 const wrappers: Array<VueWrapper<any>> = [];
 
 afterEach(() => {
+  // Unmount what `render` mounted before the body is cleared under it.
+  cleanup();
   while (wrappers.length) wrappers.pop()!.unmount();
   document.body.innerHTML = '';
   document.body.removeAttribute('style');
@@ -561,5 +563,39 @@ describe('Dialog / focus (browser)', () => {
       await settle();
       expect(content.contains(document.activeElement)).toBe(true);
     }
+  });
+});
+
+describe('dialog: nested dialogs (shared layer stack)', () => {
+  it('Escape closes the top dialog only, then the one below', async () => {
+    const { DialogContent: Content, DialogRoot: Root, DialogTitle: Title } = await import('..');
+    const log: string[] = [];
+    const { defineComponent: define, h: render, nextTick: tick } = await import('vue');
+    const w = mount(define({
+      setup: () => () => render(Root, { defaultOpen: true, 'onUpdate:open': (v: boolean) => log.push(`outer ${v}`) }, () => render(Content, null, () => [
+        render(Title, () => 'Outer'),
+        render(Root, { defaultOpen: true, 'onUpdate:open': (v: boolean) => log.push(`inner ${v}`) }, () => render(Content, { class: 'inner' }, () => render(Title, () => 'Inner'))),
+      ])),
+    }), { attachTo: document.body });
+    await tick();
+    await tick();
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(2);
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await tick();
+    await new Promise(resolve => setTimeout(resolve));
+    expect(log).toEqual(['inner false']);
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(1);
+    expect(document.querySelector('.inner')).toBeNull();
+    document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    await new Promise(resolve => setTimeout(resolve));
+    expect(document.querySelectorAll('[role="dialog"]')).toHaveLength(0);
+    let unmountError: unknown;
+    try {
+      w.unmount();
+    }
+    catch (error) {
+      unmountError = error;
+    }
+    expect(String(unmountError ?? 'none')).toBe('none');
   });
 });

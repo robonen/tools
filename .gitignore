@@ -25,6 +25,7 @@ dist
 # test
 coverage
 **/.vitest-attachments
+**/.vitest/
 
 # env
 .env*

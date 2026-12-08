@@ -18,6 +18,7 @@ export * from './useGamepad';
 export * from './useGeolocation';
 export * from './useIdle';
 export * from './useInfiniteScroll';
+export * from './useKeymap';
 export * from './useKeyModifier';
 export * from './useMagicKeys';
 export * from './useMouse';

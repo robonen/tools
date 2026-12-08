@@ -3,6 +3,7 @@ export * from './createSharedComposable';
 export * from './useAppSharedState';
 export * from './useAsyncState';
 export * from './useContextFactory';
+export * from './useControllable';
 export * from './useCounter';
 export * from './useCycleList';
 export * from './useDebouncedRefHistory';

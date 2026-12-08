@@ -8,6 +8,7 @@ export * from './useElementBounding';
 export * from './useElementSize';
 export * from './useElementVisibility';
 export * from './useFocusGuard';
+export * from './useHideOthers';
 export * from './useIntersectionObserver';
 export * from './useMutationObserver';
 export * from './useParentElement';

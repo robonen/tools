@@ -15,7 +15,7 @@
     "url": "git+https://github.com/robonen/tools.git",
     "directory": "vue/primitives"
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.28.0",
   "engines": {
     "node": ">=24.16.0"
   },
@@ -78,7 +78,7 @@
     "unplugin-vue": "^8.0.1",
     "vitest-browser-vue": "^3.1.0",
     "vue": "catalog:",
-    "vue-tsc": "^3.4.0",
+    "vue-tsc": "^3.4.1",
     "vue-vapor": "catalog:"
   },
   "dependencies": {

@@ -16,7 +16,7 @@ allowBuilds:
   unrs-resolver: true
 
 catalog:
-  '@stylistic/eslint-plugin': ^6.0.1
+  '@stylistic/eslint-plugin': ^6.1.0
   '@vitest/browser': ^5.1.2
   '@vitest/coverage-v8': ^5.1.2
   '@vitest/ui': ^5.1.2
@@ -26,11 +26,11 @@ catalog:
   jsdom: ^31.0.1
   nuxt: ^4.7.1
   tsdown: ^0.23.8
-  typescript: npm:typescript-native-bridge@6.0.3-bridge.7.tsgo.7.0.2
+  typescript: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
   vitest: ^5.1.2
   vue: ^3.5.47
   # Vue 3.6 (Vapor) compiler for the Vapor builds; the runtime peer stays `vue`.
-  vue-vapor: npm:vue@3.6.0-rc.17
+  vue-vapor: npm:vue@3.6.0-rc.18
 
 # TypeScript 7.0 dropped the classic JS compiler API (`require('typescript')`
 # exports only `version`/`versionMajorMinor`), which breaks every Volar/tsc-API
@@ -42,7 +42,7 @@ catalog:
 # `typescript` as a transitive peer, not as one of our direct dependencies.
 # The version must be pinned exactly — caret ranges never match prereleases.
 overrides:
-  typescript: npm:typescript-native-bridge@6.0.3-bridge.7.tsgo.7.0.2
+  typescript: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
 
 minimumReleaseAgeExclude:
   - ast-kit@3.0.0

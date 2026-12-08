@@ -1,14 +1,15 @@
-export { default as TabsRoot } from './TabsRoot.vue';
-export { default as TabsList } from './TabsList.vue';
-export { default as TabsTrigger } from './TabsTrigger.vue';
-export { default as TabsContent } from './TabsContent.vue';
-export { default as TabsIndicator } from './TabsIndicator.vue';
-
-export { provideTabsContext, useTabsContext } from './context';
-
-export type { TabsRootProps, TabsRootEmits } from './TabsRoot.vue';
-export type { TabsListProps } from './TabsList.vue';
-export type { TabsTriggerProps } from './TabsTrigger.vue';
-export type { TabsContentProps } from './TabsContent.vue';
-export type { TabsIndicatorProps } from './TabsIndicator.vue';
-export type { TabsContext, TabsValue } from './context';
+export { default as TabsRoot } from './components/TabsRoot.vue';
+export type { TabsRootProps } from './components/TabsRoot.vue';
+export { default as TabsList } from './components/TabsList.vue';
+export type { TabsListProps } from './components/TabsList.vue';
+export { default as TabsTrigger } from './components/TabsTrigger.vue';
+export type { TabsTriggerProps } from './components/TabsTrigger.vue';
+export { default as TabsContent } from './components/TabsContent.vue';
+export type { TabsContentProps } from './components/TabsContent.vue';
+export { default as TabsIndicator } from './components/TabsIndicator.vue';
+export type { TabsIndicatorProps } from './components/TabsIndicator.vue';
+export { injectTabsContext, provideTabsContext, type TabsContext } from './composables/context';
+export { type TabsChangeReason, type TabsMembership, type TabsOrientation, type TabsValue, useTabs, type UseTabsOptions, type UseTabsReturn } from './composables/useTabs';
+export { useTabsContent, type UseTabsContentOptions, type UseTabsContentReturn } from './composables/useTabsContent';
+export { useTabsIndicator, type UseTabsIndicatorOptions, type UseTabsIndicatorReturn } from './composables/useTabsIndicator';
+export { useTabsTrigger, type UseTabsTriggerOptions, type UseTabsTriggerReturn } from './composables/useTabsTrigger';

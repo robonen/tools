@@ -19,9 +19,9 @@
 | **date-picker** | reka better | 3/5/4 | 12/0/0 | 6 |
 | **select** | reka better | 2/9/6 | 17/0/0 | 3 |
 | **menu** | reka better | 2/8/8 | 18/0/0 | 4 |
-| **tabs** | reka better | 2/4/6 | 11/1/0 | 5 |
+| **tabs** | better (rebuilt 2026-12-02) | 0/0/0 | — | 10 |
 | **toolbar** | reka better | 1/5/7 | 12/1/0 | 4 |
-| **checkbox** | reka better | 1/4/6 | 11/0/0 | 3 |
+| **checkbox** | better (rebuilt 2026-12-02) | 0/0/0 | — | 9 |
 | **toggle-group** | reka better | 1/4/6 | 11/0/0 | 4 |
 | **number-field** | reka better | 0/11/6 | 15/2/0 | 5 |
 | **radio-group** | reka better | 0/7/9 | 15/1/0 | 5 |
@@ -35,7 +35,7 @@
 | **editable** | better with gaps | 1/3/4 | 7/1/0 | 6 |
 | **tooltip** | better with gaps | 1/3/2 | 6/0/0 | 5 |
 | **pin-input** | better with gaps | 1/2/10 | 12/1/0 | 6 |
-| **collapsible** | better with gaps | 1/2/5 | 8/0/0 | 5 |
+| **collapsible** | better (rebuilt 2026-12-02) | 0/0/0 | — | 9 |
 | **primitive** | better with gaps | 1/2/5 | 6/2/0 | 5 |
 | **hover-card** | better with gaps | 1/2/4 | 6/1/0 | 7 |
 | **tags-input** | better with gaps | 1/2/3 | 6/0/0 | 6 |
@@ -43,9 +43,9 @@
 | **collection** | better with gaps | 1/0/1 | 2/0/0 | 5 |
 | **dismissable-layer** | better with gaps | 0/7/4 | 11/0/0 | 5 |
 | **navigation-menu** | better with gaps | 0/7/4 | 11/0/0 | 6 |
-| **listbox** | better with gaps | 0/6/4 | 10/0/0 | 7 |
+| **listbox** | better with gaps (rebuilt 2026-12-02) | 0/1/0 | — | 10 |
 | **calendar** | better with gaps | 0/5/8 | 13/0/0 | 7 |
-| **dialog** | better with gaps | 0/5/6 | 9/1/1 | 6 |
+| **dialog** | better with gaps (rebuilt 2026-12-02) | 0/0/1 | — | 12 |
 | **combobox** | better with gaps | 0/4/14 | 16/2/0 | 8 |
 | **context-menu** | better with gaps | 0/4/10 | 12/2/0 | 4 |
 | **slider** | better with gaps | 0/4/5 | 6/3/0 | 7 |
@@ -64,7 +64,7 @@
 | **pagination** | better with gaps | 0/0/4 | 3/1/0 | 6 |
 | **teleport** | better with gaps | 0/0/2 | 0/2/0 | 6 |
 | **presence** | better with gaps | 0/0/0 | 0/0/0 | 5 |
-| **switch** | better with gaps | 0/0/0 | 0/0/0 | 5 |
+| **switch** | better (rebuilt 2026-12-02) | 0/0/0 | — | 8 |
 
 ---
 ## Per-primitive detail
@@ -276,6 +276,17 @@ robonen's Menu mirrors reka-ui's full part set (Root, Anchor, Arrow, Portal, Con
 
 ### tabs  —  _reka-better_
 
+> **Status 2026-12-02 — rebuilt on the new architecture** (`useTabs` + `useTabsTrigger`/`useTabsContent`/
+> `useTabsIndicator`, NEXT_PLAN.md §8.5). All gaps above are closed (most already were in the legacy version): ids and
+> `aria-controls` (only while the panel is in the page) / `aria-labelledby`, Enter/Space and manual activation,
+> `TabsIndicator` (`--tabs-indicator-size/position`, ResizeObserver), panels on `usePresence` with exit animations
+> and no enter animation when selected from the start, `unmountOnHide`, `dir` from `ConfigProvider`, PageUp/PageDown,
+> `string | number` values typed through `v-model`, `as="template"` instead of `asChild`, agent bridge (`setValue`
+> by value or tab label), Vapor build. Roving focus is now a shared behavior (`core/behaviors/useRovingFocus`):
+> page-order navigation that skips disabled tabs, keymap overrides, and a tab stop that returns to the selected tab
+> when focus leaves the list (manual mode included). Not ported: `mousedown` activation (click is used; a
+> ctrl-click on macOS opens the context menu and fires no click).
+
 **Parts reka has that robonen lacks:** TabsIndicator (animated active-tab indicator via CSS vars + ResizeObserver)
 
 robonen Tabs is a clean, self-contained implementation (Root/List/Trigger/Content) with good DOM-order navigation via its Collection primitive, real root-level `disabled` gating, root-owned loop/orientation/dir context, and lean toRef passthroughs. However it is NOT yet strictly better than reka-ui and currently regresses on two critical axes. Accessibility: it emits no id/aria-controls on triggers and no id/aria-labelledby on panels, so screen readers cannot link a tab to its panel (reka does this via makeTriggerId/makeContentId + a contentIds registry that even suppresses aria-controls when no panel exists). Keyboard: there is no Enter/Space activation path at all (TabsTrigger has no enter/space handler and rovingKeyToAction ignores them), which makes activationMode='manual' unusable from the keyboard. Beyond these, reka adds a TabsIndicator part, Presence-based exit animations + unmountOnHide + mount-animation suppression, ConfigProvider dir inheritance (robonen ignores its own config-provider dir), PageUp/PageDown navigation, StringOrNumber generic value typing, guarded mousedown.left activation (ctrl-click defense), and group entry-focus management. robonen has no sub-components or features reka lacks. Verdict: reka-better until the critical a11y wiring and Enter/Space activation are added; the indicator, presence/unmountOnHide, dir inheritance, and generic value type close the remaining gaps.
@@ -366,6 +377,15 @@ reka-ui's Toolbar is currently more complete and more correct than robonen's. Su
 
 
 ### checkbox  —  _reka-better_
+
+> **Status 2026-12-02 — rebuilt on the new architecture** (`useCheckbox` + `useCheckboxGroup`, NEXT_PLAN.md §8.3). Closed:
+> `CheckboxGroupRoot` (array model, `by`, group `disabled`/`name`/`required`), a `parent` "select all" checkbox
+> (`allValues`, mixed state, skips disabled members — a v3 feature), generic `truthy`/`falsy`, `CheckboxIndicator` on
+> `usePresence` (exit animations), hidden input with native `input`/`change` events and `form.reset()`, `id`, `form`,
+> slot `state` + `value`, one shared `data-state` helper, agent bridge, Vapor build, and (tabs pilot) opt-in
+> **`rovingFocus`** on the group with `orientation`/`dir`/`loop` (off by default: APG gives every checkbox a tab stop).
+> By design: no `aria-label` derived from `<label for>` (a native `<button>` takes its name from the label itself), and
+> the hidden input renders whenever there is a `name` (the `form` attribute may point outside any ancestor form).
 
 **Parts reka has that robonen lacks:** CheckboxGroupRoot.vue — multi-checkbox group with array model, roving-focus keyboard nav, group-level disabled/name/required, utils.ts — shared isIndeterminate/getState helpers (robonen inlines this logic in both components, duplicated)
 
@@ -967,6 +987,15 @@ Both libraries implement the same two parts (Root + Input) with the same core be
 
 ### collapsible  —  _robonen-better-with-gaps_
 
+> **Status 2026-12-02 — rebuilt on the new architecture** (`useCollapsible`, NEXT_PLAN.md §8.4). Closed: size
+> variables `--collapsible-content-height/width` (measured with motion paused), `unmountOnHide` with
+> `hidden="until-found"` (also after SSR, which writes `hidden` as a boolean) + `beforematch` → open (`reason: 'found'`) +
+> `contentFound`, no enter animation when open from the start (motion off until the first change, same on server and
+> client — no `data-state` gap), `defineExpose({ open, element })`, typed slots and `update:open`, `as="template"`
+> instead of `asChild`, agent bridge, Vapor build. Beyond the reference: exit animations declared on
+> `[data-state=closed]` and CSS transitions (`all` included) keep the content until they end, with a timeout when nothing
+> moves; a non-button trigger gets `role="button"`, focus and Space/Enter; `aria-controls` only while the content exists.
+
 
 Both libraries ship the same three parts (Root, Trigger, Content) with controlled+uncontrolled open state, disabled handling, aria-expanded/aria-controls wiring, data-state/data-disabled, and Presence-based mounting, so they are at structural parity on the basics. robonen is genuinely better in several places: its Trigger slot exposes `open`, its context offers onToggle/onOpen/onClose (vs reka's toggle-only), it publicly exports the provide/use context and context type for extensibility, and it only applies `disabled` to real button triggers. However, reka is clearly ahead on the animation and accessibility surface that defines a production Collapsible: it measures content and exposes `--reka-collapsible-content-height/width` CSS variables (critical for CSS height animations), supports `unmountOnHide` with `hidden=\"until-found\"` plus a `beforematch` listener and `contentFound` emit for find-in-page discoverability, suppresses the initial-mount animation, exposes `open` via defineExpose, and types its slots/emits. robonen lacks all of these. Verdict: robonen-better-with-gaps — it has a cleaner, more extensible API but is not yet strictly better because it is missing the content-size CSS variables (critical), unmountOnHide/until-found + beforematch (major a11y), and mount-animation suppression. Closing the listed gaps while keeping robonen's existing advantages would make it strictly better.
 
@@ -1263,6 +1292,16 @@ Both libraries implement the same 10 parts (Root, Sub, List, Item, Trigger, Link
 
 ### listbox  —  _robonen-better-with-gaps_
 
+> **Status 2026-12-02 — rebuilt on the new architecture** (`useListbox` + `useListboxOption`/`useListboxGroup`/
+> `useListboxFilter`, NEXT_PLAN.md §8.7) on new behaviors `useCollection`, `useListSelection` and `useTypeahead`.
+> One keyboard model for the list and the filter: focus stays on the list (or the filter input) and
+> `aria-activedescendant` announces the highlighted option — no focus jumping between options. Single and
+> multiple selection, `by` (deep equality by default), toggle/replace with Shift ranges (keys and click) and
+> Ctrl/Cmd+click, Ctrl/Cmd+A, typeahead, IME-safe Enter, PageUp/PageDown, `loop`, horizontal + `dir`,
+> `highlightOnHover`, cancelable `select` on options, form submission of every selected value, agent bridge
+> (`setValue` by value or option label), `as="template"`, Vapor build. Left (major): **`ListboxVirtualizer`** —
+> the activedescendant model and value-keyed collection are ready for it; the component is a follow-up.
+
 **Parts reka has that robonen lacks:** ListboxVirtualizer
 
 robonen's Listbox covers the core surface (Root, Content, Item, ItemIndicator, Group, GroupLabel, Filter) with the same roles, ARIA wiring (role=listbox/option/group, aria-selected, aria-multiselectable, aria-activedescendant, aria-orientation), controlled+uncontrolled modelValue, multiple + selectionBehavior toggle/replace, RTL/dir via ConfigProvider, highlightOnHover, by-comparator, entryFocus/leave/highlight emits, type-ahead, Home/End/Arrow navigation, Enter/Space activation, and Ctrl/Cmd+A select-all — and it is genuinely leaner and more performance-conscious than reka (inlined loops, shallowRef, module-scoped Sets, nextTick over setTimeout, cleaner aria-multiselectable, full types/JSDoc). However it is NOT yet strictly better: it is missing reka's ListboxVirtualizer (virtual scrolling), native form integration (name/required + VisuallyHiddenInput), shift-range selection (firstValue + findValuesBetween), PageUp/PageDown paging keys, IME composition guards, buffered multi-character type-ahead, an imperative defineExpose API (highlightItem/getItems/etc.), and deep object equality fallback. The virtualizer, form integration, shift-range, PageUp/PageDown, IME, and richer type-ahead are the load-bearing gaps to close.
@@ -1354,6 +1393,18 @@ Both libraries ship the same 12-part component set with very similar APIs. robon
 
 
 ### dialog  —  _robonen-better-with-gaps_
+
+> **Status 2026-12-02 — rebuilt on the new architecture** (`useDialog` + `useDialogContent`/`useDialogOverlay`,
+> NEXT_PLAN.md §8.6), on new behaviors `useDismissable` and `useFocusScope` that share the layer and focus-scope stacks
+> with the legacy components. All major gaps above are closed: non-modal focus return only without an outside
+> interaction, the trigger does not dismiss-then-reopen, right-click outside a modal is ignored, a programmatic open
+> remembers the focused element, dev warning without a title; minor: modal always prevents focus-outside dismissal,
+> root slot `{ open, close }`, `DialogContent` exposes `element`, `aria-controls` only while the content exists.
+> Beyond the reference: `aria-labelledby`/`aria-describedby` only while title/description are bound, exit animations
+> on `[data-state=closed]` (new presence), nested layers ordered by containment (a parent and child opening together
+> no longer leave the parent on top) with one Escape listener routed to the top layer, closed dialogs attach no
+> listeners, agent bridge (`setOpen`; the trigger and content belong to the dialog), `as="template"` on
+> trigger/title/description/close, Vapor build. Left (minor): `scrollBody` compensation from `ConfigProvider`.
 
 **Parts reka has that robonen lacks:** DialogOverlayImpl.vue (overlay split where body-scroll-lock lives), Dialog/utils.ts useWarning (dev a11y warnings)
 **Parts robonen has that reka lacks:** DialogPortal forceMount + Presence wrapper (reka portal is a bare teleport)
@@ -2032,6 +2083,11 @@ Both libraries implement Presence as a single-component primitive (no sub-parts)
 
 
 ### switch  —  _robonen-better-with-gaps_
+
+> **Status 2026-12-02 — rebuilt on the new architecture** (`useSwitch`, NEXT_PLAN.md §8.1). Closed: `SwitchThumb`,
+> `as="template"` (instead of `asChild`), hidden input with native `input`/`change` events and `form.reset()`, `id`,
+> `value`, `form`, typed `update:modelValue`, agent bridge, Vapor build. By design: no `aria-label` derived from
+> `<label for>` (a native `<button>` takes its name from the label itself).
 
 **Parts reka has that robonen lacks:** SwitchThumb (separate part with own data-state/data-disabled)
 

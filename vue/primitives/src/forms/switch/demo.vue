@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { Switch } from '@robonen/primitives';
+import { SwitchRoot, SwitchThumb } from '@robonen/primitives';
 import { ref } from 'vue';
 
 const wifi = ref(true);
@@ -23,16 +23,13 @@ const theme = ref<'dark' | 'light'>('light');
         <span class="text-sm font-medium">Wi-Fi</span>
         <span class="text-xs text-fg-subtle">Connect to available networks</span>
       </span>
-      <Switch
+      <SwitchRoot
         id="demo-wifi"
         v-model="wifi"
         class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span
-          class="pointer-events-none block size-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out"
-          :class="wifi ? 'translate-x-5' : 'translate-x-0'"
-        />
-      </Switch>
+        <SwitchThumb class="pointer-events-none block size-5 translate-x-0 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-5" />
+      </SwitchRoot>
     </label>
 
     <label
@@ -43,16 +40,13 @@ const theme = ref<'dark' | 'light'>('light');
         <span class="text-sm font-medium">Notifications</span>
         <span class="text-xs text-fg-subtle">Push alerts to this device</span>
       </span>
-      <Switch
+      <SwitchRoot
         id="demo-notify"
         v-model="notifications"
         class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <span
-          class="pointer-events-none block size-5 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out"
-          :class="notifications ? 'translate-x-5' : 'translate-x-0'"
-        />
-      </Switch>
+        <SwitchThumb class="pointer-events-none block size-5 translate-x-0 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-5" />
+      </SwitchRoot>
     </label>
 
     <div class="flex items-center justify-between gap-4 border-t border-border px-1 pt-3 mt-1">
@@ -60,7 +54,7 @@ const theme = ref<'dark' | 'light'>('light');
         <span class="text-sm font-medium">Appearance</span>
         <span class="text-xs text-fg-subtle">Toggles between two string values</span>
       </span>
-      <Switch
+      <SwitchRoot
         v-model="theme"
         truthy="dark"
         falsy="light"
@@ -75,7 +69,7 @@ const theme = ref<'dark' | 'light'>('light');
             {{ value === 'dark' ? '🌙' : '☀️' }}
           </span>
         </template>
-      </Switch>
+      </SwitchRoot>
     </div>
 
     <p class="mt-3 rounded-lg bg-bg-subtle px-3 py-2 text-xs text-fg-muted">

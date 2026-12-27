@@ -1,20 +1,22 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-
+import type { CommandSelectDetail } from '@robonen/primitives';
 import {
+  CommandCancel,
   CommandEmpty,
   CommandGroup,
+  CommandGroupLabel,
   CommandInput,
   CommandItem,
+  CommandItemIndicator,
   CommandList,
   CommandRoot,
   CommandSeparator,
 } from '@robonen/primitives';
+import { ref } from 'vue';
 
 interface Action {
   value: string;
   label: string;
-  /** Inline-SVG path data (24×24 viewBox, stroked with `currentColor`). */
   icon: string;
   keywords?: string[];
   shortcut?: string;
@@ -36,8 +38,8 @@ const actions: Action[] = [
 const selected = ref<string>();
 const lastRun = ref<string>();
 
-function run(value: string) {
-  lastRun.value = value;
+function run(event: CustomEvent<CommandSelectDetail<string>>) {
+  lastRun.value = event.detail.value;
 }
 </script>
 
@@ -49,8 +51,7 @@ function run(value: string) {
       loop
       class="demo-card w-full max-w-100 overflow-hidden shadow-lg"
     >
-      <template #default="{ filteredCount }">
-        <!-- Search -->
+      <template #default="{ filteredCount, searchTerm }">
         <div class="flex items-center gap-2.5 border-b border-border px-3.5">
           <svg
             viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
@@ -64,87 +65,87 @@ function run(value: string) {
             placeholder="Type a command or search…"
             class="w-full bg-transparent py-3 text-sm text-fg outline-none placeholder:text-fg-subtle"
           />
+          <CommandCancel
+            v-if="searchTerm"
+            class="shrink-0 rounded px-1.5 py-0.5 text-xs text-fg-muted hover:bg-bg-subtle hover:text-fg"
+          >
+            Clear
+          </CommandCancel>
           <span class="shrink-0 rounded bg-bg-subtle px-1.5 py-0.5 text-[11px] font-medium tabular-nums text-fg-subtle">{{ filteredCount }}</span>
         </div>
 
-        <!-- Results -->
         <CommandList class="max-h-72 overflow-y-auto p-2">
           <CommandEmpty class="px-3 py-10 text-center text-sm text-fg-muted">
             No results found.
           </CommandEmpty>
 
-          <CommandGroup
-            heading="Navigation"
-            class="[&_[data-primitives-command-group-heading]]:px-2 [&_[data-primitives-command-group-heading]]:pb-1 [&_[data-primitives-command-group-heading]]:pt-2 [&_[data-primitives-command-group-heading]]:text-xs [&_[data-primitives-command-group-heading]]:font-medium [&_[data-primitives-command-group-heading]]:text-fg-subtle"
-          >
-            <template #default>
-              <CommandItem
-                v-for="item in navigation"
-                :key="item.value"
-                :value="item.value"
-                :text-value="item.label"
-                :keywords="item.keywords"
-                class="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[state=selected]:bg-accent data-[state=selected]:text-accent-fg"
-                @select="run"
+          <CommandGroup>
+            <CommandGroupLabel class="px-2 pb-1 pt-2 text-xs font-medium text-fg-subtle">
+              Navigation
+            </CommandGroupLabel>
+            <CommandItem
+              v-for="item in navigation"
+              :key="item.value"
+              :value="item.value"
+              :text-value="item.label"
+              :keywords="item.keywords"
+              class="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg"
+              @select="run"
+            >
+              <svg
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                stroke-linecap="round" stroke-linejoin="round"
+                class="size-4 shrink-0 text-fg-muted group-data-[highlighted]:text-accent-fg" aria-hidden="true"
               >
-                <template #default="{ selected: isSelected }">
-                  <svg
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                    stroke-linecap="round" stroke-linejoin="round"
-                    class="size-4 shrink-0 text-fg-muted group-data-[state=selected]:text-accent-fg" aria-hidden="true"
-                  >
-                    <path :d="item.icon" />
-                  </svg>
-                  <span class="flex-1">{{ item.label }}</span>
-                  <kbd
-                    v-if="item.shortcut"
-                    class="rounded border border-border bg-bg-subtle px-1.5 text-xs text-fg-muted group-data-[state=selected]:border-transparent group-data-[state=selected]:bg-transparent group-data-[state=selected]:text-accent-fg"
-                  >⌘{{ item.shortcut }}</kbd>
-                  <svg
-                    v-if="isSelected"
-                    viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"
-                    stroke-linecap="round" stroke-linejoin="round"
-                    class="size-4 shrink-0 text-emerald-500 group-data-[state=selected]:text-accent-fg dark:text-emerald-400" aria-hidden="true"
-                  >
-                    <path d="M20 6 9 17l-5-5" />
-                  </svg>
-                </template>
-              </CommandItem>
-            </template>
+                <path :d="item.icon" />
+              </svg>
+              <span class="flex-1">{{ item.label }}</span>
+              <kbd
+                v-if="item.shortcut"
+                class="rounded border border-border bg-bg-subtle px-1.5 text-xs text-fg-muted group-data-[highlighted]:border-transparent group-data-[highlighted]:bg-transparent group-data-[highlighted]:text-accent-fg"
+              >⌘{{ item.shortcut }}</kbd>
+              <CommandItemIndicator class="shrink-0 text-emerald-500 group-data-[highlighted]:text-accent-fg dark:text-emerald-400">
+                <svg
+                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"
+                  stroke-linecap="round" stroke-linejoin="round"
+                  class="size-4" aria-hidden="true"
+                >
+                  <path d="M20 6 9 17l-5-5" />
+                </svg>
+              </CommandItemIndicator>
+            </CommandItem>
           </CommandGroup>
 
           <CommandSeparator class="my-2 h-px bg-border" />
 
-          <CommandGroup
-            heading="Actions"
-            class="[&_[data-primitives-command-group-heading]]:px-2 [&_[data-primitives-command-group-heading]]:pb-1 [&_[data-primitives-command-group-heading]]:pt-2 [&_[data-primitives-command-group-heading]]:text-xs [&_[data-primitives-command-group-heading]]:font-medium [&_[data-primitives-command-group-heading]]:text-fg-subtle"
-          >
-            <template #default>
-              <CommandItem
-                v-for="item in actions"
-                :key="item.value"
-                :value="item.value"
-                :text-value="item.label"
-                :keywords="item.keywords"
-                :disabled="item.value === 'archive'"
-                class="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[state=selected]:bg-accent data-[state=selected]:text-accent-fg data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40"
-                @select="run"
+          <CommandGroup>
+            <CommandGroupLabel class="px-2 pb-1 pt-2 text-xs font-medium text-fg-subtle">
+              Actions
+            </CommandGroupLabel>
+            <CommandItem
+              v-for="item in actions"
+              :key="item.value"
+              :value="item.value"
+              :text-value="item.label"
+              :keywords="item.keywords"
+              :disabled="item.value === 'archive'"
+              class="group flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-2 text-sm data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg data-[disabled]:cursor-not-allowed data-[disabled]:opacity-40"
+              @select="run"
+            >
+              <svg
+                viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
+                stroke-linecap="round" stroke-linejoin="round"
+                class="size-4 shrink-0 text-fg-muted group-data-[highlighted]:text-accent-fg" aria-hidden="true"
               >
-                <svg
-                  viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75"
-                  stroke-linecap="round" stroke-linejoin="round"
-                  class="size-4 shrink-0 text-fg-muted group-data-[state=selected]:text-accent-fg" aria-hidden="true"
-                >
-                  <path :d="item.icon" />
-                </svg>
-                <span class="flex-1">{{ item.label }}</span>
-                <span v-if="item.value === 'archive'" class="rounded bg-bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-fg-subtle">soon</span>
-                <kbd
-                  v-else-if="item.shortcut"
-                  class="rounded border border-border bg-bg-subtle px-1.5 text-xs text-fg-muted group-data-[state=selected]:border-transparent group-data-[state=selected]:bg-transparent group-data-[state=selected]:text-accent-fg"
-                >⌘{{ item.shortcut }}</kbd>
-              </CommandItem>
-            </template>
+                <path :d="item.icon" />
+              </svg>
+              <span class="flex-1">{{ item.label }}</span>
+              <span v-if="item.value === 'archive'" class="rounded bg-bg-subtle px-1.5 py-0.5 text-[11px] font-medium text-fg-subtle">soon</span>
+              <kbd
+                v-else-if="item.shortcut"
+                class="rounded border border-border bg-bg-subtle px-1.5 text-xs text-fg-muted group-data-[highlighted]:border-transparent group-data-[highlighted]:bg-transparent group-data-[highlighted]:text-accent-fg"
+              >⌘{{ item.shortcut }}</kbd>
+            </CommandItem>
           </CommandGroup>
         </CommandList>
       </template>

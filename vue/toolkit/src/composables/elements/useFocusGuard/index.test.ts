@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 import { defineComponent, nextTick } from 'vue';
-import { useFocusGuard } from '.';
+import { acquireFocusGuard, useFocusGuard } from '.';
 
 const setupFocusGuard = (namespace?: string) => {
   return mount(
@@ -64,6 +64,39 @@ describe(useFocusGuard, () => {
     wrapper2.unmount();
 
     // No guards left after all instances are unmounted
+    expect(getFocusGuards(namespace)).toHaveLength(0);
+  });
+});
+
+describe(acquireFocusGuard, () => {
+  const namespace = 'acquire-guard';
+
+  beforeEach(() => {
+    document.body.innerHTML = '';
+  });
+
+  it('adds the guards until the last hold is released', () => {
+    const first = acquireFocusGuard(namespace);
+    const second = acquireFocusGuard(namespace);
+
+    expect(getFocusGuards(namespace)).toHaveLength(2);
+
+    first();
+    first();
+    expect(getFocusGuards(namespace)).toHaveLength(2);
+
+    second();
+    expect(getFocusGuards(namespace)).toHaveLength(0);
+  });
+
+  it('shares the count with useFocusGuard', () => {
+    const release = acquireFocusGuard(namespace);
+    const component = setupFocusGuard(namespace);
+
+    release();
+    expect(getFocusGuards(namespace)).toHaveLength(2);
+
+    component.unmount();
     expect(getFocusGuards(namespace)).toHaveLength(0);
   });
 });

@@ -5,6 +5,41 @@ import { onMounted, onUnmounted } from 'vue';
 let counter = 0;
 
 /**
+ * @name acquireFocusGuard
+ * @category Elements
+ * @description Adds the pair of focus guards at the boundaries of the DOM tree now, outside of a component's lifecycle, and returns the function that releases them. Shares the count with `useFocusGuard`: the guards go away when the last holder releases them
+ *
+ * @param {string} [namespace] - A namespace to group the focus guards
+ * @returns {() => void} Releases this hold (calling it again does nothing)
+ *
+ * @example
+ * watch(isOpen, (open) => {
+ *   if (open) onWatcherCleanup(acquireFocusGuard());
+ * });
+ *
+ * @since 0.2.4
+ */
+export function acquireFocusGuard(namespace?: string): () => void {
+  const manager = focusGuard(namespace);
+  let held = true;
+
+  manager.createGuard();
+  counter++;
+
+  return () => {
+    if (!held)
+      return;
+
+    held = false;
+
+    if (counter <= 1)
+      manager.removeGuard();
+
+    counter = Math.max(0, counter - 1);
+  };
+}
+
+/**
  * @name useFocusGuard
  * @category Elements
  * @description Adds a pair of focus guards at the boundaries of the DOM tree to ensure consistent focus behavior
@@ -21,20 +56,13 @@ let counter = 0;
  * @since 0.0.3
  */
 export function useFocusGuard(namespace?: string) {
-  const manager = focusGuard(namespace);
+  let release: (() => void) | undefined;
 
-  const createGuard = () => {
-    manager.createGuard();
-    counter++;
-  };
+  onMounted(() => {
+    release = acquireFocusGuard(namespace);
+  });
 
-  const removeGuard = () => {
-    if (counter <= 1)
-      manager.removeGuard();
-
-    counter = Math.max(0, counter - 1);
-  };
-
-  onMounted(createGuard);
-  onUnmounted(removeGuard);
+  onUnmounted(() => {
+    release?.();
+  });
 }

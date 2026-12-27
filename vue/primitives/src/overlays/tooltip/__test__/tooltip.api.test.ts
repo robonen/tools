@@ -157,6 +157,8 @@ describe('Tooltip', () => {
 
     trigger.dispatchEvent(new FocusEvent('focus'));
     await nextTick();
+    // The owner did not accept it: rolled back on the next microtask.
+    await nextTick();
     expect(onUpdate).toHaveBeenCalledWith(true);
     expect(trigger.getAttribute('data-state')).toBe('closed');
 

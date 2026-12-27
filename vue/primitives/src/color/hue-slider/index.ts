@@ -1,11 +1,26 @@
-export { default as HueSliderRoot } from './HueSliderRoot.vue';
-export { default as HueSliderThumb } from './HueSliderThumb.vue';
-export type { HueSliderRootProps } from './HueSliderRoot.vue';
-export type { HueSliderThumbProps } from './HueSliderThumb.vue';
+export {
+  default as HueSliderRoot,
+  type HueSliderRootEmits,
+  type HueSliderRootProps,
+} from './components/HueSliderRoot.vue';
+export {
+  default as HueSliderThumb,
+  type HueSliderThumbProps,
+} from './components/HueSliderThumb.vue';
 export {
   type HueSliderContext,
-  type HueSliderDirection,
-  type HueSliderOrientation,
+  injectHueSliderContext,
   provideHueSliderContext,
   useHueSliderContext,
-} from './context';
+} from './composables/context';
+export {
+  type HueSliderAction,
+  type HueSliderDirection,
+  type HueSliderOrientation,
+  useHueSlider,
+  type UseHueSliderOptions,
+  type UseHueSliderReturn,
+  useHueSliderThumb,
+  type UseHueSliderThumbOptions,
+  type UseHueSliderThumbReturn,
+} from './composables/useHueSlider';

@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -9,7 +10,7 @@ import type { Component } from 'vue';
  * content stays in the page as `hidden="until-found"`: find-in-page reaches
  * its text and opens the collapsible.
  */
-export interface CollapsibleRootProps {
+export interface CollapsibleRootProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** The controlled open state (`v-model:open`). */
   open?: boolean;
   /** The initial open state while uncontrolled. @default false */
@@ -28,12 +29,10 @@ export interface CollapsibleRootProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { provideCollapsibleContext } from '../composables/context';
 import { useCollapsible } from '../composables/useCollapsible';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CollapsibleRootProps>(), {
   open: undefined,
@@ -64,10 +63,10 @@ const { open: isOpen } = api;
   <TemplateMerge v-if="as === 'template'" :part="root">
     <slot :props="root" :open="isOpen" />
   </TemplateMerge>
-  <div v-else-if="as === 'div'" v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :open="isOpen" />
+  <div v-else-if="as === 'div'" v-bind="root" :ref="root.ref">
+    <slot :props="root" :open="isOpen" />
   </div>
-  <component :is="as" v-else v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :open="isOpen" />
+  <component :is="as" v-else v-bind="root" :ref="root.ref">
+    <slot :props="root" :open="isOpen" />
   </component>
 </template>

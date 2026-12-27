@@ -14,21 +14,26 @@ export function useFocusTrap(
     const el = container.value;
     if (!toValue(trapped) || !el) return;
 
+    const doc = el.ownerDocument;
+    if (el.contains(doc.activeElement))
+      lastFocusedElement.value = doc.activeElement as HTMLElement;
+
     function handleFocusIn(event: FocusEvent) {
-      if (focusScope.paused || !el) return;
+      if (!el || !toValue(trapped)) return;
 
       const target = event.target as HTMLElement | null;
 
       if (el.contains(target)) {
         lastFocusedElement.value = target;
+        return;
       }
-      else {
+
+      if (!focusScope.paused)
         focus(lastFocusedElement.value, { select: true });
-      }
     }
 
     function handleFocusOut(event: FocusEvent) {
-      if (focusScope.paused || !el) return;
+      if (focusScope.paused || !el || !toValue(trapped)) return;
 
       const relatedTarget = event.relatedTarget as HTMLElement | null;
 
@@ -41,8 +46,10 @@ export function useFocusTrap(
     }
 
     function handleMutations() {
-      if (!el!.contains(lastFocusedElement.value))
-        focus(el!);
+      if (focusScope.paused || !el || !toValue(trapped)) return;
+
+      if (!el.contains(doc.activeElement))
+        focus(el);
     }
 
     document.addEventListener('focusin', handleFocusIn);

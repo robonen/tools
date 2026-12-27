@@ -1,6 +1,7 @@
 import type {
   AllowedComponentProps,
   Component,
+  Events,
   HTMLAttributes,
   IntrinsicElementAttributes,
   SetupContext,
@@ -27,7 +28,12 @@ type DataAttributes = Record<`data-${string}` | `data${Capitalize<string>}`, unk
  * lifting them out of `$attrs`), so this only teaches `strictTemplates` that
  * they are valid — the runtime behaviour is unchanged.
  */
-export interface PrimitiveAttributes {
+/** DOM event listeners (`onClick`, `onKeydown`, …), as Vue types them on elements. */
+type PrimitiveEventHandlers = {
+  [K in keyof Events]?: (payload: Events[K]) => void;
+};
+
+export interface PrimitiveAttributes extends PrimitiveEventHandlers {
   id?: string;
   role?: string;
   title?: string;

@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -6,17 +7,15 @@ import type { Component } from 'vue';
  * (`checked`/`unchecked`) and `data-disabled`, so it can be animated with
  * `data-[state=checked]` selectors. It has no state of its own.
  */
-export interface SwitchThumbProps {
+export interface SwitchThumbProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** The element to render. @default 'span' */
   as?: string | Component;
 }
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { injectSwitchContext } from '../composables/context';
 
-defineOptions({ inheritAttrs: false });
 
 const { as = 'span' } = defineProps<SwitchThumbProps>();
 
@@ -24,10 +23,10 @@ const { parts: { thumb }, checked } = injectSwitchContext();
 </script>
 
 <template>
-  <span v-if="as === 'span'" v-bind="mergeProps(thumb, $attrs)">
+  <span v-if="as === 'span'" v-bind="thumb">
     <slot :checked="checked" />
   </span>
-  <component :is="as" v-else v-bind="mergeProps(thumb, $attrs)">
+  <component :is="as" v-else v-bind="thumb">
     <slot :checked="checked" />
   </component>
 </template>

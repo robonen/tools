@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 import type { TabsValue } from '../composables/useTabs';
 
@@ -8,7 +9,7 @@ import type { TabsValue } from '../composables/useTabs';
  * and `data-state` (`active`/`inactive`). Render one per panel inside
  * `TabsList`.
  */
-export interface TabsTriggerProps {
+export interface TabsTriggerProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** The value it selects; its `TabsContent` has the same one. */
   value: TabsValue;
   disabled?: boolean;
@@ -23,12 +24,10 @@ export interface TabsTriggerProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { injectTabsContext } from '../composables/context';
 import { useTabsTrigger } from '../composables/useTabsTrigger';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TabsTriggerProps>(), { disabled: undefined, as: 'button' });
 
@@ -44,10 +43,10 @@ const { parts: { trigger }, selected } = useTabsTrigger({
   <TemplateMerge v-if="as === 'template'" :part="trigger">
     <slot :props="trigger" :selected="selected" />
   </TemplateMerge>
-  <button v-else-if="as === 'button'" v-bind="mergeProps(trigger, $attrs)" :ref="trigger.ref">
-    <slot :selected="selected" />
+  <button v-else-if="as === 'button'" v-bind="trigger" :ref="trigger.ref">
+    <slot :props="trigger" :selected="selected" />
   </button>
-  <component :is="as" v-else v-bind="mergeProps(trigger, $attrs)" :ref="trigger.ref">
-    <slot :selected="selected" />
+  <component :is="as" v-else v-bind="trigger" :ref="trigger.ref">
+    <slot :props="trigger" :selected="selected" />
   </component>
 </template>

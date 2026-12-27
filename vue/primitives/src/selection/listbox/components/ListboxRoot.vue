@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 import type { Keymap } from '@robonen/vue';
 import type { RovingAction } from '../../../core/behaviors/useRovingFocus';
@@ -14,10 +15,14 @@ import type { ListboxOrientation } from '../composables/useListbox';
  * select, Ctrl/Cmd+A selects all (multiple). With a `name`, each selected
  * value is submitted with the form.
  */
-export interface ListboxRootProps<V = unknown> {
-  modelValue?: V | V[];
-  defaultValue?: V | V[];
-  multiple?: boolean;
+/** The model of a listbox: a value, or an array of them with `multiple`. */
+export type ListboxModel<V, M extends boolean> = M extends true ? V[] : V;
+
+export interface ListboxRootProps<V = unknown, M extends boolean = false> extends /* @vue-ignore */ PrimitiveAttributes {
+  /** The controlled selection (`v-model`): a value, or an array with `multiple`. */
+  modelValue?: ListboxModel<V, M>;
+  defaultValue?: ListboxModel<V, M>;
+  multiple?: M;
   /** How values are compared: a property key, or a function. @default deep equality */
   by?: SelectionBy<V>;
   /** `'toggle'` or `'replace'` (Ctrl/Cmd+click toggles, Shift selects a range). @default 'toggle' */
@@ -47,15 +52,13 @@ export interface ListboxRootProps<V = unknown> {
 }
 </script>
 
-<script setup lang="ts" generic="V = unknown">
-import { mergeProps } from 'vue';
+<script setup lang="ts" generic="V = unknown, M extends boolean = false">
 import { TemplateMerge } from '../../../core/parts';
 import { provideListboxContext } from '../composables/context';
 import { useListbox } from '../composables/useListbox';
 
-defineOptions({ inheritAttrs: false });
 
-const props = withDefaults(defineProps<ListboxRootProps<V>>(), {
+const props = withDefaults(defineProps<ListboxRootProps<V, M>>(), {
   modelValue: undefined,
   multiple: undefined,
   loop: undefined,
@@ -65,14 +68,14 @@ const props = withDefaults(defineProps<ListboxRootProps<V>>(), {
 });
 
 const emit = defineEmits<{
-  'update:modelValue': [value: V | V[] | undefined];
+  'update:modelValue': [value: M extends true ? V[] : V | undefined];
   /** The highlighted option changed (`undefined`: none). */
   highlight: [value: V | undefined];
 }>();
 
 const api = useListbox<V>({
-  modelValue: () => props.modelValue,
-  defaultValue: props.defaultValue,
+  modelValue: () => props.modelValue as V | V[] | undefined,
+  defaultValue: props.defaultValue as V | V[] | undefined,
   multiple: () => props.multiple,
   by: props.by,
   selectionBehavior: () => props.selectionBehavior,
@@ -84,7 +87,7 @@ const api = useListbox<V>({
   name: () => props.name,
   form: () => props.form,
   keymap: () => props.keymap,
-  onChange: value => emit('update:modelValue', value),
+  onChange: value => emit('update:modelValue', value as never),
   onHighlight: value => emit('highlight', value),
 });
 
@@ -102,12 +105,12 @@ const { value: selected, inputs } = api;
     </TemplateMerge>
     <input v-for="input in inputs" :key="input.value" v-bind="input">
   </template>
-  <div v-else-if="as === 'div'" v-bind="mergeProps(root, $attrs)">
-    <slot :value="selected" />
+  <div v-else-if="as === 'div'" v-bind="root">
+    <slot :props="root" :value="selected" />
     <input v-for="input in inputs" :key="input.value" v-bind="input">
   </div>
-  <component :is="as" v-else v-bind="mergeProps(root, $attrs)">
-    <slot :value="selected" />
+  <component :is="as" v-else v-bind="root">
+    <slot :props="root" :value="selected" />
     <input v-for="input in inputs" :key="input.value" v-bind="input">
   </component>
 </template>

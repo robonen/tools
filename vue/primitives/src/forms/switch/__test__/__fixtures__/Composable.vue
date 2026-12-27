@@ -16,7 +16,7 @@ const { parts: { root, thumb, input }, hasInput } = useSwitch({
     <button v-bind="root" :ref="root.ref" :aria-label="label">
       <span v-bind="thumb" />
     </button>
-    <input v-if="hasInput()" v-bind="input" :ref="input.ref">
+    <input v-if="hasInput" v-bind="input" :ref="input.ref">
     <button type="reset">
       Reset
     </button>

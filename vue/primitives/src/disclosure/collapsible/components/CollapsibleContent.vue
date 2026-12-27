@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -10,7 +11,7 @@ import type { Component } from 'vue';
  * `@keyframes open { from { height: 0 } to { height: var(--collapsible-content-height) } }`.
  * A collapsible open from the start does not animate in.
  */
-export interface CollapsibleContentProps {
+export interface CollapsibleContentProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** Keep it rendered while closed too (for your own animations). It is still `hidden`. */
   forceMount?: boolean;
   /** The element to render. @default 'div' */
@@ -19,10 +20,8 @@ export interface CollapsibleContentProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { injectCollapsibleContext } from '../composables/context';
 
-defineOptions({ inheritAttrs: false });
 
 const { as = 'div', forceMount = false } = defineProps<CollapsibleContentProps>();
 
@@ -32,14 +31,17 @@ const emit = defineEmits<{
 }>();
 
 const { parts: { content }, open, rendered } = injectCollapsibleContext();
+
+// A single root element (no wrapping <template>), so a parent's scoped styles reach it.
+// No comment at the template root: in development it turns the root into a
+// fragment, and a wrapper's ref would get a text node instead of the element.
 </script>
 
 <template>
-  <!-- A single root element (no wrapping <template>), so a parent's scoped styles reach it. -->
-  <div v-if="as === 'div' && (forceMount || rendered)" v-bind="mergeProps(content, $attrs)" :ref="content.ref" @beforematch="emit('contentFound')">
+  <div v-if="as === 'div' && (forceMount || rendered)" v-bind="content" :ref="content.ref" @beforematch="emit('contentFound')">
     <slot :open="open" />
   </div>
-  <component :is="as" v-else-if="as !== 'div' && (forceMount || rendered)" v-bind="mergeProps(content, $attrs)" :ref="content.ref" @beforematch="emit('contentFound')">
+  <component :is="as" v-else-if="as !== 'div' && (forceMount || rendered)" v-bind="content" :ref="content.ref" @beforematch="emit('contentFound')">
     <slot :open="open" />
   </component>
 </template>

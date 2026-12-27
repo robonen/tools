@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -7,18 +8,16 @@ import type { Component } from 'vue';
  * `--tabs-indicator-size` and `--tabs-indicator-position` (width/left, or
  * height/top when vertical) and appears once the tab has been measured.
  */
-export interface TabsIndicatorProps {
+export interface TabsIndicatorProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** The element to render. @default 'span' */
   as?: string | Component;
 }
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { injectTabsContext } from '../composables/context';
 import { useTabsIndicator } from '../composables/useTabsIndicator';
 
-defineOptions({ inheritAttrs: false });
 
 const { as = 'span' } = defineProps<TabsIndicatorProps>();
 
@@ -26,10 +25,10 @@ const { parts: { indicator }, measured } = useTabsIndicator({ tabs: injectTabsCo
 </script>
 
 <template>
-  <span v-if="as === 'span' && measured" v-bind="mergeProps(indicator, $attrs)">
+  <span v-if="as === 'span' && measured" v-bind="indicator">
     <slot />
   </span>
-  <component :is="as" v-else-if="as !== 'span' && measured" v-bind="mergeProps(indicator, $attrs)">
+  <component :is="as" v-else-if="as !== 'span' && measured" v-bind="indicator">
     <slot />
   </component>
 </template>

@@ -1,8 +1,9 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /** Rendered while its option is selected, like a check mark. Hidden from assistive technology (the option says it is selected). */
-export interface ListboxItemIndicatorProps {
+export interface ListboxItemIndicatorProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** The element to render. @default 'span' */
   as?: string | Component;
 }

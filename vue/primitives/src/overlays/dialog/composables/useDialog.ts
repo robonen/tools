@@ -7,7 +7,7 @@ import { definePart, useElement } from '../../../core/parts';
 
 export type DialogChangeReason = 'press' | 'escape' | 'outside' | 'close';
 
-export interface UseDialogOptions {
+export interface UseDialogOptions<Reason extends string = DialogChangeReason> {
   /** The controlled open state; a writable ref is written back. `undefined` leaves it uncontrolled. */
   open?: MaybeRefOrGetter<boolean | undefined>;
   /** The initial open state while uncontrolled. @default false */
@@ -21,8 +21,10 @@ export interface UseDialogOptions {
   modal?: MaybeRefOrGetter<boolean | undefined>;
   /** The base of the ids of the content, title and description. */
   id?: MaybeRefOrGetter<string | undefined>;
-  onBeforeChange?: (open: boolean, details: ChangeDetails<DialogChangeReason>) => void;
-  onChange?: (open: boolean, details: ChangeDetails<DialogChangeReason>) => void;
+  /** What the agent bridge calls it, for a component built on this one. @default 'dialog' */
+  kind?: string;
+  onBeforeChange?: (open: boolean, details: ChangeDetails<Reason | DialogChangeReason>) => void;
+  onChange?: (open: boolean, details: ChangeDetails<Reason | DialogChangeReason>) => void;
 }
 
 /**
@@ -37,8 +39,8 @@ export interface UseDialogOptions {
  * const dialog = useDialog();
  * const { rendered, parts: { content } } = useDialogContent({ dialog });
  */
-export function useDialog(options: UseDialogOptions = {}) {
-  const model = useControllable<boolean, DialogChangeReason>({
+export function useDialog<Reason extends string = DialogChangeReason>(options: UseDialogOptions<Reason> = {}) {
+  const model = useControllable<boolean, Reason | DialogChangeReason>({
     value: options.open,
     defaultValue: options.defaultOpen ?? false,
     onBeforeChange: options.onBeforeChange,
@@ -63,11 +65,11 @@ export function useDialog(options: UseDialogOptions = {}) {
   /** Parts still on screen (open, or animating out), registered by the content and the overlay. */
   const presences = shallowReactive(new Set<() => boolean>());
 
-  function setOpen(next: boolean, details?: ChangeInit<DialogChangeReason>): boolean {
+  function setOpen(next: boolean, details?: ChangeInit<Reason | DialogChangeReason>): boolean {
     return model.set(next, details);
   }
 
-  const toggle = (details?: ChangeInit<DialogChangeReason>) => setOpen(!open.value, details);
+  const toggle = (details?: ChangeInit<Reason | DialogChangeReason>) => setOpen(!open.value, details);
 
   /** Whether anything of the dialog is on screen: render its portal while true. */
   const rendered = computed(() => open.value || [...presences].some(present => present()));
@@ -103,7 +105,7 @@ export function useDialog(options: UseDialogOptions = {}) {
   }));
 
   useAgentDescriptor({
-    kind: 'dialog',
+    kind: options.kind ?? 'dialog',
     // Open: the content (a modal one hides the rest of the page, trigger included).
     // Closed: the trigger. Both belong to the dialog, so neither is listed on its own.
     element: () => contentElement.value ?? triggerElement.el.value,
@@ -132,4 +134,5 @@ export function useDialog(options: UseDialogOptions = {}) {
   };
 }
 
-export type UseDialogReturn = ReturnType<typeof useDialog>;
+/** A component built on the dialog widens the change reasons with its own (`Reason`). */
+export type UseDialogReturn<Reason extends string = DialogChangeReason> = ReturnType<typeof useDialog<Reason>>;

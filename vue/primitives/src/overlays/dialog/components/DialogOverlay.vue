@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -6,7 +7,7 @@ import type { Component } from 'vue';
  * modal dialogs, while open and during its exit animation. Put it in the
  * portal next to the content.
  */
-export interface DialogOverlayProps {
+export interface DialogOverlayProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** Keep it rendered while closed too (for your own animations). */
   forceMount?: boolean;
   /** The element to render. @default 'div' */
@@ -15,11 +16,9 @@ export interface DialogOverlayProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { injectDialogContext } from '../composables/context';
 import { useDialogOverlay } from '../composables/useDialogOverlay';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<DialogOverlayProps>(), { forceMount: undefined, as: 'div' });
 
@@ -27,10 +26,10 @@ const { rendered, parts: { overlay } } = useDialogOverlay({ dialog: injectDialog
 </script>
 
 <template>
-  <div v-if="as === 'div' && rendered" v-bind="mergeProps(overlay, $attrs)" :ref="overlay.ref">
+  <div v-if="as === 'div' && rendered" v-bind="overlay" :ref="overlay.ref">
     <slot />
   </div>
-  <component :is="as" v-else-if="as !== 'div' && rendered" v-bind="mergeProps(overlay, $attrs)" :ref="overlay.ref">
+  <component :is="as" v-else-if="as !== 'div' && rendered" v-bind="overlay" :ref="overlay.ref">
     <slot />
   </component>
 </template>

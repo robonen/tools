@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 import type { Keymap } from '@robonen/vue';
 import type { CheckboxAction } from '../composables/useCheckbox';
@@ -19,7 +20,7 @@ import type { CheckboxAction } from '../composables/useCheckbox';
  * Use `as="template"` with the slot's `props` to render your own element:
  * `<CheckboxRoot as="template" v-slot="{ props }"><MyButton v-bind="props" :ref="props.ref" /></CheckboxRoot>`.
  */
-export interface CheckboxRootProps<T = boolean> {
+export interface CheckboxRootProps<T = boolean> extends /* @vue-ignore */ PrimitiveAttributes {
   /** The controlled value (`v-model`). Ignored inside a group. */
   modelValue?: T | 'indeterminate';
   /** Value of the checked state. @default true */
@@ -54,12 +55,10 @@ export interface CheckboxRootProps<T = boolean> {
 </script>
 
 <script setup lang="ts" generic="T = boolean">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { injectCheckboxGroupContext, provideCheckboxContext } from '../composables/context';
 import { useCheckbox } from '../composables/useCheckbox';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CheckboxRootProps<T>>(), {
   modelValue: undefined,
@@ -95,24 +94,27 @@ provideCheckboxContext(api as never);
 defineExpose({ element: api.element });
 
 const { root, input } = api.parts;
-const { state } = api;
+const { state, hasInput } = api;
+
+// One root element in every mode but "template", so a parent's scoped styles reach it. The form
+// input is inert inside the root; next to it for your own element.
+// No comment at the template root: in development it turns the root into a
+// fragment, and a wrapper's ref would get a text node instead of the element.
 </script>
 
 <template>
-  <!-- One root element in every mode but "template", so a parent's scoped styles reach it.
-       The form input is inert inside the root; next to it for your own element. -->
   <template v-if="as === 'template'">
     <TemplateMerge :part="root">
       <slot :props="root" :state="state" :value="api.value.value" />
     </TemplateMerge>
-    <input v-if="api.hasInput()" v-bind="input" :ref="input.ref">
+    <input v-if="hasInput" v-bind="input" :ref="input.ref">
   </template>
-  <button v-else-if="as === 'button'" v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :state="state" :value="api.value.value" />
-    <input v-if="api.hasInput()" v-bind="input" :ref="input.ref">
+  <button v-else-if="as === 'button'" v-bind="root" :ref="root.ref">
+    <slot :props="root" :state="state" :value="api.value.value" />
+    <input v-if="hasInput" v-bind="input" :ref="input.ref">
   </button>
-  <component :is="as" v-else v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :state="state" :value="api.value.value" />
-    <input v-if="api.hasInput()" v-bind="input" :ref="input.ref">
+  <component :is="as" v-else v-bind="root" :ref="root.ref">
+    <slot :props="root" :state="state" :value="api.value.value" />
+    <input v-if="hasInput" v-bind="input" :ref="input.ref">
   </component>
 </template>

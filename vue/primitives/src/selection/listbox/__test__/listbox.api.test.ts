@@ -10,6 +10,7 @@ import {
 } from '../index';
 
 import { defineComponent, h, nextTick, ref } from 'vue';
+import type { Component } from 'vue';
 import { describe, expect, it } from 'vitest';
 import { mount } from '@vue/test-utils';
 
@@ -22,7 +23,8 @@ function createListbox(
       setup() {
         const value = ref(rootProps.modelValue ?? rootProps.defaultValue);
         return () => h(
-          ListboxRoot,
+          // Generic over the model: the test drives it with any props.
+          ListboxRoot as Component,
           {
             modelValue: value.value as string | string[] | undefined,
             'onUpdate:modelValue': (v: unknown) => (value.value = v),
@@ -205,7 +207,7 @@ describe('Listbox', () => {
           const q = ref('');
           return () => h(ListboxRoot, null, {
             default: () => [
-              h(ListboxFilter, {
+              h(ListboxFilter as Component, {
                 modelValue: q.value,
                 'onUpdate:modelValue': (v: string) => (q.value = v),
               }),

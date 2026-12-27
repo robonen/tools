@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -7,7 +8,7 @@ import type { Component } from 'vue';
  * state, and `data-state` (`open`/`closed`) for styling, like rotating a
  * chevron.
  */
-export interface CollapsibleTriggerProps {
+export interface CollapsibleTriggerProps extends /* @vue-ignore */ PrimitiveAttributes {
   /**
    * The element to render: a tag, a component, or `'template'` to merge onto
    * your own element (bind the slot's `props`).
@@ -19,11 +20,9 @@ export interface CollapsibleTriggerProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { injectCollapsibleContext } from '../composables/context';
 
-defineOptions({ inheritAttrs: false });
 
 const { as = 'button' } = defineProps<CollapsibleTriggerProps>();
 
@@ -34,10 +33,10 @@ const { parts: { trigger }, open } = injectCollapsibleContext();
   <TemplateMerge v-if="as === 'template'" :part="trigger">
     <slot :props="trigger" :open="open" />
   </TemplateMerge>
-  <button v-else-if="as === 'button'" v-bind="mergeProps(trigger, $attrs)" :ref="trigger.ref">
-    <slot :open="open" />
+  <button v-else-if="as === 'button'" v-bind="trigger" :ref="trigger.ref">
+    <slot :props="trigger" :open="open" />
   </button>
-  <component :is="as" v-else v-bind="mergeProps(trigger, $attrs)" :ref="trigger.ref">
-    <slot :open="open" />
+  <component :is="as" v-else v-bind="trigger" :ref="trigger.ref">
+    <slot :props="trigger" :open="open" />
   </component>
 </template>

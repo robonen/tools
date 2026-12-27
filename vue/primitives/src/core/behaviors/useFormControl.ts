@@ -1,6 +1,6 @@
-import type { MaybeRefOrGetter } from 'vue';
+import type { ComputedRef, MaybeRefOrGetter } from 'vue';
 import type { Part } from '../parts';
-import { toValue, watch } from 'vue';
+import { computed, toValue, watch } from 'vue';
 import { definePart, useElement } from '../parts';
 
 export interface UseFormControlOptions {
@@ -19,10 +19,10 @@ export interface UseFormControlOptions {
 }
 
 export interface UseFormControlReturn {
-  /** Bindings for a native `<input>` rendered next to the control: `<input v-if="hasInput()" v-bind="input" :ref="input.ref">`. */
+  /** Bindings for a native `<input>` rendered next to the control: `<input v-if="hasInput" v-bind="input" :ref="input.ref">`. */
   input: Part;
   /** Whether the control takes part in a form (it has a name). */
-  hasInput: () => boolean;
+  hasInput: ComputedRef<boolean>;
 }
 
 /**
@@ -47,7 +47,8 @@ export function toFormValue(value: unknown): string {
   }
 }
 
-const HIDDEN_STYLE = 'position:absolute;pointer-events:none;opacity:0;margin:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
+/** Keeps a form input out of sight and out of the layout. */
+export const HIDDEN_STYLE = 'position:absolute;pointer-events:none;opacity:0;margin:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
 
 /**
  * Lets a custom control take part in a native `<form>`: a visually hidden,
@@ -60,19 +61,24 @@ export function useFormControl(options: UseFormControlOptions): UseFormControlRe
   const element = useElement<HTMLInputElement>();
   const checkable = options.checked !== undefined;
 
-  const input = definePart(() => ({
-    type: checkable ? 'checkbox' : 'hidden',
-    name: toValue(options.name),
-    value: toValue(options.value),
-    checked: checkable ? toValue(options.checked) : undefined,
-    required: toValue(options.required) || undefined,
-    disabled: toValue(options.disabled) || undefined,
-    form: toValue(options.form),
-    'aria-hidden': 'true',
-    tabindex: -1,
-    inert: '',
-    style: HIDDEN_STYLE,
-  }), element.setRef);
+  const input = definePart(() => {
+    const required = toValue(options.required) === true;
+
+    return {
+      // A hidden input is never validated: a required one is a (visually hidden) text input.
+      type: checkable ? 'checkbox' : (required ? 'text' : 'hidden'),
+      name: toValue(options.name),
+      value: toValue(options.value),
+      checked: checkable ? toValue(options.checked) : undefined,
+      required: required || undefined,
+      disabled: toValue(options.disabled) || undefined,
+      form: toValue(options.form),
+      'aria-hidden': 'true',
+      tabindex: -1,
+      inert: '',
+      style: HIDDEN_STYLE,
+    };
+  }, element.setRef);
 
   // Changes made in code (not by the input itself) still reach form listeners.
   watch(
@@ -115,5 +121,5 @@ export function useFormControl(options: UseFormControlOptions): UseFormControlRe
     onCleanup(() => form.removeEventListener('reset', reset));
   }, { flush: 'post' });
 
-  return { input, hasInput: () => Boolean(toValue(options.name)) };
+  return { input, hasInput: computed(() => Boolean(toValue(options.name))) };
 }

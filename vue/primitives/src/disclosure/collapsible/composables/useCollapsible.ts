@@ -33,14 +33,18 @@ export interface UseCollapsibleOptions {
    * @default true
    */
   nativeButton?: MaybeRefOrGetter<boolean | undefined>;
+  /**
+   * The name in the content's size variables, `--<name>-content-height` and
+   * `--<name>-content-width`, for a component built on this one.
+   *
+   * @default 'collapsible'
+   */
+  varName?: string;
   /** Key bindings of a non-button trigger on top of Space and Enter; `null` removes one. */
   keymap?: MaybeRefOrGetter<Keymap<CollapsibleAction> | undefined>;
   onBeforeChange?: (open: boolean, details: ChangeDetails<CollapsibleChangeReason>) => void;
   onChange?: (open: boolean, details: ChangeDetails<CollapsibleChangeReason>) => void;
 }
-
-const HEIGHT_VAR = '--collapsible-content-height';
-const WIDTH_VAR = '--collapsible-content-width';
 
 /**
  * A panel that a trigger shows and hides (WAI-ARIA disclosure). Returns the
@@ -70,6 +74,9 @@ export function useCollapsible(options: UseCollapsibleOptions = {}) {
   const disabled = computed(() => toValue(options.disabled) === true);
   const unmountOnHide = computed(() => toValue(options.unmountOnHide) !== false);
   const contentId = useId(() => toValue(options.id), 'collapsible-content');
+  const varName = options.varName ?? 'collapsible';
+  const heightVar = `--${varName}-content-height`;
+  const widthVar = `--${varName}-content-width`;
 
   const rootElement = useElement<HTMLElement>();
   const triggerElement = useElement<HTMLElement>();
@@ -113,8 +120,8 @@ export function useCollapsible(options: UseCollapsibleOptions = {}) {
     const rect = el.getBoundingClientRect();
     height.value = rect.height;
     width.value = rect.width;
-    el.style.setProperty(HEIGHT_VAR, `${rect.height}px`);
-    el.style.setProperty(WIDTH_VAR, `${rect.width}px`);
+    el.style.setProperty(heightVar, `${rect.height}px`);
+    el.style.setProperty(widthVar, `${rect.width}px`);
 
     el.style.animationName = animationName;
     el.style.transitionDuration = transitionDuration;

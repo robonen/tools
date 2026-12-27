@@ -90,14 +90,21 @@ export function useRovingFocus<Key = unknown>(options: UseRovingFocusOptions<Key
   const findEnabled = (key: Key | undefined) =>
     key === undefined ? undefined : [...items].find(item => !item.disabled() && Object.is(item.key(), key));
 
+  // Registration order, not page order: sorting every item by `compareDocumentPosition`
+  // inside `tabStop` subscribed to every item's element ref and made mounting/unmounting
+  // large groups quadratic in DOM reads (while SSR has no elements and already used registration order).
+  const firstEnabled = () => {
+    for (const entry of items) {
+      if (!entry.disabled())
+        return entry;
+    }
+    return undefined;
+  };
+
   /** The key of the item in the tab order. */
   const tabStop = computed<Key | undefined>(() => {
-    const current = findEnabled(focused.value) ?? findEnabled(toValue(options.preferred));
-
-    if (current)
-      return current.key();
-
-    return enabled()[0]?.key();
+    const current = findEnabled(focused.value) ?? findEnabled(toValue(options.preferred)) ?? firstEnabled();
+    return current?.key();
   });
 
   /** Turns a physical action into a step: -1, +1, or an end. */

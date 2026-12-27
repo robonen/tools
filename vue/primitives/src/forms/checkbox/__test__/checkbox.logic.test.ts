@@ -170,7 +170,7 @@ describe('useCheckboxGroup (logic)', () => {
   it('gives members the group name and requires one of them', () => {
     const { result, stop } = setup({ name: 'letters', required: true });
     expect(result.boxes.a.parts.input.value).toMatchObject({ name: 'letters', value: 'a', required: true });
-    expect(result.boxes.parent.hasInput()).toBe(false);
+    expect(result.boxes.parent.hasInput.value).toBe(false);
     result.boxes.b.toggle();
     expect(result.boxes.a.parts.input.value.required).toBeUndefined();
     stop();

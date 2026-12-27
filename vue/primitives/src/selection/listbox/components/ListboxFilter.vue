@@ -12,11 +12,9 @@ export interface ListboxFilterProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { injectListboxContext } from '../composables/context';
 import { useListboxFilter } from '../composables/useListboxFilter';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ListboxFilterProps>(), { modelValue: undefined, disabled: undefined });
 const emit = defineEmits<{ 'update:modelValue': [text: string] }>();
@@ -29,5 +27,5 @@ const { parts: { input } } = useListboxFilter({
 </script>
 
 <template>
-  <input v-bind="mergeProps(input, $attrs)" :value="modelValue">
+  <input v-bind="input" :value="modelValue">
 </template>

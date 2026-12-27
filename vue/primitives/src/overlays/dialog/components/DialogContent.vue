@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -9,7 +10,7 @@ import type { Component } from 'vue';
  * `event.preventDefault()` to keep the dialog open, or to keep focus where
  * it is.
  */
-export interface DialogContentProps {
+export interface DialogContentProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** Keep it rendered while closed too (for your own animations). */
   forceMount?: boolean;
   /** `'alertdialog'` for a dialog that needs an answer. @default 'dialog' */
@@ -29,15 +30,15 @@ export interface DialogContentEmits {
   focusOutside: [event: FocusEvent];
   /** A pointer down or focus outside, emitted before the two above. */
   interactOutside: [event: PointerEvent | MouseEvent | FocusEvent];
+  /** Escape or an outside interaction nobody prevented is closing the dialog. */
+  dismiss: [];
 }
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { injectDialogContext } from '../composables/context';
 import { useDialogContent } from '../composables/useDialogContent';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<DialogContentProps>(), { forceMount: undefined, as: 'div' });
 const emit = defineEmits<DialogContentEmits>();
@@ -52,16 +53,17 @@ const { rendered, element, parts: { content } } = useDialogContent({
   onPointerDownOutside: event => emit('pointerDownOutside', event),
   onFocusOutside: event => emit('focusOutside', event),
   onInteractOutside: event => emit('interactOutside', event),
+  onDismiss: () => emit('dismiss'),
 });
 
 defineExpose({ element });
 </script>
 
 <template>
-  <div v-if="as === 'div' && rendered" v-bind="mergeProps(content, $attrs)" :ref="content.ref">
+  <div v-if="as === 'div' && rendered" v-bind="content" :ref="content.ref">
     <slot />
   </div>
-  <component :is="as" v-else-if="as !== 'div' && rendered" v-bind="mergeProps(content, $attrs)" :ref="content.ref">
+  <component :is="as" v-else-if="as !== 'div' && rendered" v-bind="content" :ref="content.ref">
     <slot />
   </component>
 </template>

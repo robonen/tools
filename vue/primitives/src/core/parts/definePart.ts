@@ -8,7 +8,8 @@ import { computed, shallowRef } from 'vue';
  * re-binds. Accepts a component instance too and takes its `$el`.
  */
 export function useElement<El extends Element = HTMLElement>(): { el: ShallowRef<El | null>; setRef: PartRef } {
-  const el = shallowRef<El | null>(null);
+  // Annotated: with a generic `El`, `shallowRef<El | null>` would pick the overload for refs.
+  const el = shallowRef(null) as ShallowRef<El | null>;
 
   const setRef: PartRef = (value) => {
     const node = value !== null && typeof value === 'object' && '$el' in value

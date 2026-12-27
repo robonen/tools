@@ -70,8 +70,8 @@ describe('switchRoot: generic values', () => {
       truthy: dark,
       falsy: light,
       modelValue: model.value,
-      'onUpdate:modelValue': (v: typeof light) => {
-        model.value = v;
+      'onUpdate:modelValue': (v: unknown) => {
+        model.value = v as typeof light;
       },
     })), { attachTo: document.body }));
     await w.get('[role="switch"]').trigger('click');

@@ -90,8 +90,17 @@ describe(mergeOntoElement, () => {
     expect(fn).toHaveBeenCalledTimes(1);
   });
 
+  it('takes the array of v-bind="props" with its own @click: own first, the part once', () => {
+    const calls: string[] = [];
+    const part = () => calls.push('part');
+    const out = mergeOntoElement({ onClick: part }, { onClick: [part, () => calls.push('own')] });
+    (out.onClick as (e: Event) => void)(click());
+    expect(calls).toEqual(['own', 'part']);
+  });
+
   it('combines class and style', () => {
-    expect(mergeOntoElement({ class: 'a' }, { class: 'b' }).class).toEqual(['a', 'b']);
+    expect(mergeOntoElement({ class: 'a' }, { class: 'b' }).class).toBe('a b');
+    expect(mergeOntoElement({ style: { top: '1px' } }, { style: 'color: red' }).style).toEqual({ top: '1px', color: 'red' });
   });
 
   it('keeps the part value when the element passes undefined', () => {

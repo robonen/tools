@@ -56,8 +56,8 @@ const theme = ref<'dark' | 'light'>('light');
       </span>
       <SwitchRoot
         v-model="theme"
-        truthy="dark"
-        falsy="light"
+        :truthy="'dark' as const"
+        :falsy="'light' as const"
         aria-label="Theme"
         class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:bg-fg focus-visible:ring-2 focus-visible:ring-ring"
       >

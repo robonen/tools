@@ -6,3 +6,4 @@ export { useFocusScope, type UseFocusScopeOptions, type UseFocusScopeReturn } fr
 export { type CollectionItem, useCollection, type UseCollectionReturn } from './useCollection';
 export { type SelectionBehavior, type SelectionBy, useListSelection, type UseListSelectionOptions, type UseListSelectionReturn } from './useListSelection';
 export { useTypeahead, type UseTypeaheadOptions } from './useTypeahead';
+export { useIsUsingKeyboard } from './useIsUsingKeyboard';

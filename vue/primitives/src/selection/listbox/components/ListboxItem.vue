@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -6,7 +7,7 @@ import type { Component } from 'vue';
  * while it is highlighted. Carries `data-state` (`checked`/`unchecked`),
  * `data-highlighted` and `data-disabled` for styling.
  */
-export interface ListboxItemProps<V = unknown> {
+export interface ListboxItemProps<V = unknown> extends /* @vue-ignore */ PrimitiveAttributes {
   value: V;
   disabled?: boolean;
   /** The text typeahead matches. @default its text content */
@@ -22,12 +23,10 @@ export interface ListboxItemProps<V = unknown> {
 </script>
 
 <script setup lang="ts" generic="V = unknown">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { injectListboxContext, provideListboxOptionContext } from '../composables/context';
 import { useListboxOption } from '../composables/useListboxOption';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<ListboxItemProps<V>>(), { disabled: undefined, as: 'div' });
 
@@ -51,10 +50,10 @@ provideListboxOptionContext({ selected });
   <TemplateMerge v-if="as === 'template'" :part="option">
     <slot :props="option" :selected="selected" :highlighted="highlighted" />
   </TemplateMerge>
-  <div v-else-if="as === 'div'" v-bind="mergeProps(option, $attrs)" :ref="option.ref">
-    <slot :selected="selected" :highlighted="highlighted" />
+  <div v-else-if="as === 'div'" v-bind="option" :ref="option.ref">
+    <slot :props="option" :selected="selected" :highlighted="highlighted" />
   </div>
-  <component :is="as" v-else v-bind="mergeProps(option, $attrs)" :ref="option.ref">
-    <slot :selected="selected" :highlighted="highlighted" />
+  <component :is="as" v-else v-bind="option" :ref="option.ref">
+    <slot :props="option" :selected="selected" :highlighted="highlighted" />
   </component>
 </template>

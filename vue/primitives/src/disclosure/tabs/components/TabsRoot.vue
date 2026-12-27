@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 import type { Keymap } from '@robonen/vue';
 import type { RovingAction } from '../../../core/behaviors/useRovingFocus';
@@ -13,7 +14,7 @@ import type { TabsOrientation, TabsValue } from '../composables/useTabs';
  * stays on the selected tab. With `activationMode: 'manual'` arrows only move
  * focus and Enter or Space selects.
  */
-export interface TabsRootProps<V extends TabsValue = TabsValue> {
+export interface TabsRootProps<V extends TabsValue = TabsValue> extends /* @vue-ignore */ PrimitiveAttributes {
   /** The controlled selected value (`v-model`). */
   modelValue?: V;
   /** The initially selected value while uncontrolled. */
@@ -43,12 +44,10 @@ export interface TabsRootProps<V extends TabsValue = TabsValue> {
 </script>
 
 <script setup lang="ts" generic="V extends TabsValue = TabsValue">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { provideTabsContext } from '../composables/context';
 import { useTabs } from '../composables/useTabs';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TabsRootProps<V>>(), {
   modelValue: undefined,
@@ -84,10 +83,10 @@ const { value: selected } = api;
   <TemplateMerge v-if="as === 'template'" :part="root">
     <slot :props="root" :value="selected" />
   </TemplateMerge>
-  <div v-else-if="as === 'div'" v-bind="mergeProps(root, $attrs)">
-    <slot :value="selected" />
+  <div v-else-if="as === 'div'" v-bind="root">
+    <slot :props="root" :value="selected" />
   </div>
-  <component :is="as" v-else v-bind="mergeProps(root, $attrs)">
-    <slot :value="selected" />
+  <component :is="as" v-else v-bind="root">
+    <slot :props="root" :value="selected" />
   </component>
 </template>

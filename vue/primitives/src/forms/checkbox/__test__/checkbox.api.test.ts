@@ -61,7 +61,7 @@ describe('checkboxRoot: v-model', () => {
     expect(w.emitted('update:modelValue')).toEqual([[true]]);
   });
 
-  it('passes state and value to the slot', async () => {
+  it('passes its part, state and value to the slot', async () => {
     let scope: Record<string, unknown> = {};
     track(mount(CheckboxRoot, {
       props: { defaultValue: 'indeterminate' },
@@ -74,7 +74,7 @@ describe('checkboxRoot: v-model', () => {
       attachTo: document.body,
     }));
     await nextTick();
-    expect(scope).toEqual({ state: 'indeterminate', value: 'indeterminate' });
+    expect(scope).toMatchObject({ state: 'indeterminate', value: 'indeterminate', props: { role: 'checkbox', 'aria-checked': 'mixed' } });
   });
 
   it('exposes the root element', () => {

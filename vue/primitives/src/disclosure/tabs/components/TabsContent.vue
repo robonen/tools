@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 import type { TabsValue } from '../composables/useTabs';
 
@@ -8,7 +9,7 @@ import type { TabsValue } from '../composables/useTabs';
  * stay in the page, `hidden`, with the root's `unmountOnHide: false` or with
  * `forceMount`. A panel selected from the start does not animate in.
  */
-export interface TabsContentProps {
+export interface TabsContentProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** The value of its tab. */
   value: TabsValue;
   /** Keep it rendered while inactive too (still `hidden`). */
@@ -19,11 +20,9 @@ export interface TabsContentProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { injectTabsContext } from '../composables/context';
 import { useTabsContent } from '../composables/useTabsContent';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<TabsContentProps>(), { forceMount: undefined, as: 'div' });
 
@@ -32,14 +31,17 @@ const { parts: { content }, rendered, selected } = useTabsContent({
   value: () => props.value,
   forceMount: () => props.forceMount,
 });
+
+// A single root element (no wrapping <template>), so a parent's scoped styles reach it.
+// No comment at the template root: in development it turns the root into a
+// fragment, and a wrapper's ref would get a text node instead of the element.
 </script>
 
 <template>
-  <!-- A single root element (no wrapping <template>), so a parent's scoped styles reach it. -->
-  <div v-if="as === 'div' && rendered" v-bind="mergeProps(content, $attrs)" :ref="content.ref">
+  <div v-if="as === 'div' && rendered" v-bind="content" :ref="content.ref">
     <slot :selected="selected" />
   </div>
-  <component :is="as" v-else-if="as !== 'div' && rendered" v-bind="mergeProps(content, $attrs)" :ref="content.ref">
+  <component :is="as" v-else-if="as !== 'div' && rendered" v-bind="content" :ref="content.ref">
     <slot :selected="selected" />
   </component>
 </template>

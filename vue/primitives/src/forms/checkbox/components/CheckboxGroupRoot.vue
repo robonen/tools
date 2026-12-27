@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 import type { CheckboxGroupBy } from '../composables/useCheckboxGroup';
 
@@ -11,7 +12,7 @@ import type { CheckboxGroupBy } from '../composables/useCheckboxGroup';
  * `required` asks for at least one. Name the group with `aria-label` or
  * `aria-labelledby`.
  */
-export interface CheckboxGroupRootProps<V = unknown> {
+export interface CheckboxGroupRootProps<V = unknown> extends /* @vue-ignore */ PrimitiveAttributes {
   /** The controlled selection (`v-model`). */
   modelValue?: V[];
   /** Initial selection while uncontrolled, and the one a form reset restores. @default [] */
@@ -47,12 +48,10 @@ export interface CheckboxGroupRootProps<V = unknown> {
 </script>
 
 <script setup lang="ts" generic="V = unknown">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { provideCheckboxGroupContext } from '../composables/context';
 import { useCheckboxGroup } from '../composables/useCheckboxGroup';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<CheckboxGroupRootProps<V>>(), {
   modelValue: undefined,
@@ -92,10 +91,10 @@ const { value } = api;
   <TemplateMerge v-if="as === 'template'" :part="root">
     <slot :props="root" :value="value" />
   </TemplateMerge>
-  <div v-else-if="as === 'div'" v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :value="value" />
+  <div v-else-if="as === 'div'" v-bind="root" :ref="root.ref">
+    <slot :props="root" :value="value" />
   </div>
-  <component :is="as" v-else v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :value="value" />
+  <component :is="as" v-else v-bind="root" :ref="root.ref">
+    <slot :props="root" :value="value" />
   </component>
 </template>

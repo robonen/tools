@@ -17,6 +17,8 @@ export interface UseDialogContentOptions {
   forceMount?: MaybeRefOrGetter<boolean | undefined>;
   /** @default 'dialog' */
   role?: MaybeRefOrGetter<'dialog' | 'alertdialog' | undefined>;
+  /** The id of the element that names it while no title is bound (a popover's trigger). */
+  labelledBy?: MaybeRefOrGetter<string | undefined>;
   /** Escape pressed. `preventDefault()` keeps the dialog open. */
   onEscapeKeyDown?: (event: KeyboardEvent) => void;
   /** A pointer went down outside. `preventDefault()` keeps the dialog open. */
@@ -29,6 +31,8 @@ export interface UseDialogContentOptions {
   onOpenAutoFocus?: (event: Event) => void;
   /** Before focus returns to the trigger on close. `preventDefault()` skips it. */
   onCloseAutoFocus?: (event: Event) => void;
+  /** Escape or an outside interaction nobody prevented is closing the dialog. */
+  onDismiss?: (reason: 'escape' | 'outside', event: Event) => void;
 }
 
 /**
@@ -67,7 +71,7 @@ export function useDialogContent(options: UseDialogContentOptions) {
   // A dialog without a title has no name for screen readers.
   if (__DEV__) {
     watch(active, (el) => {
-      if (el && !dialog.hasTitle.value)
+      if (el && !dialog.hasTitle.value && toValue(options.labelledBy) === undefined)
         console.warn('DialogContent needs a DialogTitle (the title part) so screen readers can name the dialog. Hide it visually instead of leaving it out.');
     }, { flush: 'post' });
   }
@@ -143,6 +147,7 @@ export function useDialogContent(options: UseDialogContentOptions) {
         event.preventDefault();
     },
     onDismiss: (reason, event) => {
+      options.onDismiss?.(reason, event);
       dialog.setOpen(false, { reason, source: 'user', event });
     },
   });
@@ -159,7 +164,7 @@ export function useDialogContent(options: UseDialogContentOptions) {
     id: dialog.contentId.value,
     role: toValue(options.role) ?? 'dialog',
     'aria-modal': modal.value ? 'true' : undefined,
-    'aria-labelledby': dialog.hasTitle.value ? dialog.titleId.value : undefined,
+    'aria-labelledby': dialog.hasTitle.value ? dialog.titleId.value : toValue(options.labelledBy),
     'aria-describedby': dialog.hasDescription.value ? dialog.descriptionId.value : undefined,
     'data-state': dialog.open.value ? 'open' : 'closed',
     tabindex: focusScope.tabindex,

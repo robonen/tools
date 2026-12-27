@@ -105,9 +105,9 @@ describe('useSwitch (logic)', () => {
   it('describes the form input', () => {
     const name = ref<string | undefined>();
     const { result, stop } = runComposable(() => useSwitch<'on' | 'off'>({ name, truthy: 'on', falsy: 'off', defaultValue: 'on' }));
-    expect(result.hasInput()).toBe(false);
+    expect(result.hasInput.value).toBe(false);
     name.value = 'theme';
-    expect(result.hasInput()).toBe(true);
+    expect(result.hasInput.value).toBe(true);
     expect(result.parts.input.value).toMatchObject({ type: 'checkbox', name: 'theme', value: 'on', checked: true, tabindex: -1 });
     stop();
   });

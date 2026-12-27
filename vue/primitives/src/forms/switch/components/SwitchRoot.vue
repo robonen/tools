@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 import type { Keymap } from '@robonen/vue';
 import type { SwitchAction } from '../composables/useSwitch';
@@ -15,7 +16,7 @@ import type { SwitchAction } from '../composables/useSwitch';
  * Use `as="template"` with the slot's `props` to render your own element:
  * `<SwitchRoot as="template" v-slot="{ props }"><MyButton v-bind="props" :ref="props.ref" /></SwitchRoot>`.
  */
-export interface SwitchRootProps<T = boolean> {
+export interface SwitchRootProps<T = boolean> extends /* @vue-ignore */ PrimitiveAttributes {
   /** The controlled value (`v-model`). */
   modelValue?: T;
   /** Value of the "on" state. @default true */
@@ -48,12 +49,10 @@ export interface SwitchRootProps<T = boolean> {
 </script>
 
 <script setup lang="ts" generic="T = boolean">
-import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { provideSwitchContext } from '../composables/context';
 import { useSwitch } from '../composables/useSwitch';
 
-defineOptions({ inheritAttrs: false });
 
 const props = withDefaults(defineProps<SwitchRootProps<T>>(), {
   modelValue: undefined,
@@ -86,24 +85,27 @@ provideSwitchContext(api as never);
 defineExpose({ element: api.element });
 
 const { root, input } = api.parts;
-const { checked } = api;
+const { checked, hasInput } = api;
+
+// One root element in every mode but "template", so a parent's scoped styles reach it. The form
+// input is inert inside the root; next to it for your own element.
+// No comment at the template root: in development it turns the root into a
+// fragment, and a wrapper's ref would get a text node instead of the element.
 </script>
 
 <template>
-  <!-- One root element in every mode but "template", so a parent's scoped styles reach it.
-       The form input is inert inside the root; next to it for your own element. -->
   <template v-if="as === 'template'">
     <TemplateMerge :part="root">
       <slot :props="root" :checked="checked" :value="api.value.value" />
     </TemplateMerge>
-    <input v-if="api.hasInput()" v-bind="input" :ref="input.ref">
+    <input v-if="hasInput" v-bind="input" :ref="input.ref">
   </template>
-  <button v-else-if="as === 'button'" v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :checked="checked" :value="api.value.value" />
-    <input v-if="api.hasInput()" v-bind="input" :ref="input.ref">
+  <button v-else-if="as === 'button'" v-bind="root" :ref="root.ref">
+    <slot :props="root" :checked="checked" :value="api.value.value" />
+    <input v-if="hasInput" v-bind="input" :ref="input.ref">
   </button>
-  <component :is="as" v-else v-bind="mergeProps(root, $attrs)" :ref="root.ref">
-    <slot :checked="checked" :value="api.value.value" />
-    <input v-if="api.hasInput()" v-bind="input" :ref="input.ref">
+  <component :is="as" v-else v-bind="root" :ref="root.ref">
+    <slot :props="root" :checked="checked" :value="api.value.value" />
+    <input v-if="hasInput" v-bind="input" :ref="input.ref">
   </component>
 </template>

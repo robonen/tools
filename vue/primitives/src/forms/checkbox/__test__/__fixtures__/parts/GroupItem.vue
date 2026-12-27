@@ -16,5 +16,5 @@ const { state, parts: { root, indicator, input }, hasInput } = useCheckbox({
   <button v-bind="root" :ref="root.ref" :aria-label="label">
     <span v-if="state !== false" v-bind="indicator">{{ state === 'indeterminate' ? '–' : '✓' }}</span>
   </button>
-  <input v-if="hasInput()" v-bind="input" :ref="input.ref">
+  <input v-if="hasInput" v-bind="input" :ref="input.ref">
 </template>

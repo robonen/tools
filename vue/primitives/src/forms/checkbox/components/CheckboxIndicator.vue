@@ -1,4 +1,5 @@
 <script lang="ts">
+import type { PrimitiveAttributes } from '../../../core/primitive';
 import type { Component } from 'vue';
 
 /**
@@ -8,7 +9,7 @@ import type { Component } from 'vue';
  * slot's `state` tells which one to show. `forceMount` keeps it rendered in
  * every state.
  */
-export interface CheckboxIndicatorProps {
+export interface CheckboxIndicatorProps extends /* @vue-ignore */ PrimitiveAttributes {
   /** Keep it rendered while unchecked too (for your own animations). */
   forceMount?: boolean;
   /** The element to render. @default 'span' */
@@ -17,24 +18,25 @@ export interface CheckboxIndicatorProps {
 </script>
 
 <script setup lang="ts">
-import { mergeProps } from 'vue';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { injectCheckboxContext } from '../composables/context';
 
-defineOptions({ inheritAttrs: false });
 
 const { as = 'span', forceMount = false } = defineProps<CheckboxIndicatorProps>();
 
 const { parts: { indicator }, state } = injectCheckboxContext();
 const { isPresent, setRef } = usePresence(() => state.value !== false);
+
+// A single root element (no wrapping <template>), so a parent's scoped styles reach it.
+// No comment at the template root: in development it turns the root into a
+// fragment, and a wrapper's ref would get a text node instead of the element.
 </script>
 
 <template>
-  <!-- A single root element (no wrapping <template>), so a parent's scoped styles reach it. -->
-  <span v-if="as === 'span' && (forceMount || isPresent)" v-bind="mergeProps(indicator, $attrs)" :ref="setRef">
+  <span v-if="as === 'span' && (forceMount || isPresent)" v-bind="indicator" :ref="setRef">
     <slot :state="state" />
   </span>
-  <component :is="as" v-else-if="as !== 'span' && (forceMount || isPresent)" v-bind="mergeProps(indicator, $attrs)" :ref="setRef">
+  <component :is="as" v-else-if="as !== 'span' && (forceMount || isPresent)" v-bind="indicator" :ref="setRef">
     <slot :state="state" />
   </component>
 </template>

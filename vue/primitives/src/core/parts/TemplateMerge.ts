@@ -58,7 +58,8 @@ export function TemplateMerge(props: TemplateMergeProps, ctx: FunctionalContext)
   const cloned = cloneVNode(child, props.part.ref ? { ref: props.part.ref as never } : null, true);
   cloned.props = mergeOntoElement(props.part, child.props);
   cloned.patchFlag |= FULL_PROPS;
-  cloned.dynamicProps = null;
+  // Internal VNode field, not in the public type: full props replace the per-key patch list.
+  (cloned as typeof cloned & { dynamicProps: string[] | null }).dynamicProps = null;
 
   return cloned;
 }

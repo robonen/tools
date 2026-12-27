@@ -31,7 +31,7 @@ export function useGraceArea(
 ) {
   const pointerGraceArea = ref<Polygon | null>(null);
 
-  let resetTimer = 0;
+  let resetTimer: ReturnType<typeof setTimeout> | 0 = 0;
   const exitListeners = new Set<() => void>();
 
   function clearResetTimer() {

@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { DismissableLayerElement } from './dismissableStack';
 import { useClickOutside, useEscapeKey, useEventListener } from '@robonen/vue';
-import { computed, onWatcherCleanup, toValue, watch } from 'vue';
+import { computed, effectScope, onWatcherCleanup, toValue, watch } from 'vue';
 import { dismissableLayerStack, dismissableLayerVersion } from './dismissableStack';
 
 export type DismissReason = 'escape' | 'outside';
@@ -30,27 +30,32 @@ export interface UseDismissableOptions {
 /** Escape handlers of the active layers. */
 const escapeHandlers = new WeakMap<DismissableLayerElement, (event: KeyboardEvent) => void>();
 let escapeUsers = 0;
-let stopEscape: (() => void) | undefined;
+let escapeScope: ReturnType<typeof effectScope> | undefined;
 
 /**
  * One Escape listener for every active layer, routed to the top of the layer
  * stack: the toolkit's Escape stack calls the handler registered last, which
- * is not the top layer when a parent and a child open together.
+ * is not the top layer when a parent and a child open together. Runs in a
+ * detached scope so closing the first layer does not dispose the shared listener
+ * while a second layer is still open.
  */
 function listenForEscape(): () => void {
   if (escapeUsers++ === 0) {
-    stopEscape = useEscapeKey((event) => {
-      const top = dismissableLayerStack.top();
+    escapeScope = effectScope(true);
+    escapeScope.run(() => {
+      useEscapeKey((event) => {
+        const top = dismissableLayerStack.top();
 
-      if (top)
-        escapeHandlers.get(top)?.(event);
+        if (top)
+          escapeHandlers.get(top)?.(event);
+      });
     });
   }
 
   return () => {
     if (--escapeUsers === 0) {
-      stopEscape?.();
-      stopEscape = undefined;
+      escapeScope?.stop();
+      escapeScope = undefined;
     }
   };
 }

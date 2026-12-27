@@ -1,4 +1,5 @@
 import type { PartBindings } from './types';
+import { normalizeClass, normalizeStyle } from 'vue';
 
 type Handler = (event: Event) => void;
 
@@ -15,6 +16,22 @@ function chain(first: Handler, second: Handler): Handler {
     if (!event.defaultPrevented)
       second(event);
   };
+}
+
+// `v-bind="props" @click="…"` reaches here as one array: the part's handler and the element's.
+// The part's copy is dropped (it is chained below), the rest run in order.
+function ownHandler(value: unknown, fromPart: unknown): Handler {
+  if (!Array.isArray(value))
+    return value as Handler;
+
+  const handlers = (value as Handler[]).filter(handler => handler !== fromPart);
+
+  return handlers.length === 1
+    ? handlers[0]!
+    : (event) => {
+        for (const handler of handlers)
+          handler(event);
+      };
 }
 
 /**
@@ -42,9 +59,12 @@ export function mergeOntoElement(part: PartBindings, own: Record<string, unknown
     if (fromPart === undefined || fromPart === value || value === undefined)
       out[key] = value === undefined ? fromPart : value;
     else if (isHandlerKey(key))
-      out[key] = chain(value as Handler, fromPart as Handler);
-    else if (key === 'class' || key === 'style')
-      out[key] = [fromPart, value];
+      out[key] = chain(ownHandler(value, fromPart), fromPart as Handler);
+    // Normalized here: these props go onto a cloned vnode without Vue normalizing them again.
+    else if (key === 'class')
+      out[key] = normalizeClass([fromPart, value]);
+    else if (key === 'style')
+      out[key] = normalizeStyle([fromPart, value]);
     else
       out[key] = value;
   }

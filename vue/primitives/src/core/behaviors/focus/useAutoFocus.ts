@@ -10,7 +10,7 @@ import {
 import type { FocusScopeAPI } from './focusScopeStack';
 import type { Ref } from 'vue';
 import { createFocusScopesStack } from './focusScopeStack';
-import { onWatcherCleanup, watchPostEffect } from 'vue';
+import { onWatcherCleanup, watch } from 'vue';
 
 function dispatchCancelableEvent(
   container: HTMLElement,
@@ -32,8 +32,10 @@ export function useAutoFocus(
 ) {
   const stack = createFocusScopesStack();
 
-  watchPostEffect(() => {
-    const el = container.value;
+  // Only the container is a dependency: moving focus runs other components' handlers synchronously
+  // (a sibling overlay dismissing itself), and an effect would track what they read and rerun on it,
+  // sending a stray unmount event.
+  watch(container, (el) => {
     if (!el) return;
 
     stack.add(focusScope);
@@ -53,11 +55,11 @@ export function useAutoFocus(
     onWatcherCleanup(() => {
       const event = dispatchCancelableEvent(el, AUTOFOCUS_ON_UNMOUNT, onUnmountAutoFocus);
 
-      if (!event.defaultPrevented) {
+      if (!event.defaultPrevented && !focusScope.paused) {
         focus(previouslyFocusedElement ?? document.body, { select: true });
       }
 
       stack.remove(focusScope);
     });
-  });
+  }, { immediate: true, flush: 'post' });
 }

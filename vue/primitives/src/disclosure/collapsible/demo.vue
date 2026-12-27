@@ -8,8 +8,8 @@ import {
 
 const open = ref(false);
 
-const commits = [
-  { id: 'a1c3f9', msg: 'Reflect open state via data-state' },
+const latest = { id: 'a1c3f9', msg: 'Reflect open state via data-state' };
+const older = [
   { id: 'b7e2d4', msg: 'Wire aria-controls to content id' },
   { id: 'c0f8a1', msg: 'Animate the height from --collapsible-content-height' },
 ];
@@ -41,13 +41,13 @@ const commits = [
     </div>
 
     <div class="mt-2 rounded-lg border border-border bg-bg px-3 py-2 font-mono text-xs text-fg-muted">
-      <span class="text-emerald-600 dark:text-emerald-400">{{ commits[0].id }}</span>
-      {{ commits[0].msg }}
+      <span class="text-emerald-600 dark:text-emerald-400">{{ latest.id }}</span>
+      {{ latest.msg }}
     </div>
 
     <CollapsibleContent class="collapsible-demo-content">
       <div
-        v-for="commit in commits.slice(1)"
+        v-for="commit in older"
         :key="commit.id"
         class="mt-1.5 rounded-lg border border-border bg-bg px-3 py-2 font-mono text-xs text-fg-muted"
       >

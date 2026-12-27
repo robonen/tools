@@ -1,5 +1,5 @@
 export { default as ListboxRoot } from './components/ListboxRoot.vue';
-export type { ListboxRootProps } from './components/ListboxRoot.vue';
+export type { ListboxModel, ListboxRootProps } from './components/ListboxRoot.vue';
 export { default as ListboxContent } from './components/ListboxContent.vue';
 export type { ListboxContentProps } from './components/ListboxContent.vue';
 export { default as ListboxItem } from './components/ListboxItem.vue';

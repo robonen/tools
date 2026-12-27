@@ -1,17 +1,18 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import { onScopeDispose, shallowRef, toValue } from 'vue';
-import { useEventListener } from '@robonen/vue';
+import type { FlowContext } from './context';
+import type { InternalNode, XYPosition } from './types';
 import { clamp } from '@robonen/stdlib';
-import type { FlowContext } from '../context';
-import type { InternalNode, XYPosition } from '../types';
-import { snapPoint } from '../utils';
+import { useEventListener } from '@robonen/vue';
+import { onScopeDispose, shallowRef, toValue } from 'vue';
 import { capturePointer, releasePointer } from './dom';
+import { snapPoint } from './utils';
 
 /** Constrain a dragged position by a node's `extent` (parent box or explicit rect). */
 function applyExtent(pos: XYPosition, node: InternalNode, lookup: Map<string, InternalNode>): XYPosition {
   if (node.extent === 'parent' && node.parentId) {
     const parent = lookup.get(node.parentId);
-    if (!parent) return pos;
+    if (!parent)
+      return pos;
     return {
       x: clamp(pos.x, 0, Math.max(0, parent.measured.width - node.measured.width)),
       y: clamp(pos.y, 0, Math.max(0, parent.measured.height - node.measured.height)),
@@ -48,7 +49,7 @@ const DOUBLE_CLICK_MS = 350;
  * that never crosses `threshold` stays a click (selection handled elsewhere).
  */
 export function useNodeDrag(
-  target: Ref<HTMLElement | undefined>,
+  target: Ref<HTMLElement | null | undefined>,
   ctx: FlowContext,
   nodeId: MaybeRefOrGetter<string>,
   options: NodeDragOptions = {},
@@ -70,7 +71,8 @@ export function useNodeDrag(
   const nextPositions = new Map<string, XYPosition>();
 
   function eligible(): boolean {
-    if (!ctx.interactive.value || !ctx.nodesDraggable.value) return false;
+    if (!ctx.interactive.value || !ctx.nodesDraggable.value)
+      return false;
     const node = ctx.nodeLookup.value.get(toValue(nodeId));
     return !!node && node.draggable !== false;
   }
@@ -87,7 +89,7 @@ export function useNodeDrag(
     return set;
   }
 
-  function flush() {
+  function flush(): void {
     rafId = null;
     const dx = (lastX - startX) / ctx.viewport.value.zoom;
     const dy = (lastY - startY) / ctx.viewport.value.zoom;
@@ -97,32 +99,40 @@ export function useNodeDrag(
     next.clear();
     for (const [id, start] of snapshot) {
       let pos: XYPosition = { x: start.x + dx, y: start.y + dy };
-      if (snap) pos = snapPoint(pos, grid);
+      if (snap)
+        pos = snapPoint(pos, grid);
       const node = ctx.nodeLookup.value.get(id);
-      if (node?.extent) pos = applyExtent(pos, node, ctx.nodeLookup.value);
+      if (node?.extent)
+        pos = applyExtent(pos, node, ctx.nodeLookup.value);
       next.set(id, pos);
     }
     ctx.updateNodePositions(next, true);
   }
 
-  function schedule() {
-    if (rafId === null) rafId = requestAnimationFrame(flush);
+  function schedule(): void {
+    if (rafId === null)
+      rafId = requestAnimationFrame(flush);
   }
 
   onScopeDispose(() => {
-    if (rafId !== null) cancelAnimationFrame(rafId);
+    if (rafId !== null)
+      cancelAnimationFrame(rafId);
   });
 
   useEventListener(target, 'pointerdown', (event: PointerEvent) => {
-    if (event.button !== 0) return;
-    if (event.target instanceof Element && event.target.closest(NO_DRAG_SELECTOR)) return;
+    if (event.button !== 0)
+      return;
+    if (event.target instanceof Element && event.target.closest(NO_DRAG_SELECTOR))
+      return;
     // Always stop the pane from treating this as a pan, even when not draggable.
     event.stopPropagation();
-    if (!eligible()) return;
+    if (!eligible())
+      return;
 
     const id = toValue(nodeId);
     snapshot = collectDragSet(id);
-    if (snapshot.size === 0) return;
+    if (snapshot.size === 0)
+      return;
 
     pointerId = event.pointerId;
     startX = lastX = event.clientX;
@@ -132,20 +142,23 @@ export function useNodeDrag(
   });
 
   useEventListener(target, 'pointermove', (event: PointerEvent) => {
-    if (pointerId !== event.pointerId || snapshot.size === 0) return;
+    if (pointerId !== event.pointerId || snapshot.size === 0)
+      return;
     lastX = event.clientX;
     lastY = event.clientY;
 
     if (!started) {
-      if (Math.abs(lastX - startX) < threshold && Math.abs(lastY - startY) < threshold) return;
+      if (Math.abs(lastX - startX) < threshold && Math.abs(lastY - startY) < threshold)
+        return;
       started = true;
       dragging.value = true;
     }
     schedule();
   });
 
-  function endDrag(event: PointerEvent) {
-    if (pointerId !== event.pointerId) return;
+  function endDrag(event: PointerEvent): void {
+    if (pointerId !== event.pointerId)
+      return;
     releasePointer(target.value, event.pointerId);
     if (rafId !== null) {
       cancelAnimationFrame(rafId);

@@ -17,7 +17,7 @@ interface NodeData {
   hint?: string;
 }
 
-const nodes = ref<FlowNode<NodeData>[]>([
+const nodes = ref<FlowNode[]>([
   { id: 'group', type: 'group', position: { x: 380, y: 220 }, width: 360, height: 190, data: { label: 'Processing pipeline' }, selectable: true, draggable: true },
   { id: 'src', type: 'input', position: { x: 60, y: 120 }, data: { label: 'Source', hint: 'HTTP ingest' } },
   { id: 'norm', type: 'process', position: { x: 24, y: 60 }, parentId: 'group', extent: 'parent', data: { label: 'Normalize' } },
@@ -34,9 +34,12 @@ const edges = ref<FlowEdge[]>([
   { id: 'e-score-sink', source: 'score', target: 'sink', type: 'labeled', label: 'anomalies', markerEnd: { type: 'arrowclosed' } },
 ]);
 
+// Node slots hand `data` over untyped: read it as this demo's node data.
+const info = (data: unknown) => data as NodeData | undefined;
+
 const flow = useTemplateRef<InstanceType<typeof FlowRoot>>('flow');
 const selectedCount = computed(() => {
-  const sel = flow.value?.selection?.value;
+  const sel = flow.value?.selection;
   return sel ? sel.nodes.size + sel.edges.size : 0;
 });
 
@@ -78,7 +81,7 @@ function duplicateNode(id: string) {
           class="relative size-full rounded-xl border-2 border-dashed bg-accent/5"
           :class="selected ? 'border-accent' : 'border-border'"
         >
-          <span class="absolute left-3 top-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{{ data?.label }}</span>
+          <span class="absolute left-3 top-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{{ info(data)?.label }}</span>
           <FlowNodeResizer :min-width="220" :min-height="140" />
         </div>
       </template>
@@ -89,8 +92,8 @@ function duplicateNode(id: string) {
           class="relative flex min-w-[150px] flex-col rounded-lg border-l-4 border-l-success bg-bg px-4 py-2.5 shadow-sm transition"
           :class="selected ? 'border border-accent ring-2 ring-ring' : 'border border-border'"
         >
-          <span class="text-sm font-semibold text-fg">{{ data?.label }}</span>
-          <span v-if="data?.hint" class="text-xs text-fg-muted">{{ data.hint }}</span>
+          <span class="text-sm font-semibold text-fg">{{ info(data)?.label }}</span>
+          <span v-if="info(data)?.hint" class="text-xs text-fg-muted">{{ info(data)?.hint }}</span>
           <FlowHandle type="source" position="right" class="flow-handle" />
           <FlowNodeToolbar class="flow-toolbar">
             <button type="button" class="flow-tool-btn" @click="duplicateNode(id)">Duplicate</button>
@@ -106,7 +109,7 @@ function duplicateNode(id: string) {
           :class="selected ? 'border border-accent ring-2 ring-ring' : 'border border-border'"
         >
           <FlowHandle type="target" position="left" class="flow-handle" />
-          {{ data?.label }}
+          {{ info(data)?.label }}
           <FlowHandle type="source" position="right" class="flow-handle" />
           <FlowNodeToolbar class="flow-toolbar">
             <button type="button" class="flow-tool-btn" @click="duplicateNode(id)">Duplicate</button>
@@ -121,8 +124,8 @@ function duplicateNode(id: string) {
           class="relative flex min-w-[150px] flex-col rounded-lg border-r-4 border-r-accent bg-bg px-4 py-2.5 shadow-sm transition"
           :class="selected ? 'border border-accent ring-2 ring-ring' : 'border border-border'"
         >
-          <span class="text-sm font-semibold text-fg">{{ data?.label }}</span>
-          <span v-if="data?.hint" class="text-xs text-fg-muted">{{ data.hint }}</span>
+          <span class="text-sm font-semibold text-fg">{{ info(data)?.label }}</span>
+          <span v-if="info(data)?.hint" class="text-xs text-fg-muted">{{ info(data)?.hint }}</span>
           <FlowHandle type="target" position="left" class="flow-handle" />
         </div>
       </template>

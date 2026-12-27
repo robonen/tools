@@ -1,6 +1,6 @@
-import type { FlowContext } from '../context';
-import type { FlowEdge, InternalNode, Viewport, XYPosition } from '../types';
-import { clampZoom, fitViewTransform, getNodesBounds, zoomAtPointer } from '../utils';
+import type { FlowContext } from './context';
+import type { FlowEdge, InternalNode, Viewport, XYPosition } from './types';
+import { clampZoom, fitViewTransform, getNodesBounds, zoomAtPointer } from './utils';
 
 export interface FitViewParams {
   /** Fractional inset on each side, 0–1. @default 0.1 */
@@ -47,7 +47,8 @@ export function useViewportApi(ctx: FlowContext): FlowApi {
   function zoomBy(factor: number): void {
     const vp = ctx.viewport.value;
     const next = clampZoom(vp.zoom * factor, ctx.minZoom.value, ctx.maxZoom.value);
-    if (next === vp.zoom) return;
+    if (next === vp.zoom)
+      return;
     ctx.viewport.value = zoomAtPointer(vp, center(), next);
   }
 
@@ -63,12 +64,14 @@ export function useViewportApi(ctx: FlowContext): FlowApi {
     },
     fitView: (params = {}) => {
       const rect = ctx.paneRect.value;
-      if (rect.width === 0 || rect.height === 0) return;
+      if (rect.width === 0 || rect.height === 0)
+        return;
       const all = [...ctx.nodeLookup.value.values()].filter(n => !n.hidden);
       const subset = params.nodes
         ? all.filter(n => params.nodes!.includes(n.id))
         : all;
-      if (subset.length === 0) return;
+      if (subset.length === 0)
+        return;
       const bounds = getNodesBounds(subset);
       ctx.viewport.value = fitViewTransform(bounds, { width: rect.width, height: rect.height }, {
         padding: params.padding ?? 0.1,

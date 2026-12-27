@@ -1,26 +1,26 @@
-import type { Ref } from 'vue';
-import { onScopeDispose, shallowRef } from 'vue';
+import type { MaybeRefOrGetter, Ref } from 'vue';
+import type { FlowContext } from './context';
+import type { Viewport } from './types';
 import { useEventListener } from '@robonen/vue';
-import type { FlowContext } from '../context';
-import type { Viewport } from '../types';
-import { clampZoom, wheelToZoomFactor, zoomAtPointer } from '../utils';
+import { onScopeDispose, shallowRef, toValue } from 'vue';
 import { capturePointer, releasePointer } from './dom';
+import { clampZoom, wheelToZoomFactor, zoomAtPointer } from './utils';
 
 export interface PanZoomOptions {
   /** Wheel scroll zooms toward the pointer. @default true */
-  zoomOnScroll?: boolean;
+  zoomOnScroll?: MaybeRefOrGetter<boolean | undefined>;
   /** Trackpad pinch (ctrl+wheel) zooms. @default true */
-  zoomOnPinch?: boolean;
+  zoomOnPinch?: MaybeRefOrGetter<boolean | undefined>;
   /** Wheel scroll pans instead of zooms (pinch still zooms). @default false */
-  panOnScroll?: boolean;
+  panOnScroll?: MaybeRefOrGetter<boolean | undefined>;
   /** Scroll-pan speed multiplier. @default 0.5 */
-  panOnScrollSpeed?: number;
+  panOnScrollSpeed?: MaybeRefOrGetter<number | undefined>;
   /** Drag the empty pane to pan. @default true */
-  panOnDrag?: boolean;
+  panOnDrag?: MaybeRefOrGetter<boolean | undefined>;
   /** Double-click zooms in toward the pointer. @default true */
-  zoomOnDoubleClick?: boolean;
+  zoomOnDoubleClick?: MaybeRefOrGetter<boolean | undefined>;
   /** Factor applied per double-click. @default 1.2 */
-  doubleClickZoomFactor?: number;
+  doubleClickZoomFactor?: MaybeRefOrGetter<number | undefined>;
 }
 
 /** True if the event target opts out of panning via a `.nopan` ancestor. */
@@ -34,28 +34,18 @@ function isPanBlocked(target: EventTarget | null): boolean {
  * so a burst of wheel/pointer events never causes more than one layout write.
  *
  * Node drag stops propagation on its own pointerdown, so any pointerdown that
- * reaches the pane is a pan (or, later, a marquee — gated by the caller).
+ * reaches the pane is a pan (or a marquee — gated by the caller).
  */
 export function usePanZoom(
-  target: Ref<HTMLElement | undefined>,
+  target: Ref<HTMLElement | null | undefined>,
   ctx: FlowContext,
   options: PanZoomOptions = {},
 ): { isPanning: Readonly<Ref<boolean>>; panningRef: Ref<boolean> } {
-  const {
-    zoomOnScroll = true,
-    zoomOnPinch = true,
-    panOnScroll = false,
-    panOnScrollSpeed = 0.5,
-    panOnDrag = true,
-    zoomOnDoubleClick = true,
-    doubleClickZoomFactor = 1.2,
-  } = options;
-
   // ── RAF-batched viewport writes ──────────────────────────────────────────
   let rafId: number | null = null;
   let pending: Viewport | null = null;
 
-  function flush() {
+  function flush(): void {
     rafId = null;
     if (pending) {
       ctx.viewport.value = pending;
@@ -63,9 +53,10 @@ export function usePanZoom(
     }
   }
 
-  function schedule(next: Viewport) {
+  function schedule(next: Viewport): void {
     pending = next;
-    if (rafId === null) rafId = requestAnimationFrame(flush);
+    if (rafId === null)
+      rafId = requestAnimationFrame(flush);
   }
 
   /** Latest known viewport, including any not-yet-flushed pending value. */
@@ -74,7 +65,8 @@ export function usePanZoom(
   }
 
   onScopeDispose(() => {
-    if (rafId !== null) cancelAnimationFrame(rafId);
+    if (rafId !== null)
+      cancelAnimationFrame(rafId);
   });
 
   function paneOffset(event: { clientX: number; clientY: number }) {
@@ -84,8 +76,15 @@ export function usePanZoom(
 
   // ── wheel ────────────────────────────────────────────────────────────────
   useEventListener(target, 'wheel', (event: WheelEvent) => {
-    if (!ctx.interactive.value) return;
-    if (event.target instanceof Element && event.target.closest('.nowheel')) return;
+    if (!ctx.interactive.value)
+      return;
+    if (event.target instanceof Element && event.target.closest('.nowheel'))
+      return;
+
+    const zoomOnPinch = toValue(options.zoomOnPinch) ?? true;
+    const zoomOnScroll = toValue(options.zoomOnScroll) ?? true;
+    const panOnScroll = toValue(options.panOnScroll) ?? false;
+    const panOnScrollSpeed = toValue(options.panOnScrollSpeed) ?? 0.5;
 
     const pinch = event.ctrlKey;
     const shouldZoom = pinch ? zoomOnPinch : zoomOnScroll && !panOnScroll;
@@ -96,12 +95,15 @@ export function usePanZoom(
       const vp = current();
       const factor = wheelToZoomFactor(event);
       const newZoom = clampZoom(vp.zoom * factor, ctx.minZoom.value, ctx.maxZoom.value);
-      if (newZoom === vp.zoom) return;
+      if (newZoom === vp.zoom)
+        return;
       schedule(zoomAtPointer(vp, paneOffset(event), newZoom));
       return;
     }
 
-    // Scroll-pan.
+    if (!panOnScroll)
+      return;
+
     const vp = current();
     schedule({
       zoom: vp.zoom,
@@ -119,11 +121,16 @@ export function usePanZoom(
   let pointerId = -1;
 
   useEventListener(target, 'pointerdown', (event: PointerEvent) => {
-    if (!panOnDrag || !ctx.interactive.value) return;
-    if (event.button !== 0 && event.button !== 1) return;
+    const panOnDrag = toValue(options.panOnDrag) ?? true;
+    if (!panOnDrag || !ctx.interactive.value)
+      return;
+    if (event.button !== 0 && event.button !== 1)
+      return;
     // Shift + drag is reserved for marquee selection.
-    if (event.button === 0 && event.shiftKey) return;
-    if (isPanBlocked(event.target)) return;
+    if (event.button === 0 && event.shiftKey)
+      return;
+    if (isPanBlocked(event.target))
+      return;
 
     const vp = current();
     startX = event.clientX;
@@ -136,7 +143,8 @@ export function usePanZoom(
   });
 
   useEventListener(target, 'pointermove', (event: PointerEvent) => {
-    if (!panningRef.value || event.pointerId !== pointerId) return;
+    if (!panningRef.value || event.pointerId !== pointerId)
+      return;
     const vp = current();
     schedule({
       zoom: vp.zoom,
@@ -145,8 +153,13 @@ export function usePanZoom(
     });
   });
 
-  function endPan(event: PointerEvent) {
-    if (!panningRef.value || event.pointerId !== pointerId) return;
+  function endPan(event: PointerEvent): void {
+    if (!panningRef.value || event.pointerId !== pointerId)
+      return;
+    if (rafId !== null) {
+      cancelAnimationFrame(rafId);
+      flush();
+    }
     panningRef.value = false;
     pointerId = -1;
     releasePointer(target.value, event.pointerId);
@@ -157,13 +170,18 @@ export function usePanZoom(
 
   // ── double-click zoom ──────────────────────────────────────────────────────
   useEventListener(target, 'dblclick', (event: MouseEvent) => {
-    if (!zoomOnDoubleClick || !ctx.interactive.value) return;
+    const zoomOnDoubleClick = toValue(options.zoomOnDoubleClick) ?? true;
+    const doubleClickZoomFactor = toValue(options.doubleClickZoomFactor) ?? 1.2;
+    if (!zoomOnDoubleClick || !ctx.interactive.value)
+      return;
     // A double click on a node belongs to the node (nodeDoubleClick), not
     // to the zoom gesture.
-    if (event.target instanceof Element && event.target.closest('.nopan, [data-flow-node]')) return;
+    if (event.target instanceof Element && event.target.closest('.nopan, [data-flow-node]'))
+      return;
     const vp = current();
     const newZoom = clampZoom(vp.zoom * doubleClickZoomFactor, ctx.minZoom.value, ctx.maxZoom.value);
-    if (newZoom === vp.zoom) return;
+    if (newZoom === vp.zoom)
+      return;
     schedule(zoomAtPointer(vp, paneOffset(event), newZoom));
   });
 

@@ -1,6 +1,6 @@
 import type { Ref, WatchSource } from 'vue';
+import type { Viewport } from './types';
 import { onScopeDispose, shallowRef, watch } from 'vue';
-import type { Viewport } from '../types';
 
 /**
  * True while the viewport is actively panning/zooming, flipped back to `false`
@@ -13,7 +13,7 @@ import type { Viewport } from '../types';
  * and the `scale(zoom)` is applied by GPU-upscaling that cached texture, so at
  * high zoom every node and edge stays blurry even after the gesture ends.
  * Toggling the hint on only while interacting lets the browser re-rasterise the
- * layer crisply once motion settles — the same pattern `FlowNode` already uses
+ * layer crisply once motion settles — the same pattern `FlowNodeItem` uses
  * for its drag transform.
  */
 export function useInteractionState(
@@ -25,7 +25,8 @@ export function useInteractionState(
 
   watch(source, () => {
     interacting.value = true;
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined)
+      clearTimeout(timer);
     timer = setTimeout(() => {
       interacting.value = false;
       timer = undefined;
@@ -33,7 +34,8 @@ export function useInteractionState(
   });
 
   onScopeDispose(() => {
-    if (timer !== undefined) clearTimeout(timer);
+    if (timer !== undefined)
+      clearTimeout(timer);
   });
 
   return interacting;

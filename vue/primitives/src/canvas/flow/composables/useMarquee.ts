@@ -1,9 +1,9 @@
 import type { Ref } from 'vue';
-import { shallowRef } from 'vue';
+import type { FlowContext } from './context';
 import { useEventListener } from '@robonen/vue';
-import type { FlowContext } from '../context';
-import { getNodesInsideRect } from '../utils';
+import { shallowRef } from 'vue';
 import { capturePointer, releasePointer } from './dom';
+import { getNodesInsideRect } from './utils';
 
 /** A marquee rectangle in pane-relative pixels, for rendering the overlay. */
 export interface MarqueeRect {
@@ -20,7 +20,7 @@ export interface MarqueeRect {
  * Returns the live rect for `FlowPane` to render.
  */
 export function useMarquee(
-  target: Ref<HTMLElement | undefined>,
+  target: Ref<HTMLElement | null | undefined>,
   ctx: FlowContext,
 ): { active: Readonly<Ref<boolean>>; rect: Readonly<Ref<MarqueeRect | null>> } {
   const active = shallowRef(false);
@@ -36,8 +36,10 @@ export function useMarquee(
   }
 
   useEventListener(target, 'pointerdown', (event: PointerEvent) => {
-    if (event.button !== 0 || !event.shiftKey) return;
-    if (!ctx.interactive.value || !ctx.elementsSelectable.value) return;
+    if (event.button !== 0 || !event.shiftKey)
+      return;
+    if (!ctx.interactive.value || !ctx.elementsSelectable.value)
+      return;
     pointerId = event.pointerId;
     startClientX = event.clientX;
     startClientY = event.clientY;
@@ -47,7 +49,8 @@ export function useMarquee(
   });
 
   useEventListener(target, 'pointermove', (event: PointerEvent) => {
-    if (!active.value || event.pointerId !== pointerId) return;
+    if (!active.value || event.pointerId !== pointerId)
+      return;
     const start = paneRelative(startClientX, startClientY);
     const cur = paneRelative(event.clientX, event.clientY);
     rect.value = {
@@ -59,7 +62,8 @@ export function useMarquee(
   });
 
   function end(event: PointerEvent): void {
-    if (!active.value || event.pointerId !== pointerId) return;
+    if (!active.value || event.pointerId !== pointerId)
+      return;
     const a = ctx.screenToFlow({ x: startClientX, y: startClientY });
     const b = ctx.screenToFlow({ x: event.clientX, y: event.clientY });
     const flowRect = {

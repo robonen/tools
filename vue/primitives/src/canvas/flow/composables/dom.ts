@@ -3,7 +3,7 @@
  * pointer for the id — which happens for synthetic events in tests and for
  * pointers that were already released. These guards swallow only that case.
  */
-export function capturePointer(el: HTMLElement | undefined, id: number): void {
+export function capturePointer(el: HTMLElement | null | undefined, id: number): void {
   try {
     el?.setPointerCapture?.(id);
   }
@@ -12,7 +12,7 @@ export function capturePointer(el: HTMLElement | undefined, id: number): void {
   }
 }
 
-export function releasePointer(el: HTMLElement | undefined, id: number): void {
+export function releasePointer(el: HTMLElement | null | undefined, id: number): void {
   try {
     el?.releasePointerCapture?.(id);
   }

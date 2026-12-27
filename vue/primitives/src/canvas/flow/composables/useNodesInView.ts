@@ -1,9 +1,9 @@
 import type { ComputedRef } from 'vue';
+import type { FlowContext } from './context';
+import type { Rect } from './types';
 import { computed } from 'vue';
-import type { FlowContext } from '../context';
-import type { Rect } from '../types';
-import { visibleFlowRect } from '../utils';
-import { getVisibleEdgeIds, getVisibleNodeIds } from '../virtualization';
+import { visibleFlowRect } from './utils';
+import { getVisibleEdgeIds, getVisibleNodeIds } from './virtualization';
 
 export interface UseNodesInViewOptions {
   /** Extra px around the viewport kept "in view". @default 200 */

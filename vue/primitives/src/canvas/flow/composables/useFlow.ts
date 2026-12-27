@@ -1,8 +1,8 @@
 import type { Ref, ShallowRef } from 'vue';
-import { useFlowContext } from '../context';
-import type { FlowSelection } from '../context';
-import type { Viewport } from '../types';
+import type { FlowContext, FlowSelection } from './context';
+import type { Viewport } from './types';
 import type { FlowApi } from './useViewportApi';
+import { useFlowContext } from './context';
 import { useViewportApi } from './useViewportApi';
 
 /** Everything a consumer needs to drive a flow imperatively from app code. */
@@ -19,13 +19,12 @@ export interface UseFlowReturn extends FlowApi {
 }
 
 /**
- * Public consumer hook (the "useReactFlow"/"useVueFlow" equivalent). Call from
- * any component inside a `FlowRoot` to read reactive state and drive the canvas:
- * `fitView`, `setViewport`, `zoomIn/Out`, `screenToFlowPosition`, selection, and
- * node/edge getters. Throws if used outside a `FlowRoot`.
+ * Public consumer hook. Call from any component inside a `FlowRoot` (or pass
+ * `flow.context` when composing inside the same setup) to read reactive state
+ * and drive the canvas.
  */
-export function useFlow(): UseFlowReturn {
-  const ctx = useFlowContext();
+export function useFlow(context?: FlowContext): UseFlowReturn {
+  const ctx = context ?? useFlowContext();
   const api = useViewportApi(ctx);
   return {
     ...api,

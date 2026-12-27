@@ -1,7 +1,7 @@
-import { onScopeDispose } from 'vue';
+import type { FlowContext } from './context';
+import type { XYPosition } from './types';
 import { useEventListener } from '@robonen/vue';
-import type { FlowContext } from '../context';
-import type { XYPosition } from '../types';
+import { onScopeDispose } from 'vue';
 
 /**
  * Drives an in-progress connection: while `connection.inProgress`, follows the
@@ -31,14 +31,16 @@ export function useConnection(ctx: FlowContext): void {
   }
 
   function onMove(event: PointerEvent): void {
-    if (!ctx.connection.value.inProgress) return;
+    if (!ctx.connection.value.inProgress)
+      return;
     pending = ctx.screenToFlow({ x: event.clientX, y: event.clientY });
-    if (rafId === null) rafId = requestAnimationFrame(flush);
+    if (rafId === null)
+      rafId = requestAnimationFrame(flush);
   }
 
   function onUp(): void {
-    if (!ctx.connection.value.inProgress) return;
-    // Apply the last pointer position before committing.
+    if (!ctx.connection.value.inProgress)
+      return;
     if (rafId !== null) {
       cancelAnimationFrame(rafId);
       rafId = null;
@@ -53,7 +55,6 @@ export function useConnection(ctx: FlowContext): void {
   useEventListener('pointermove', onMove);
   useEventListener('pointerup', onUp);
 
-  // `useEventListener` owns the listeners; we still cancel any pending RAF here.
   onScopeDispose(() => {
     if (rafId !== null) {
       cancelAnimationFrame(rafId);

@@ -1,14 +1,32 @@
-export { default as AccordionRoot } from './AccordionRoot.vue';
-export { default as AccordionItem } from './AccordionItem.vue';
-export { default as AccordionHeader } from './AccordionHeader.vue';
-export { default as AccordionTrigger } from './AccordionTrigger.vue';
-export { default as AccordionContent } from './AccordionContent.vue';
-
-export { provideAccordionContext, useAccordionContext, provideAccordionItemContext, useAccordionItemContext } from './context';
-
-export type { AccordionRootProps, AccordionRootEmits, AccordionType } from './AccordionRoot.vue';
-export type { AccordionItemProps } from './AccordionItem.vue';
-export type { AccordionHeaderProps } from './AccordionHeader.vue';
-export type { AccordionTriggerProps } from './AccordionTrigger.vue';
-export type { AccordionContentProps, AccordionContentEmits } from './AccordionContent.vue';
-export type { AccordionContext, AccordionItemContext } from './context';
+export { default as AccordionRoot } from './components/AccordionRoot.vue';
+export type { AccordionModel, AccordionRootProps } from './components/AccordionRoot.vue';
+export { default as AccordionItem } from './components/AccordionItem.vue';
+export type { AccordionItemProps } from './components/AccordionItem.vue';
+export { default as AccordionHeader } from './components/AccordionHeader.vue';
+export type { AccordionHeaderProps } from './components/AccordionHeader.vue';
+export { default as AccordionTrigger } from './components/AccordionTrigger.vue';
+export type { AccordionTriggerProps } from './components/AccordionTrigger.vue';
+export { default as AccordionContent } from './components/AccordionContent.vue';
+export type { AccordionContentProps } from './components/AccordionContent.vue';
+export {
+  type AccordionContext,
+  type AccordionItemContext,
+  injectAccordionContext,
+  injectAccordionItemContext,
+  provideAccordionContext,
+  provideAccordionItemContext,
+} from './composables/context';
+export {
+  type AccordionChangeReason,
+  type AccordionType,
+  type AccordionValue,
+  useAccordion,
+  type UseAccordionOptions,
+  type UseAccordionReturn,
+} from './composables/useAccordion';
+export {
+  type AccordionMembership,
+  useAccordionItem,
+  type UseAccordionItemOptions,
+  type UseAccordionItemReturn,
+} from './composables/useAccordionItem';

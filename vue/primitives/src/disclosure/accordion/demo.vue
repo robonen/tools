@@ -2,12 +2,13 @@
 import { ref } from 'vue';
 import {
   AccordionContent,
+  AccordionHeader,
   AccordionItem,
   AccordionRoot,
   AccordionTrigger,
 } from '@robonen/primitives';
 
-const open = ref<string>('shipping');
+const open = ref<string | undefined>('shipping');
 
 const items = [
   {
@@ -40,22 +41,24 @@ const items = [
       :key="item.value"
       :value="item.value"
     >
-      <AccordionTrigger
-        class="group flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-sm font-medium outline-none transition-colors hover:bg-bg-subtle focus-visible:ring-2 focus-visible:ring-ring"
-      >
-        <span>{{ item.question }}</span>
-        <svg
-          class="size-4 shrink-0 text-fg-subtle transition-transform duration-200 group-data-[state=open]:rotate-180"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          stroke-width="2"
-          stroke-linecap="round"
-          stroke-linejoin="round"
+      <AccordionHeader class="flex">
+        <AccordionTrigger
+          class="group flex w-full items-center justify-between gap-4 px-4 py-3.5 text-left text-sm font-medium outline-none transition-colors hover:bg-bg-subtle focus-visible:ring-2 focus-visible:ring-ring"
         >
-          <polyline points="6 9 12 15 18 9" />
-        </svg>
-      </AccordionTrigger>
+          <span>{{ item.question }}</span>
+          <svg
+            class="size-4 shrink-0 text-fg-subtle transition-transform duration-200 group-data-[state=open]:rotate-180"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </AccordionTrigger>
+      </AccordionHeader>
       <AccordionContent
         class="px-4 pb-4 text-sm text-fg-muted"
       >

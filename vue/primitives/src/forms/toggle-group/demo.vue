@@ -2,7 +2,7 @@
 import { ToggleGroupItem, ToggleGroupRoot } from '@robonen/primitives';
 import { ref } from 'vue';
 
-// `type="multiple"` → v-model is a string[] of every pressed value.
+// `multiple` → v-model is a string[] of every pressed value.
 const formatting = ref<string[]>(['bold']);
 
 const marks = [
@@ -11,8 +11,8 @@ const marks = [
   { value: 'underline', label: 'U', title: 'Underline', class: 'underline' },
 ];
 
-// `type="single"` → v-model is a single string (empty when nothing is pressed).
-const align = ref('left');
+// Without `multiple` → v-model is one string (undefined when nothing is pressed).
+const align = ref<string | undefined>('left');
 
 const alignments = [
   { value: 'left', title: 'Align left', label: 'L' },
@@ -27,13 +27,15 @@ const alignments = [
       <span class="text-xs font-medium text-fg-muted">Text formatting (multiple)</span>
       <ToggleGroupRoot
         v-model="formatting"
-        type="multiple"
+        multiple
+        aria-label="Text formatting"
         class="inline-flex w-fit gap-1 p-1 rounded-lg bg-bg-inset border border-border"
       >
         <ToggleGroupItem
           v-for="m in marks"
           :key="m.value"
           :value="m.value"
+          :aria-label="m.title"
           :title="m.title"
           class="grid place-items-center w-8 h-8 rounded-md text-sm select-none outline-none transition-colors text-fg-muted hover:bg-bg-subtle data-[state=on]:bg-accent data-[state=on]:text-accent-fg focus-visible:ring-2 focus-visible:ring-ring"
           :class="m.class"
@@ -47,13 +49,14 @@ const alignments = [
       <span class="text-xs font-medium text-fg-muted">Alignment (single)</span>
       <ToggleGroupRoot
         v-model="align"
-        type="single"
+        aria-label="Alignment"
         class="inline-flex w-fit gap-1 p-1 rounded-lg bg-bg-inset border border-border"
       >
         <ToggleGroupItem
           v-for="a in alignments"
           :key="a.value"
           :value="a.value"
+          :aria-label="a.title"
           :title="a.title"
           class="grid place-items-center w-8 h-8 rounded-md text-sm font-medium select-none outline-none transition-colors text-fg-muted hover:bg-bg-subtle data-[state=on]:bg-accent data-[state=on]:text-accent-fg focus-visible:ring-2 focus-visible:ring-ring"
         >

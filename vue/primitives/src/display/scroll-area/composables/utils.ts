@@ -1,7 +1,21 @@
 import { clamp } from '@robonen/stdlib';
-import type { ScrollAreaSizes, ScrollDirection } from './types';
 
-// Re-exported so the existing public/test import surface (`./utils`) is preserved.
+export type ScrollDirection = 'ltr' | 'rtl';
+
+export type ScrollAreaType = 'auto' | 'always' | 'scroll' | 'hover' | 'glimpse';
+
+export type ScrollAreaOrientation = 'horizontal' | 'vertical';
+
+export interface ScrollAreaSizes {
+  content: number;
+  viewport: number;
+  scrollbar: {
+    size: number;
+    paddingStart: number;
+    paddingEnd: number;
+  };
+}
+
 export { clamp };
 
 export function toInt(value?: string | null): number {
@@ -40,8 +54,8 @@ export function getThumbOffsetFromScroll(
   const thumbSize = getThumbSize(sizes);
   const trackPadding = sizes.scrollbar.paddingStart + sizes.scrollbar.paddingEnd;
   const trackSize = sizes.scrollbar.size - trackPadding;
-  const maxScroll = sizes.content - sizes.viewport;
-  const maxThumbPos = trackSize - thumbSize;
+  const maxScroll = Math.max(0, sizes.content - sizes.viewport);
+  const maxThumbPos = Math.max(0, trackSize - thumbSize);
   const range: [number, number] = dir === 'ltr' ? [0, maxScroll] : [-maxScroll, 0];
   const clamped = clamp(scrollPos, range[0], range[1]);
   return mapLinear([0, maxScroll], [0, maxThumbPos])(dir === 'ltr' ? clamped : clamped + maxScroll);
@@ -58,7 +72,7 @@ export function getScrollPositionFromPointer(
   const remainder = thumbSize - offset;
   const minPointer = sizes.scrollbar.paddingStart + offset;
   const maxPointer = sizes.scrollbar.size - sizes.scrollbar.paddingEnd - remainder;
-  const maxScroll = sizes.content - sizes.viewport;
+  const maxScroll = Math.max(0, sizes.content - sizes.viewport);
   const range: [number, number] = dir === 'ltr' ? [0, maxScroll] : [-maxScroll, 0];
   return mapLinear([minPointer, maxPointer], range)(pointerPos);
 }
@@ -68,10 +82,6 @@ export function isScrollingWithinScrollbarBounds(scrollPos: number, maxScrollPos
 }
 
 export function addUnlinkedScrollListener(node: HTMLElement, handler: () => void): () => void {
-  // Reuse two scratch number locals across ticks instead of allocating a fresh
-  // `{ left, top }` object every frame: this rAF loop runs for the lifetime of
-  // the component (and 2-4 instances per scroll area), so the per-frame object
-  // was steady GC churn even while idle.
   let prevLeft = node.scrollLeft;
   let prevTop = node.scrollTop;
   let raf = 0;

@@ -1,2 +1,3 @@
-export { default as Label } from './Label.vue';
-export type { LabelProps } from './Label.vue';
+export { default as Label } from './components/Label.vue';
+export type { LabelProps } from './components/Label.vue';
+export { useLabel, type UseLabelOptions, type UseLabelReturn } from './composables/useLabel';

@@ -1,25 +1,31 @@
-export { default as LevelsRoot } from './LevelsRoot.vue';
-export { default as LevelsTrack } from './LevelsTrack.vue';
-export { default as LevelsThumb } from './LevelsThumb.vue';
-export { default as LevelsHandleValue } from './LevelsHandleValue.vue';
-export type { LevelsRootEmits, LevelsRootProps } from './LevelsRoot.vue';
-export type { LevelsTrackProps } from './LevelsTrack.vue';
-export type { LevelsThumbProps } from './LevelsThumb.vue';
-export type { LevelsHandleValueProps } from './LevelsHandleValue.vue';
+export { default as LevelsHandleValue } from './components/LevelsHandleValue.vue';
+export type { LevelsHandleValueProps } from './components/LevelsHandleValue.vue';
+export { default as LevelsRoot } from './components/LevelsRoot.vue';
+export type { LevelsRootEmits, LevelsRootProps } from './components/LevelsRoot.vue';
+export { default as LevelsThumb } from './components/LevelsThumb.vue';
+export type { LevelsThumbProps } from './components/LevelsThumb.vue';
+export { default as LevelsTrack } from './components/LevelsTrack.vue';
+export type { LevelsTrackProps } from './components/LevelsTrack.vue';
 export {
+  injectLevelsContext,
+  type LevelsContext,
   provideLevelsContext,
   useLevelsContext,
-  type LevelsContext,
+} from './composables/context';
+export {
+  type LevelsAction,
+  type LevelsChangeReason,
   type LevelsDirection,
   type LevelsOrientation,
-} from './context';
+  useLevels,
+  type UseLevelsOptions,
+  type UseLevelsReturn,
+  useLevelsThumb,
+  type UseLevelsThumbOptions,
+  useLevelsTrack,
+  type UseLevelsTrackOptions,
+} from './composables/useLevels';
 export {
-  LEVELS_DEFAULT_VALUE,
-  LEVELS_GAMMA_MAX,
-  LEVELS_GAMMA_MIN,
-  LEVELS_HANDLE_LABELS,
-  LEVELS_INPUT_MAX,
-  LEVELS_INPUT_MIN,
   applyLevels,
   buildOutputCurve,
   clampHandle,
@@ -28,6 +34,13 @@ export {
   handleBounds,
   handleValue,
   isOutputHandle,
+  LEVELS_DEFAULT_VALUE,
+  LEVELS_GAMMA_MAX,
+  LEVELS_GAMMA_MIN,
+  LEVELS_HANDLE_LABELS,
+  LEVELS_INPUT_MAX,
+  LEVELS_INPUT_MIN,
+  type LevelsHandleKind,
+  type LevelsValue,
   roundClamp,
-} from './utils';
-export type { LevelsHandleKind, LevelsValue } from './utils';
+} from './composables/utils';

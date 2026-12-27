@@ -1,15 +1,32 @@
-export { default as CompareSliderRoot } from './CompareSliderRoot.vue';
-export { default as CompareSliderAfter } from './CompareSliderAfter.vue';
-export { default as CompareSliderBefore } from './CompareSliderBefore.vue';
-export { default as CompareSliderDivider } from './CompareSliderDivider.vue';
-export { default as CompareSliderHandle } from './CompareSliderHandle.vue';
-export type {
-  CompareSliderDirection,
-  CompareSliderOrientation,
-  CompareSliderValueText,
-} from './context';
-export type { CompareSliderAfterProps } from './CompareSliderAfter.vue';
-export type { CompareSliderBeforeProps } from './CompareSliderBefore.vue';
-export type { CompareSliderDividerProps } from './CompareSliderDivider.vue';
-export type { CompareSliderHandleProps } from './CompareSliderHandle.vue';
-export type { CompareSliderRootProps } from './CompareSliderRoot.vue';
+export { default as CompareSliderAfter } from './components/CompareSliderAfter.vue';
+export type { CompareSliderAfterProps } from './components/CompareSliderAfter.vue';
+export { default as CompareSliderBefore } from './components/CompareSliderBefore.vue';
+export type { CompareSliderBeforeProps } from './components/CompareSliderBefore.vue';
+export { default as CompareSliderDivider } from './components/CompareSliderDivider.vue';
+export type { CompareSliderDividerProps } from './components/CompareSliderDivider.vue';
+export { default as CompareSliderHandle } from './components/CompareSliderHandle.vue';
+export type { CompareSliderHandleProps } from './components/CompareSliderHandle.vue';
+export { default as CompareSliderRoot } from './components/CompareSliderRoot.vue';
+export type { CompareSliderRootEmits, CompareSliderRootProps } from './components/CompareSliderRoot.vue';
+export {
+  type CompareSliderContext,
+  injectCompareSliderContext,
+  provideCompareSliderContext,
+  useCompareSliderContext,
+} from './composables/context';
+export {
+  type CompareSliderAction,
+  type CompareSliderChangeReason,
+  type CompareSliderDirection,
+  type CompareSliderOrientation,
+  type CompareSliderValueText,
+  useCompareSlider,
+  useCompareSliderAfter,
+  useCompareSliderBefore,
+  useCompareSliderDivider,
+  useCompareSliderHandle,
+  type UseCompareSliderHandleOptions,
+  type UseCompareSliderLayerOptions,
+  type UseCompareSliderOptions,
+  type UseCompareSliderReturn,
+} from './composables/useCompareSlider';

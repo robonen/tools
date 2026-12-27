@@ -1,25 +1,14 @@
-export { default as ViewportRoot } from './ViewportRoot.vue';
-export { default as ViewportSurface } from './ViewportSurface.vue';
-export { default as ViewportContent } from './ViewportContent.vue';
-
-export { provideViewportContext, useViewportContext } from './context';
-export { useZoomPan } from './useZoomPan';
-export type { UseZoomPanReturn } from './useZoomPan';
-export { useViewportApi } from './useViewportApi';
-export { useInteractionState } from './useInteractionState';
-
+export { default as ViewportContent } from './components/ViewportContent.vue';
+export type { ViewportContentProps } from './components/ViewportContent.vue';
+export { default as ViewportRoot } from './components/ViewportRoot.vue';
+export type { ViewportRootEmits } from './components/ViewportRoot.vue';
+export { default as ViewportSurface } from './components/ViewportSurface.vue';
+export type { ViewportSurfaceProps } from './components/ViewportSurface.vue';
 export {
-  clamp,
-  clampViewport,
-  clampZoom,
-  contentToScreen,
-  fitViewTransform,
-  measureContentRect,
-  screenToContent,
-  wheelToZoomFactor,
-  zoomAtPointer,
-} from './utils';
-
+  injectViewportContext,
+  provideViewportContext,
+  useViewportContext,
+} from './composables/context';
 export type {
   Dimensions,
   FitParams,
@@ -36,4 +25,27 @@ export type {
   XYPosition,
   ZoomPanAxis,
   ZoomPanOptions,
-} from './types';
+} from './composables/types';
+export { useInteractionState } from './composables/useInteractionState';
+export {
+  useViewportContent,
+  type UseViewportContentOptions,
+  useViewportRoot,
+  type UseViewportRootOptions,
+  type UseViewportRootReturn,
+  useViewportSurface,
+  type UseViewportSurfaceOptions,
+  type ViewportChangeReason,
+} from './composables/useViewport';
+export { useViewportApi as useZoomPanViewportApi } from './composables/useViewportApi';
+export { type UseZoomPanReturn, useZoomPan } from './composables/useZoomPan';
+export {
+  clampViewport,
+  clampZoom,
+  contentToScreen,
+  fitViewTransform as fitViewportTransform,
+  measureContentRect,
+  screenToContent,
+  wheelToZoomFactor,
+  zoomAtPointer as zoomViewportAtPointer,
+} from './composables/utils';

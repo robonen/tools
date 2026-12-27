@@ -2,20 +2,9 @@ import type { FitParams, Rect, Viewport, ViewportApi, ViewportContext, XYPositio
 import { clampZoom, fitViewTransform, zoomAtPointer } from './utils';
 
 /**
- * Builds the imperative {@link ViewportApi} over a {@link ViewportContext}.
- *
- * Every write funnels through `ctx.clampViewport`, so the resulting viewport
- * always honours `minZoom`/`maxZoom` and the translate extent regardless of the
- * entry point. Zoom helpers anchor at the surface centre (the imperative analogue
- * of zoom-at-pointer). `fit`/`center` honour the surface `width === 0` /
- * `height === 0` early-return — a not-yet-measured surface has no meaningful
- * centre and a `0 / 0` zoom would be `NaN`.
- *
- * @param ctx The viewport context.
- * @returns The imperative control surface.
+ * Builds the imperative `ViewportApi` over a `ViewportContext`.
  */
 export function useViewportApi(ctx: ViewportContext): ViewportApi {
-  /** Surface centre in surface-local pixels. */
   function center(): XYPosition {
     const rect = ctx.surfaceRect.value;
     return { x: rect.width / 2, y: rect.height / 2 };
@@ -44,10 +33,11 @@ export function useViewportApi(ctx: ViewportContext): ViewportApi {
     zoomToPoint: (zoom, point) => zoomToLevel(zoom, point),
     fit: (bounds?: Rect | null, params: FitParams = {}) => {
       const target = bounds ?? ctx.contentExtent.value;
-      // Explicit no-op when there is nothing to fit (no argument and no extent).
-      if (!target) return;
+      if (!target)
+        return;
       const rect = ctx.surfaceRect.value;
-      if (rect.width === 0 || rect.height === 0) return;
+      if (rect.width === 0 || rect.height === 0)
+        return;
       write(fitViewTransform(target, { width: rect.width, height: rect.height }, {
         padding: params.padding ?? ctx.fitPadding.value,
         minZoom: params.minZoom ?? ctx.minZoom.value,
@@ -56,10 +46,9 @@ export function useViewportApi(ctx: ViewportContext): ViewportApi {
     },
     center: (point?: XYPosition) => {
       const rect = ctx.surfaceRect.value;
-      if (rect.width === 0 || rect.height === 0) return;
+      if (rect.width === 0 || rect.height === 0)
+        return;
       const vp = ctx.viewport.value;
-      // Default target: the content point currently under the surface centre, so
-      // a no-arg `center()` is a stable identity (re-centres on itself).
       const target = point ?? {
         x: (rect.width / 2 - vp.x) / vp.zoom,
         y: (rect.height / 2 - vp.y) / vp.zoom,

@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, shallowRef } from 'vue';
 import {
   PaginationEllipsis,
   PaginationFirst,
@@ -13,7 +13,7 @@ import {
 
 const total = 96;
 const pageSize = 10;
-const page = ref(3);
+const page = shallowRef(3);
 
 const range = computed(() => {
   const start = (page.value - 1) * pageSize + 1;
@@ -62,7 +62,7 @@ const range = computed(() => {
 
       <template
         v-for="(item, index) in items"
-        :key="index"
+        :key="item.type === 'page' ? `page-${item.value}` : `ellipsis-${index}`"
       >
         <PaginationListItem
           v-if="item.type === 'page'"

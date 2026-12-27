@@ -1,31 +1,43 @@
-export { default as CurveEditorRoot } from './CurveEditorRoot.vue';
-export { default as CurveEditorCurve } from './CurveEditorCurve.vue';
-export { default as CurveEditorGrid } from './CurveEditorGrid.vue';
-export { default as CurveEditorHandle } from './CurveEditorHandle.vue';
-export { default as CurveEditorPoint } from './CurveEditorPoint.vue';
-
-export type { CurveEditorRootEmits, CurveEditorRootProps } from './CurveEditorRoot.vue';
-export type { CurveEditorCurveProps } from './CurveEditorCurve.vue';
-export type { CurveEditorGridProps } from './CurveEditorGrid.vue';
-export type { CurveEditorHandleProps } from './CurveEditorHandle.vue';
-export type { CurveEditorPointProps } from './CurveEditorPoint.vue';
-
+export { default as CurveEditorCurve } from './components/CurveEditorCurve.vue';
+export type { CurveEditorCurveProps } from './components/CurveEditorCurve.vue';
+export { default as CurveEditorGrid } from './components/CurveEditorGrid.vue';
+export type { CurveEditorGridProps } from './components/CurveEditorGrid.vue';
+export { default as CurveEditorHandle } from './components/CurveEditorHandle.vue';
+export type { CurveEditorHandleProps } from './components/CurveEditorHandle.vue';
+export { default as CurveEditorPoint } from './components/CurveEditorPoint.vue';
+export type { CurveEditorPointProps } from './components/CurveEditorPoint.vue';
+export { default as CurveEditorRoot } from './components/CurveEditorRoot.vue';
+export type { CurveEditorRootEmits, CurveEditorRootProps } from './components/CurveEditorRoot.vue';
 export {
-  type CurveEditorAnchor,
-  type CurveEditorChannel,
   type CurveEditorContext,
-  type CurveEditorDirection,
-  type CurveEditorHandleSide,
-  type CurveEditorInterpolation,
+  injectCurveEditorContext,
   provideCurveEditorContext,
   useCurveEditorContext,
-} from './context';
-
+} from './composables/context';
+export {
+  type CurveEditorChangeReason,
+  useCurveEditor,
+  useCurveEditorCurve,
+  type UseCurveEditorCurveOptions,
+  useCurveEditorGrid,
+  type UseCurveEditorGridOptions,
+  useCurveEditorHandle,
+  type UseCurveEditorHandleOptions,
+  type UseCurveEditorOptions,
+  useCurveEditorPoint,
+  type UseCurveEditorPointOptions,
+  type UseCurveEditorReturn,
+} from './composables/useCurveEditor';
 export {
   anchorsToPoints,
   buildEvaluator,
   clampAnchorX,
   clampAnchorY,
+  type CurveEditorAnchor,
+  type CurveEditorChannel,
+  type CurveEditorDirection,
+  type CurveEditorHandleSide,
+  type CurveEditorInterpolation,
   formatAnchorValueText,
   sortAnchors,
-} from './utils';
+} from './composables/utils';

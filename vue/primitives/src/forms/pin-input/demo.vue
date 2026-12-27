@@ -37,6 +37,7 @@ function reset() {
       type="number"
       otp
       :disabled="status === 'verifying' || status === 'ok'"
+      aria-label="Verification code"
       class="mt-5 flex items-center gap-2 data-[disabled]:opacity-60"
       @complete="onComplete"
     >

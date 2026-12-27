@@ -11,6 +11,6 @@ it(`parent scoped styles reach the elements of every shell [${__RENDERER__}]`, a
     .filter(node => getComputedStyle(node).outlineStyle !== 'solid')
     .map(node => node.outerHTML.slice(0, 80));
 
-  expect(el.querySelectorAll('.scoped')).toHaveLength(26);
+  expect(el.querySelectorAll('.scoped')).toHaveLength(292);
   expect(missed).toEqual([]);
 });

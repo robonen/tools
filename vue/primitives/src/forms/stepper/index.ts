@@ -1,27 +1,37 @@
-export { default as StepperRoot } from './StepperRoot.vue';
-export { default as StepperItem } from './StepperItem.vue';
-export { default as StepperTrigger } from './StepperTrigger.vue';
-export { default as StepperIndicator } from './StepperIndicator.vue';
-export { default as StepperTitle } from './StepperTitle.vue';
-export { default as StepperDescription } from './StepperDescription.vue';
-export { default as StepperSeparator } from './StepperSeparator.vue';
-
+export { default as StepperRoot } from './components/StepperRoot.vue';
+export type { StepperRootProps } from './components/StepperRoot.vue';
+export { default as StepperItem } from './components/StepperItem.vue';
+export type { StepperItemProps } from './components/StepperItem.vue';
+export { default as StepperTrigger } from './components/StepperTrigger.vue';
+export type { StepperTriggerProps } from './components/StepperTrigger.vue';
+export { default as StepperIndicator } from './components/StepperIndicator.vue';
+export type { StepperIndicatorProps } from './components/StepperIndicator.vue';
+export { default as StepperTitle } from './components/StepperTitle.vue';
+export type { StepperTitleProps } from './components/StepperTitle.vue';
+export { default as StepperDescription } from './components/StepperDescription.vue';
+export type { StepperDescriptionProps } from './components/StepperDescription.vue';
+export { default as StepperSeparator } from './components/StepperSeparator.vue';
+export type { StepperSeparatorProps } from './components/StepperSeparator.vue';
 export {
-  provideStepperRootContext,
+  injectStepperContext,
+  injectStepperItemContext,
+  provideStepperContext,
   provideStepperItemContext,
-  useStepperRootContext,
-  useStepperItemContext,
-  type StepperRootContext,
+  type StepperContext,
   type StepperItemContext,
-  type StepperState,
+} from './composables/context';
+export {
+  type StepperChangeReason,
   type StepperOrientation,
-  type StepperDirection,
-} from './context';
-
-export type { StepperRootProps, StepperRootEmits, StepperRootSlotProps } from './StepperRoot.vue';
-export type { StepperItemProps } from './StepperItem.vue';
-export type { StepperTriggerProps } from './StepperTrigger.vue';
-export type { StepperIndicatorProps } from './StepperIndicator.vue';
-export type { StepperTitleProps } from './StepperTitle.vue';
-export type { StepperDescriptionProps } from './StepperDescription.vue';
-export type { StepperSeparatorProps } from './StepperSeparator.vue';
+  type StepperState,
+  type StepperStep,
+  useStepper,
+  type UseStepperOptions,
+  type UseStepperReturn,
+} from './composables/useStepper';
+export {
+  type StepperMembership,
+  useStepperItem,
+  type UseStepperItemOptions,
+  type UseStepperItemReturn,
+} from './composables/useStepperItem';

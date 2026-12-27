@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, useTemplateRef } from 'vue';
 import {
   StepperDescription,
   StepperIndicator,
@@ -18,21 +18,16 @@ const steps = [
 ];
 
 const current = ref(1);
+const stepper = useTemplateRef('stepper');
 const isLast = computed(() => current.value === steps.length);
-
-function next() {
-  if (current.value < steps.length) current.value++;
-}
-
-function prev() {
-  if (current.value > 1) current.value--;
-}
 </script>
 
 <template>
   <div class="w-full max-w-xl text-fg">
     <StepperRoot
+      ref="stepper"
       v-model="current"
+      aria-label="Checkout"
       class="flex items-start"
     >
       <StepperItem
@@ -87,7 +82,7 @@ function prev() {
     <div class="mt-6 rounded-lg border border-border bg-bg-subtle p-6 text-center">
       <p class="text-sm text-fg-muted">
         Step {{ current }} of {{ steps.length }} —
-        <span class="font-medium text-fg">{{ steps[current - 1].title }}</span>
+        <span class="font-medium text-fg">{{ steps[current - 1]?.title }}</span>
       </p>
     </div>
 
@@ -95,16 +90,16 @@ function prev() {
       <button
         type="button"
         class="rounded-md border border-border bg-bg px-4 py-2 text-sm font-medium text-fg transition-colors hover:bg-bg-subtle focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
-        :disabled="current === 1"
-        @click="prev"
+        :disabled="stepper?.isPrevDisabled ?? true"
+        @click="stepper?.goToPrevStep()"
       >
         Back
       </button>
       <button
         type="button"
         class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-fg transition-colors hover:bg-accent-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring disabled:cursor-not-allowed disabled:opacity-40"
-        :disabled="isLast"
-        @click="next"
+        :disabled="isLast || (stepper?.isNextDisabled ?? true)"
+        @click="stepper?.goToNextStep()"
       >
         {{ isLast ? 'Done' : 'Continue' }}
       </button>

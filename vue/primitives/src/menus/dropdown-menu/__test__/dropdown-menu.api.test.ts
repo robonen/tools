@@ -1,8 +1,7 @@
 import type { VueWrapper } from '@vue/test-utils';
 import { mount } from '@vue/test-utils';
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
-
 import {
   DropdownMenuContent,
   DropdownMenuItem,
@@ -12,7 +11,7 @@ import {
   DropdownMenuSubContent,
   DropdownMenuSubTrigger,
   DropdownMenuTrigger,
-  useDropdownMenuRootContext,
+  injectDropdownMenuContext,
 } from '../index';
 
 const wrappers: Array<VueWrapper<any>> = [];
@@ -20,6 +19,7 @@ const wrappers: Array<VueWrapper<any>> = [];
 afterEach(() => {
   while (wrappers.length) wrappers.pop()!.unmount();
   document.body.innerHTML = '';
+  document.body.style.pointerEvents = '';
 });
 
 function track<T extends VueWrapper<any>>(w: T): T {
@@ -84,8 +84,6 @@ describe('dropdownMenu — trigger renders as the anchor itself', () => {
   it('merges fallthrough attrs onto the trigger button (no anchor wrapper element)', () => {
     mountMenu();
     const el = trigger();
-    // Pre-fix, MenuAnchor rendered a real <div> wrapper that swallowed
-    // fallthrough attrs while data-state/aria stayed on the inner button.
     expect(el.tagName).toBe('BUTTON');
     expect(el.classList.contains('demo-trigger')).toBe(true);
     expect(el.getAttribute('aria-haspopup')).toBe('menu');
@@ -111,9 +109,6 @@ describe('dropdownMenu — trigger pointerdown toggling (non-modal)', () => {
     await flush();
     expect(menu()).toBeTruthy();
 
-    // The outside-pointerdown dismiss (window capture) runs before the
-    // trigger's own handler — without the content-side guard the menu would
-    // close via dismiss and instantly reopen via the trigger toggle.
     pointerDown(trigger());
     await flush();
     expect(menu()).toBeNull();
@@ -147,6 +142,14 @@ describe('dropdownMenu — trigger keyboard open', () => {
     expect(menu()).toBeTruthy();
     expect(trigger().getAttribute('data-state')).toBe('open');
   });
+
+  it('opens the menu with the last item focused on ArrowUp', async () => {
+    mountMenu({ modal: false });
+    trigger().dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowUp', bubbles: true, cancelable: true }));
+    await flush();
+    const items = document.querySelectorAll<HTMLElement>('[role="menuitem"]');
+    expect(document.activeElement).toBe(items[1]);
+  });
 });
 
 describe('dropdownMenu — trigger forms safety + conditional aria-controls', () => {
@@ -164,7 +167,6 @@ describe('dropdownMenu — trigger forms safety + conditional aria-controls', ()
     await flush();
     const controls = trigger().getAttribute('aria-controls');
     expect(controls).toBeTruthy();
-    // aria-controls must point at the content element id when open.
     expect(menu()!.getAttribute('id')).toBe(controls);
 
     pointerDown(trigger());
@@ -191,7 +193,7 @@ describe('dropdownMenu — trigger forms safety + conditional aria-controls', ()
   });
 });
 
-describe('dropdownMenu — content sizing custom properties', () => {
+describe('dropdownMenu — content sizing custom properties & collision handling', () => {
   it('exposes dropdown-scoped CSS variables mapped from the popper anchor measurements', async () => {
     mountMenu({ modal: false });
     pointerDown(trigger());
@@ -200,6 +202,26 @@ describe('dropdownMenu — content sizing custom properties', () => {
     expect(style).toContain('--primitives-dropdown-menu-trigger-width: var(--popper-anchor-width)');
     expect(style).toContain('--primitives-dropdown-menu-trigger-height: var(--popper-anchor-height)');
     expect(style).toContain('--primitives-dropdown-menu-content-transform-origin: var(--popper-transform-origin)');
+  });
+
+  it('flips above a trigger pinned to the bottom of the viewport', async () => {
+    track(mount(defineComponent({
+      setup: () => () => h('div', { style: 'position: fixed; left: 0; bottom: 0;' }, [
+        h(DropdownMenuRoot, { defaultOpen: true }, {
+          default: () => [
+            h(DropdownMenuTrigger, null, () => 'open'),
+            h(DropdownMenuContent, { sideOffset: 4 }, () => h('div', { style: 'width: 160px; height: 200px;' })),
+          ],
+        }),
+      ]),
+    }), { attachTo: document.body }));
+
+    await vi.waitFor(() => {
+      const content = document.querySelector<HTMLElement>('[data-primitives-menu-content]');
+      expect(content).toBeTruthy();
+      expect(content!.getAttribute('data-side')).toBe('top');
+      expect(content!.getBoundingClientRect().bottom).toBeLessThanOrEqual(window.innerHeight);
+    });
   });
 });
 
@@ -228,8 +250,6 @@ describe('dropdownMenu — focus return to trigger on close', () => {
     outside.id = 'outside';
     document.body.appendChild(outside);
 
-    // A non-modal outside pointerdown dismisses the menu; focus must stay where
-    // the user pointed rather than snapping back to the trigger.
     outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true, composed: true, button: 0, pointerId: 1, pointerType: 'mouse' }));
     await flush();
     await flush();
@@ -287,12 +307,12 @@ describe('dropdownMenu — Sub controlled / uncontrolled', () => {
   });
 });
 
-describe('dropdownMenu — enriched root context', () => {
-  it('exposes open / onOpenToggle / modal / dir for composition', async () => {
-    let ctx!: ReturnType<typeof useDropdownMenuRootContext>;
+describe('dropdownMenu — root context', () => {
+  it('exposes open / toggle / setOpen / modal / dir for composition', async () => {
+    let ctx!: ReturnType<typeof injectDropdownMenuContext>;
     const Consumer = defineComponent({
       setup() {
-        ctx = useDropdownMenuRootContext();
+        ctx = injectDropdownMenuContext();
         return () => null;
       },
     });
@@ -313,11 +333,11 @@ describe('dropdownMenu — enriched root context', () => {
     expect(ctx.modal.value).toBe(false);
     expect(ctx.dir.value).toBe('rtl');
 
-    ctx.onOpenToggle();
+    ctx.toggle();
     await flush();
     expect(ctx.open.value).toBe(true);
 
-    ctx.onOpenChange(false);
+    ctx.setOpen(false);
     await flush();
     expect(ctx.open.value).toBe(false);
   });

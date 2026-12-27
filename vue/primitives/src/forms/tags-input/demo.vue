@@ -10,12 +10,12 @@ import {
 import { ref } from 'vue';
 
 const recipients = ref<string[]>(['ada@example.com', 'grace@example.com']);
-const wasInvalid = ref(false);
+const refusal = ref('');
 
-function onInvalid() {
-  wasInvalid.value = true;
+function onInvalid(tag: string, reason: 'duplicate' | 'max') {
+  refusal.value = reason === 'max' ? 'Limit reached' : `${tag} is already invited`;
   window.setTimeout(() => {
-    wasInvalid.value = false;
+    refusal.value = '';
   }, 1200);
 }
 </script>
@@ -30,7 +30,9 @@ function onInvalid() {
     </p>
 
     <!-- Root wraps the footer too: TagsInputClear must be a descendant to inject the context. -->
+    <label for="recipients" class="sr-only">Recipients</label>
     <TagsInputRoot
+      id="recipients"
       v-model="recipients"
       add-on-paste
       add-on-blur
@@ -41,15 +43,15 @@ function onInvalid() {
     >
       <div class="mt-4 flex flex-wrap items-center gap-1.5 rounded-lg border border-border bg-bg p-2 transition-colors focus-within:border-accent focus-within:ring-2 focus-within:ring-ring group-data-[invalid]:border-red-500 dark:group-data-[invalid]:border-red-400">
         <TagsInputItem
-          v-for="tag in recipients"
+          v-for="(tag, i) in recipients"
           :key="tag"
           :value="tag"
+          :index="i"
           class="flex items-center gap-1 rounded-md bg-bg-subtle py-0.5 pl-2 pr-1 text-sm text-fg data-[state=active]:bg-accent data-[state=active]:text-accent-fg"
         >
           <TagsInputItemText class="leading-none" />
           <TagsInputItemDelete
             class="grid h-4 w-4 place-items-center rounded text-fg-subtle transition-colors hover:bg-bg-inset hover:text-fg"
-            aria-label="Remove"
           >
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
               <path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -66,9 +68,9 @@ function onInvalid() {
       <div class="mt-3 flex items-center justify-between text-sm">
         <p
           class="font-medium transition-colors"
-          :class="wasInvalid ? 'text-red-600 dark:text-red-400' : 'text-fg-subtle'"
+          :class="refusal ? 'text-red-600 dark:text-red-400' : 'text-fg-subtle'"
         >
-          <span v-if="wasInvalid">Duplicate or limit reached</span>
+          <span v-if="refusal">{{ refusal }}</span>
           <span v-else>{{ recipients.length }} / 5 recipients</span>
         </p>
 

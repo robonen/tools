@@ -1,13 +1,48 @@
-export { default as ToolbarButton } from './ToolbarButton.vue';
-export { default as ToolbarLink } from './ToolbarLink.vue';
-export { default as ToolbarRoot } from './ToolbarRoot.vue';
-export { default as ToolbarSeparator } from './ToolbarSeparator.vue';
-export { default as ToolbarToggleGroup } from './ToolbarToggleGroup.vue';
-export { default as ToolbarToggleItem } from './ToolbarToggleItem.vue';
-export type { ToolbarButtonProps } from './ToolbarButton.vue';
-export type { ToolbarLinkProps } from './ToolbarLink.vue';
-export type { ToolbarRootEmits, ToolbarRootProps } from './ToolbarRoot.vue';
-export type { ToolbarSeparatorProps } from './ToolbarSeparator.vue';
-export type { ToolbarToggleGroupEmits, ToolbarToggleGroupProps } from './ToolbarToggleGroup.vue';
-export type { ToolbarToggleItemProps } from './ToolbarToggleItem.vue';
-export { useToolbarContext, type ToolbarContext } from './context';
+export { default as ToolbarButton } from './components/ToolbarButton.vue';
+export type { ToolbarButtonProps } from './components/ToolbarButton.vue';
+export { default as ToolbarLink } from './components/ToolbarLink.vue';
+export type { ToolbarLinkProps } from './components/ToolbarLink.vue';
+export { default as ToolbarRoot } from './components/ToolbarRoot.vue';
+export type { ToolbarRootEmits, ToolbarRootProps } from './components/ToolbarRoot.vue';
+export { default as ToolbarSeparator } from './components/ToolbarSeparator.vue';
+export type { ToolbarSeparatorProps } from './components/ToolbarSeparator.vue';
+export { default as ToolbarToggleGroup } from './components/ToolbarToggleGroup.vue';
+export type { ToolbarToggleGroupEmits, ToolbarToggleGroupProps } from './components/ToolbarToggleGroup.vue';
+export { default as ToolbarToggleItem } from './components/ToolbarToggleItem.vue';
+export type { ToolbarToggleItemProps } from './components/ToolbarToggleItem.vue';
+export {
+  injectToolbarContext,
+  provideToolbarContext,
+  type ToolbarContext,
+  useToolbarContext,
+} from './composables/context';
+export {
+  type ToolbarOrientation,
+  type ToolbarTabStopChangeReason,
+  useToolbar,
+  type UseToolbarOptions,
+  type UseToolbarReturn,
+} from './composables/useToolbar';
+export {
+  useToolbarButton,
+  type UseToolbarButtonOptions,
+  type UseToolbarButtonReturn,
+} from './composables/useToolbarButton';
+export {
+  useToolbarLink,
+  type UseToolbarLinkOptions,
+  type UseToolbarLinkReturn,
+} from './composables/useToolbarLink';
+export {
+  useToolbarSeparator,
+  type UseToolbarSeparatorOptions,
+  type UseToolbarSeparatorReturn,
+} from './composables/useToolbarSeparator';
+export {
+  useToolbarToggleGroup,
+  type UseToolbarToggleGroupOptions,
+  type UseToolbarToggleGroupReturn,
+  useToolbarToggleItem,
+  type UseToolbarToggleItemOptions,
+  type UseToolbarToggleItemReturn,
+} from './composables/useToolbarToggleGroup';

@@ -1,13 +1,32 @@
 import { round } from '@robonen/stdlib';
-import { solveBezierX } from '../../internal/spline';
-import { framesToSeconds, secondsToFrames } from '../../internal/scale';
-import { DEFAULT_KEYFRAME_EASING } from './context';
-import type { KeyframeTrackKeyframeData } from './context';
+import { framesToSeconds, secondsToFrames } from '../../../internal/scale';
+import { solveBezierX } from '../../../internal/spline';
+
+export type KeyframeTrackDirection = 'ltr' | 'rtl';
 
 /**
- * Sort keyframes ascending by `time`, returning a NEW array (never mutating the
- * input). Stable for equal times (a tie breaks on `id`) so the order is
- * deterministic across reconciles and neighbour-clamping stays predictable.
+ * A single keyframe on the track's time axis.
+ */
+export interface KeyframeTrackKeyframeData {
+  /** Stable identity used as the `v-for` key, roving-focus handle, and selection id. */
+  id: string;
+  /** Time of the keyframe in seconds. */
+  time: number;
+  /** The animated value at this keyframe (in `valueRange` space). */
+  value: number;
+  /** Cubic-bezier control points `[x1, y1, x2, y2]` for the segment starting here. */
+  easing?: [number, number, number, number];
+}
+
+/**
+ * Default easing for a segment with no explicit `easing` tuple: a linear ramp
+ * (`cubic-bezier(0, 0, 1, 1)`).
+ */
+export const DEFAULT_KEYFRAME_EASING: readonly [number, number, number, number] = [0, 0, 1, 1];
+
+/**
+ * Sort keyframes ascending by `time`, returning a new array (never mutating the
+ * input). Stable for equal times (tie breaks on `id`).
  */
 export function sortKeyframes(keyframes: readonly KeyframeTrackKeyframeData[]): KeyframeTrackKeyframeData[] {
   return keyframes
@@ -15,31 +34,13 @@ export function sortKeyframes(keyframes: readonly KeyframeTrackKeyframeData[]): 
     .sort((a, b) => (a.time - b.time) || a.id.localeCompare(b.id));
 }
 
-/**
- * Linear interpolate between `a` and `b` by `t ∈ [0, 1]`.
- */
 function lerp(a: number, b: number, t: number): number {
   return a + (b - a) * t;
 }
 
 /**
- * Sample the animated value at an arbitrary `time` (seconds) over a SORTED
- * keyframe list.
- *
- * Finds the bracketing pair `[k, k+1]`, computes the normalized progress along
- * the segment, applies the starting keyframe's cubic-bezier easing (via the
- * spline `solveBezierX`, defaulting to {@link DEFAULT_KEYFRAME_EASING} — a linear
- * ramp), and lerps the value. The result is CONSTANT outside the keyframe range
- * (held at the first / last keyframe's value) and for the 0- and 1-keyframe
- * degenerate cases.
- *
- * `valueRange` is accepted for parity with the projection model but does not
- * affect the sampled value (values are sampled in their own space, never
- * normalized) — it is reserved so callers can pass it without a second overload.
- *
- * @param keyframes Keyframes sorted ascending by `time`.
- * @param time Time to sample, in seconds.
- * @param valueRange Optional value domain (unused by the maths; see above).
+ * Sample the animated value at an arbitrary `time` (seconds) over a sorted
+ * keyframe list. Held constant outside the keyframe range and for 0 / 1 keyframes.
  */
 export function sampleKeyframes(
   keyframes: readonly KeyframeTrackKeyframeData[],
@@ -52,11 +53,9 @@ export function sampleKeyframes(
   if (n === 1) return first.value;
   const last = keyframes[n - 1]!;
 
-  // Held constant outside the keyframe range.
   if (time <= first.time) return first.value;
   if (time >= last.time) return last.value;
 
-  // Binary search for the segment [lo, lo+1] containing `time`.
   let lo = 0;
   let hi = n - 1;
   while (hi - lo > 1) {
@@ -72,7 +71,6 @@ export function sampleKeyframes(
 
   const progress = (time - a.time) / span;
   const easing = a.easing ?? DEFAULT_KEYFRAME_EASING;
-  // Easing maps normalized progress (x) to eased progress (y) in [0, 1].
   const eased = solveBezierX(easing[0], easing[1], easing[2], easing[3], progress);
   return lerp(a.value, b.value, eased);
 }
@@ -80,12 +78,7 @@ export function sampleKeyframes(
 /**
  * Clamp a candidate `time` for the keyframe at `index` so it stays ordered
  * relative to its neighbours by at least `minTimeBetween` seconds (unless
- * `allowOverlap`), and never goes below `0`. `keyframes` MUST be sorted by time.
- *
- * @param keyframes Keyframes sorted ascending by `time`.
- * @param index Index of the keyframe being moved.
- * @param time Candidate time (seconds).
- * @param options Neighbour-clamp configuration.
+ * `allowOverlap`), and never goes below `0`.
  */
 export function clampKeyframeTime(
   keyframes: readonly KeyframeTrackKeyframeData[],
@@ -107,8 +100,7 @@ export function clampKeyframeTime(
 }
 
 /**
- * Snap a `time` (seconds) to the nearest whole frame at `fps`. The default
- * frame-grid quantizer used as the keyboard nudge granularity / snap fallback.
+ * Snap a `time` (seconds) to the nearest whole frame at `fps`.
  */
 export function snapTimeToFrame(time: number, fps: number): number {
   if (fps <= 0) return time;
@@ -116,10 +108,7 @@ export function snapTimeToFrame(time: number, fps: number): number {
 }
 
 /**
- * The default `aria-valuetext` value-token for a keyframe: the animated property
- * (when present) followed by the value, e.g. `"opacity 0.5"` or just `"0.5"`.
- * The time is announced separately by the caller (a slider's `aria-valuetext`
- * leads with the formatted time).
+ * Default `aria-valuetext` value token for a keyframe (`"opacity 0.5"` or `"0.5"`).
  */
 export function defaultKeyframeValueText(value: number, property?: string, decimals = 3): string {
   const v = round(value, decimals);

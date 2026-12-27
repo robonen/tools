@@ -1,19 +1,11 @@
-import type { DateAdapter } from '../../utilities/config-provider/date-adapter';
+import type { DateAdapter } from '../../../utilities/config-provider';
 
 /**
  * Parse text typed the way the field displays it — in the locale's own part
  * order and separators — into a date.
  *
- * `new Date('05.06.2023')` is `Invalid Date` and `new Date('05/06/2023')` is
- * May 6th regardless of the user's locale, so a free-form parse cannot be the
- * only path for an editable field. Instead the order of `day`/`month`/`year`
- * is read from `Intl.DateTimeFormat(locale, format).formatToParts`, and the
- * digit groups of the text are mapped onto it. Formats with a textual month
- * (`'long'`, `'short'`) yield fewer digit groups than parts and fall through
- * to `null`, leaving the caller to try the adapter's free-form parse.
- *
- * Two-digit years follow the usual pivot: `00–69` → 2000s, `70–99` → 1900s.
- * Overflowing days (`31.02`) are rejected rather than rolled over.
+ * Two-digit years follow `00–69` → `2000s`, `70–99` → `1900s`. Overflowing
+ * days (`31.02`) are rejected rather than rolled over.
  */
 export function parseLocalizedDate<TDate>(
   text: string,

@@ -1,4 +1,4 @@
-import type { DateAdapter } from '../../utilities/config-provider';
+import type { DateAdapter } from '../../../utilities/config-provider';
 
 export type Granularity = 'day' | 'hour' | 'minute' | 'second';
 export type HourCycle = 12 | 24 | undefined;
@@ -9,6 +9,15 @@ export type EditableSegmentPart = DateSegmentPart | TimeSegmentPart;
 export type SegmentPart = EditableSegmentPart | 'literal';
 
 export type DayPeriod = 'AM' | 'PM';
+
+export interface DateStep {
+  year?: number;
+  month?: number;
+  day?: number;
+  hour?: number;
+  minute?: number;
+  second?: number;
+}
 
 export interface SegmentValues {
   day: number | null;
@@ -23,6 +32,11 @@ export interface SegmentValues {
 export interface SegmentContent {
   part: SegmentPart;
   value: string;
+}
+
+export interface TypeAheadState {
+  hasLeftFocus: boolean;
+  lastKeyZero: boolean;
 }
 
 export const DATE_SEGMENT_PARTS: DateSegmentPart[] = ['day', 'month', 'year'];
@@ -67,7 +81,6 @@ export function isAcceptableSegmentKey(key: string): boolean {
   }
 }
 
-/** Empty value set for the requested granularity. */
 export function initializeSegmentValues(granularity: Granularity): SegmentValues {
   const base: SegmentValues = { day: null, month: null, year: null };
   if (!hasTimeGranularity(granularity))
@@ -81,7 +94,6 @@ export function initializeSegmentValues(granularity: Granularity): SegmentValues
   return base;
 }
 
-/** Extract segment values from a concrete date for the requested granularity. */
 export function syncSegmentValues(
   adapter: DateAdapter<Date>,
   date: Date,
@@ -105,7 +117,6 @@ export function syncSegmentValues(
   return values;
 }
 
-/** True when every editable part for the granularity has a value. */
 export function isSegmentValuesComplete(values: SegmentValues, granularity: Granularity): boolean {
   if (values.day === null || values.month === null || values.year === null)
     return false;
@@ -120,7 +131,6 @@ export function isSegmentValuesComplete(values: SegmentValues, granularity: Gran
   return true;
 }
 
-/** Build a date from complete segment values (caller guarantees completeness). */
 export function segmentValuesToDate(
   adapter: DateAdapter<Date>,
   values: SegmentValues,
@@ -142,11 +152,10 @@ interface FormatPartOptions {
   locale: string;
 }
 
-/** Render the live string for a single segment, falling back to a placeholder. */
 export function formatSegment(
   part: SegmentPart,
   values: SegmentValues,
-  placeholder: Date,
+  _placeholder: Date,
   opts: FormatPartOptions,
 ): string {
   switch (part) {
@@ -176,30 +185,27 @@ export function formatSegment(
   }
 }
 
-let cachedLocale: string | undefined;
-let cachedHourCycleIs12: boolean | undefined;
+const hourCycleCache = new Map<string, 12 | 24>();
 
-/** Resolve the effective hour cycle: explicit prop wins, else infer from locale. */
 export function resolveHourCycle(hourCycle: HourCycle, locale: string): 12 | 24 {
   if (hourCycle === 12 || hourCycle === 24)
     return hourCycle;
-  if (cachedLocale !== locale) {
-    cachedLocale = locale;
-    try {
-      const resolved = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
-      cachedHourCycleIs12 = resolved === 'h11' || resolved === 'h12';
-    }
-    catch {
-      cachedHourCycleIs12 = false;
-    }
+  const cached = hourCycleCache.get(locale);
+  if (cached !== undefined)
+    return cached;
+  let resolvedCycle: 12 | 24 = 24;
+  try {
+    const hc = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
+    if (hc === 'h11' || hc === 'h12')
+      resolvedCycle = 12;
   }
-  return cachedHourCycleIs12 ? 12 : 24;
+  catch {
+    // keep 24
+  }
+  hourCycleCache.set(locale, resolvedCycle);
+  return resolvedCycle;
 }
 
-/**
- * Ordered list of segment descriptors (incl. literals) honoring locale order
- * for the date parts and a fixed time order, mirroring native formatting.
- */
 export function createSegmentContents(
   values: SegmentValues,
   placeholder: Date,
@@ -239,7 +245,6 @@ export function createSegmentContents(
 
 const datePartOrderCache = new Map<string, DateSegmentPart[]>();
 
-/** Derive `[day, month, year]` order from the locale's numeric format. */
 export function resolveDatePartOrder(locale: string): DateSegmentPart[] {
   const cached = datePartOrderCache.get(locale);
   if (cached)
@@ -275,17 +280,11 @@ function resolveDateLiteral(locale: string): string {
   return '/';
 }
 
-interface TypeAheadState {
-  hasLeftFocus: boolean;
-  lastKeyZero: boolean;
-}
-
 interface UpdateResult {
   value: number | null;
   moveToNext: boolean;
 }
 
-/** Numeric type-ahead for capped two-digit fields (day/month/hour/minute/second). */
 function updateCappedField(
   max: number,
   num: number,
@@ -353,21 +352,17 @@ export interface SegmentKeydownContext {
   placeholder: Date;
   granularity: Granularity;
   hourCycle: HourCycle;
+  step?: DateStep;
   locale: string;
   state: TypeAheadState;
   focusNext: () => void;
 }
 
-/**
- * Apply a keydown to a single segment, returning the new value for that part
- * (and, for hour edits, the synchronized day-period). Returns `null` value to
- * clear. The caller writes the result into `segmentValues` and commits.
- */
 export function applySegmentKeydown(
   e: KeyboardEvent,
   ctx: SegmentKeydownContext,
-): { part: EditableSegmentPart; value: number | string | null; dayPeriod?: DayPeriod } | undefined {
-  const { adapter, part, values, placeholder, state } = ctx;
+): { part: EditableSegmentPart; value: number | string | null; dayPeriod?: DayPeriod; hour?: number } | undefined {
+  const { adapter, part, values, placeholder, state, step } = ctx;
   const key = e.key;
 
   if (!isAcceptableSegmentKey(key) || isSegmentNavigationKey(key))
@@ -382,7 +377,8 @@ export function applySegmentKeydown(
     return applyDayPeriod(e, values);
 
   const isArrow = key === 'ArrowUp' || key === 'ArrowDown';
-  const delta = key === 'ArrowUp' ? 1 : -1;
+  const unitStep = Math.max(1, step?.[part] ?? 1);
+  const delta = (key === 'ArrowUp' ? 1 : -1) * unitStep;
 
   switch (part) {
     case 'day': {
@@ -411,8 +407,10 @@ export function applySegmentKeydown(
       return undefined;
     }
     case 'year': {
-      if (isArrow)
-        return { part, value: values.year === null ? placeholder.getFullYear() : Math.max(1, values.year + delta) };
+      if (isArrow) {
+        const fallbackYear = adapter.getParts(placeholder).year;
+        return { part, value: values.year === null ? fallbackYear : Math.max(1, values.year + delta) };
+      }
       if (isNumberKey(key)) {
         const r = updateYear(Number.parseInt(key, 10), values.year, state);
         if (r.moveToNext)

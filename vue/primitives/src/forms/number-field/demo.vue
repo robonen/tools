@@ -23,6 +23,7 @@ const atMax = computed(() => quantity.value !== null && quantity.value >= MAX);
 
       <NumberFieldRoot
         v-model="quantity"
+        name="quantity"
         :min="1"
         :max="MAX"
         :step="1"
@@ -37,7 +38,6 @@ const atMax = computed(() => quantity.value !== null && quantity.value >= MAX);
         </NumberFieldDecrement>
 
         <NumberFieldInput
-          name="quantity"
           placeholder="0"
           class="w-12 h-9 text-center text-sm font-medium bg-transparent text-fg outline-none tabular-nums [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none"
         />

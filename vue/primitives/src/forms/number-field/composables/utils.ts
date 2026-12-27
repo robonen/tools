@@ -1,6 +1,5 @@
-import type { MaybeRefOrGetter, Ref } from 'vue';
-import { computed, onScopeDispose, ref, toValue } from 'vue';
-import { createEventHook, useEventListener } from '@robonen/vue';
+import type { MaybeRefOrGetter } from 'vue';
+import { computed, toValue } from 'vue';
 import { escapeRegExp } from '@robonen/stdlib';
 
 /**
@@ -70,99 +69,6 @@ export function snapValueToStep(value: number, min: number | undefined, max: num
   }
 
   return roundToStepPrecision(snapped, step);
-}
-
-export interface UsePressedHoldOptions {
-  /** Element the press starts on (pointer must go down on it). */
-  target: Ref<HTMLElement | undefined>;
-  /** When `true`, presses are ignored and any in-flight repeat stops. */
-  disabled: MaybeRefOrGetter<boolean>;
-}
-
-export interface UsePressedHoldReturn {
-  /** `true` while the pointer is held down on the target. */
-  isPressed: Ref<boolean>;
-  /** Register a callback fired once on press and then repeatedly while held. */
-  onTrigger: (fn: () => void) => void;
-  /**
-   * `true` for one `click` immediately after a real pointer press already fired
-   * the trigger. Lets a `@click` fallback (for programmatic / keyboard-activated
-   * clicks that emit no `pointerdown`) avoid double-firing.
-   */
-  consumeClick: () => boolean;
-}
-
-/**
- * Press-and-hold auto-repeat for stepper buttons: fires immediately on
- * pointer-down, then repeats every 60ms after an initial 400ms delay until the
- * pointer is released, cancelled, or leaves. Built on the toolkit's
- * `useEventListener` (auto-cleaned on scope dispose) and `createEventHook`.
- */
-export function usePressedHold(options: UsePressedHoldOptions): UsePressedHoldReturn {
-  const { target, disabled } = options;
-  const isPressed = ref(false);
-  const triggerHook = createEventHook<void>();
-
-  let timer: ReturnType<typeof setTimeout> | undefined;
-  // Set when a pointer press fired the trigger; the synthetic `click` that the
-  // browser dispatches afterwards must be swallowed by the `@click` fallback.
-  let pressDidTrigger = false;
-
-  function clearTimer(): void {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      timer = undefined;
-    }
-  }
-
-  function repeat(delay: number): void {
-    clearTimer();
-    if (toValue(disabled))
-      return;
-
-    triggerHook.trigger();
-    timer = setTimeout(() => repeat(60), delay);
-  }
-
-  function onPressStart(event: PointerEvent): void {
-    // Only the primary (left) button, and ignore re-entrant presses.
-    if (event.button !== 0 || isPressed.value || toValue(disabled))
-      return;
-
-    event.preventDefault();
-    isPressed.value = true;
-    pressDidTrigger = true;
-    repeat(400);
-  }
-
-  function onPressEnd(): void {
-    isPressed.value = false;
-    clearTimer();
-  }
-
-  function consumeClick(): boolean {
-    if (pressDidTrigger) {
-      pressDidTrigger = false;
-      return true;
-    }
-    return false;
-  }
-
-  useEventListener(target, 'pointerdown', onPressStart);
-  // Release/cancel are watched on `window` so lifting the pointer outside the
-  // button still ends the hold; leaving the button also ends it.
-  useEventListener(globalThis.window, 'pointerup', onPressEnd);
-  useEventListener(globalThis.window, 'pointercancel', onPressEnd);
-  useEventListener(target, 'pointerleave', onPressEnd);
-
-  // Clear any in-flight repeat when the owning component unmounts.
-  onScopeDispose(clearTimer);
-
-  return {
-    isPressed,
-    onTrigger: triggerHook.on,
-    consumeClick,
-  };
 }
 
 /**

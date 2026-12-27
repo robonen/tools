@@ -47,9 +47,8 @@ export function getChannelBins(
   channel: HistogramBarChannel,
   fallbackChannel: HistogramBarChannel,
 ): number[] {
-  if (isSingleChannelData(data)) {
+  if (isSingleChannelData(data))
     return channel === fallbackChannel ? data : [];
-  }
   return data[channel] ?? [];
 }
 
@@ -64,7 +63,8 @@ export function histogramMax(bins: number[]): number {
   let max = 0;
   for (let i = 0; i < bins.length; i++) {
     const v = bins[i]!;
-    if (v > max) max = v;
+    if (v > max)
+      max = v;
   }
   return max;
 }
@@ -72,40 +72,27 @@ export function histogramMax(bins: number[]): number {
 /**
  * Project a raw bin `count` to a normalised bar height in `[0, 1]` against the
  * histogram peak `max`, under the chosen `scaleType`.
- *
- * The all-zero guard is load-bearing: when `max <= 0` every bar is `0` (no
- * divide-by-zero, no `NaN`). `log` uses `log1p` so an empty bin maps to `0` and
- * the peak maps to `1`, compressing tall spikes the way an image histogram's
- * log view does.
  */
 export function projectBarHeight(count: number, max: number, scaleType: HistogramScaleType): number {
-  if (max <= 0) return 0;
-  if (count <= 0) return 0;
-  if (scaleType === 'log') {
-    // log1p(count)/log1p(max): 0→0, max→1, monotonic in between.
+  if (max <= 0 || count <= 0)
+    return 0;
+  if (scaleType === 'log')
     return Math.log1p(count) / Math.log1p(max);
-  }
   const h = count / max;
   return h > 1 ? 1 : h;
 }
 
 /**
  * Map a channel's bins to normalised heights `[0, 1]` for rendering. Returns a
- * fresh packed array; an empty/all-zero input yields all-zero heights (no
- * `NaN`). The peak may be supplied (e.g. a shared peak across channels) or
- * derived from `bins`.
+ * fresh packed array; an empty/all-zero input yields all-zero heights (no `NaN`).
  */
 export function projectBars(
   bins: number[],
   scaleType: HistogramScaleType,
   max = histogramMax(bins),
 ): number[] {
-  // Grow from empty with `push` so the array stays in V8's packed numeric
-  // elements-kind. Pre-sizing via `Array.from({ length })` would seed it with
-  // `undefined` (a tagged hole), defeating the PACKED_DOUBLE fast path.
   const out: number[] = [];
-  for (let i = 0; i < bins.length; i++) {
+  for (let i = 0; i < bins.length; i++)
     out.push(projectBarHeight(bins[i]!, max, scaleType));
-  }
   return out;
 }

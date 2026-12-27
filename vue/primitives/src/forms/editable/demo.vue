@@ -15,9 +15,10 @@ const name = ref('Ada Lovelace');
 
 <template>
   <div class="demo-card w-full max-w-sm p-4 text-fg">
-    <span class="mb-2 block text-xs font-medium text-fg-muted">Display name</span>
+    <label for="display-name" class="mb-2 block text-xs font-medium text-fg-muted">Display name</label>
 
     <EditableRoot
+      id="display-name"
       v-model="name"
       submit-mode="both"
       select-on-focus
@@ -54,7 +55,7 @@ const name = ref('Ada Lovelace');
     </EditableRoot>
 
     <p class="mt-3 text-xs text-fg-subtle">
-      Double-click the name to edit. Enter or blur saves, Escape cancels.
+      Double-click the name (or press Enter on it) to edit. Enter or leaving saves, Escape cancels.
     </p>
   </div>
 </template>

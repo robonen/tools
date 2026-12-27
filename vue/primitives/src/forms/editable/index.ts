@@ -1,24 +1,26 @@
-export { default as EditableRoot } from './EditableRoot.vue';
-export { default as EditableArea } from './EditableArea.vue';
-export { default as EditablePreview } from './EditablePreview.vue';
-export { default as EditableInput } from './EditableInput.vue';
-export { default as EditableEditTrigger } from './EditableEditTrigger.vue';
-export { default as EditableSubmitTrigger } from './EditableSubmitTrigger.vue';
-export { default as EditableCancelTrigger } from './EditableCancelTrigger.vue';
-
+export { default as EditableRoot } from './components/EditableRoot.vue';
+export type { EditableRootProps } from './components/EditableRoot.vue';
+export { default as EditableArea } from './components/EditableArea.vue';
+export type { EditableAreaProps } from './components/EditableArea.vue';
+export { default as EditablePreview } from './components/EditablePreview.vue';
+export type { EditablePreviewProps } from './components/EditablePreview.vue';
+export { default as EditableInput } from './components/EditableInput.vue';
+export type { EditableInputProps } from './components/EditableInput.vue';
+export { default as EditableEditTrigger } from './components/EditableEditTrigger.vue';
+export type { EditableEditTriggerProps } from './components/EditableEditTrigger.vue';
+export { default as EditableSubmitTrigger } from './components/EditableSubmitTrigger.vue';
+export type { EditableSubmitTriggerProps } from './components/EditableSubmitTrigger.vue';
+export { default as EditableCancelTrigger } from './components/EditableCancelTrigger.vue';
+export type { EditableCancelTriggerProps } from './components/EditableCancelTrigger.vue';
+export { type EditableContext, injectEditableContext, provideEditableContext } from './composables/context';
 export {
-  provideEditableContext,
-  useEditableContext,
-  type EditableContext,
+  type EditableAction,
   type EditableActivationMode,
-  type EditableSubmitMode,
+  type EditableChangeReason,
+  type EditableEditingReason,
   type EditablePlaceholder,
-} from './context';
-
-export type { EditableRootProps, EditableRootEmits } from './EditableRoot.vue';
-export type { EditableAreaProps } from './EditableArea.vue';
-export type { EditablePreviewProps } from './EditablePreview.vue';
-export type { EditableInputProps } from './EditableInput.vue';
-export type { EditableEditTriggerProps } from './EditableEditTrigger.vue';
-export type { EditableSubmitTriggerProps } from './EditableSubmitTrigger.vue';
-export type { EditableCancelTriggerProps } from './EditableCancelTrigger.vue';
+  type EditableSubmitMode,
+  useEditable,
+  type UseEditableOptions,
+  type UseEditableReturn,
+} from './composables/useEditable';

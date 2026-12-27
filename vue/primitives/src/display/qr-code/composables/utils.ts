@@ -2,15 +2,6 @@ import type { QrCode } from '@robonen/encoding';
 import { QrCodeDataType } from '@robonen/encoding';
 import { clamp } from '@robonen/stdlib';
 
-/**
- * Geometry helpers for rendering a {@link QrCode} matrix to SVG paths.
- *
- * Every coordinate is expressed in *module units*: a module at grid index
- * `(x, y)` occupies the square `[x, x + 1] × [y, y + 1]`, so its center sits at
- * `(x + 0.5, y + 0.5)`. Multiplying by a scale factor (or letting the SVG
- * viewBox do it) yields pixels — the paths themselves are resolution-independent.
- */
-
 /** Visual style applied to each data module ("pixel") of the code. */
 export type QrCellPattern = 'square' | 'dot' | 'rounded' | 'fluid';
 
@@ -63,7 +54,6 @@ export function markerPlacements(size: number): MarkerPlacement[] {
   ];
 }
 
-/** Rounds to 4 decimals and strips trailing zeros to keep generated path strings compact. */
 function fmt(value: number): string {
   return String(Math.round(value * 1e4) / 1e4);
 }
@@ -84,24 +74,24 @@ export function roundedRectPath(
   rBL: number,
 ): string {
   const max = Math.min(w, h) / 2;
-  rTL = clamp(rTL, 0, max);
-  rTR = clamp(rTR, 0, max);
-  rBR = clamp(rBR, 0, max);
-  rBL = clamp(rBL, 0, max);
+  const tl = clamp(rTL, 0, max);
+  const tr = clamp(rTR, 0, max);
+  const br = clamp(rBR, 0, max);
+  const bl = clamp(rBL, 0, max);
 
-  let d = `M${fmt(x + rTL)} ${fmt(y)}`;
-  d += `L${fmt(x + w - rTR)} ${fmt(y)}`;
-  if (rTR > 0)
-    d += `A${fmt(rTR)} ${fmt(rTR)} 0 0 1 ${fmt(x + w)} ${fmt(y + rTR)}`;
-  d += `L${fmt(x + w)} ${fmt(y + h - rBR)}`;
-  if (rBR > 0)
-    d += `A${fmt(rBR)} ${fmt(rBR)} 0 0 1 ${fmt(x + w - rBR)} ${fmt(y + h)}`;
-  d += `L${fmt(x + rBL)} ${fmt(y + h)}`;
-  if (rBL > 0)
-    d += `A${fmt(rBL)} ${fmt(rBL)} 0 0 1 ${fmt(x)} ${fmt(y + h - rBL)}`;
-  d += `L${fmt(x)} ${fmt(y + rTL)}`;
-  if (rTL > 0)
-    d += `A${fmt(rTL)} ${fmt(rTL)} 0 0 1 ${fmt(x + rTL)} ${fmt(y)}`;
+  let d = `M${fmt(x + tl)} ${fmt(y)}`;
+  d += `L${fmt(x + w - tr)} ${fmt(y)}`;
+  if (tr > 0)
+    d += `A${fmt(tr)} ${fmt(tr)} 0 0 1 ${fmt(x + w)} ${fmt(y + tr)}`;
+  d += `L${fmt(x + w)} ${fmt(y + h - br)}`;
+  if (br > 0)
+    d += `A${fmt(br)} ${fmt(br)} 0 0 1 ${fmt(x + w - br)} ${fmt(y + h)}`;
+  d += `L${fmt(x + bl)} ${fmt(y + h)}`;
+  if (bl > 0)
+    d += `A${fmt(bl)} ${fmt(bl)} 0 0 1 ${fmt(x)} ${fmt(y + h - bl)}`;
+  d += `L${fmt(x)} ${fmt(y + tl)}`;
+  if (tl > 0)
+    d += `A${fmt(tl)} ${fmt(tl)} 0 0 1 ${fmt(x + tl)} ${fmt(y)}`;
   return `${d}Z`;
 }
 
@@ -117,23 +107,17 @@ function diamondPath(cx: number, cy: number, r: number): string {
     + `L${fmt(cx)} ${fmt(cy + r)}L${fmt(cx - r)} ${fmt(cy)}Z`;
 }
 
-/** Predicate deciding whether a module participates in cell rendering. */
 type ModuleFilter = (x: number, y: number) => boolean;
 
-interface CellOptions {
+export interface QrCellRenderOptions {
   pattern: QrCellPattern;
-  /** Corner roundness in `[0, 1]` for `rounded`/`fluid` patterns. */
   radius: number;
-  /** Inset applied to every module in `[0, 1)` to create gaps between cells. */
   gap: number;
-  /** When `false`, modules belonging to a finder pattern are skipped (drawn by `QrCodeMarker`). */
   includeMarkers: boolean;
-  /** Returns `true` for modules covered by an overlay (e.g. a logo) — they are skipped. */
   isReserved: ModuleFilter;
 }
 
-/** Whether a module should be drawn by `QrCodeCells` given the active options. */
-function isCell(qr: QrCode, x: number, y: number, opts: CellOptions): boolean {
+function isCell(qr: QrCode, x: number, y: number, opts: QrCellRenderOptions): boolean {
   if (x < 0 || y < 0 || x >= qr.size || y >= qr.size)
     return false;
   if (!qr.getModule(x, y))
@@ -143,11 +127,10 @@ function isCell(qr: QrCode, x: number, y: number, opts: CellOptions): boolean {
   return !opts.isReserved(x, y);
 }
 
-function cellSnippet(qr: QrCode, x: number, y: number, opts: CellOptions): string {
+function cellSnippet(qr: QrCode, x: number, y: number, opts: QrCellRenderOptions): string {
   const { pattern } = opts;
 
   if (pattern === 'fluid') {
-    // Connect to dark neighbours by squaring off the corners between them.
     const r = clamp(opts.radius, 0, 1) * 0.5;
     const top = isCell(qr, x, y - 1, opts);
     const bottom = isCell(qr, x, y + 1, opts);
@@ -177,7 +160,7 @@ function cellSnippet(qr: QrCode, x: number, y: number, opts: CellOptions): strin
 }
 
 /** Builds a single `<path>` `d` string covering every rendered data module. */
-export function cellsPath(qr: QrCode, opts: CellOptions): string {
+export function cellsPath(qr: QrCode, opts: QrCellRenderOptions): string {
   const size = qr.size;
   let d = '';
   for (let y = 0; y < size; y++) {
@@ -192,9 +175,9 @@ export function cellsPath(qr: QrCode, opts: CellOptions): string {
 /** Collects descriptors for every rendered data module, for slot-based custom rendering. */
 export function cellList(
   qr: QrCode,
-  opts: Pick<CellOptions, 'includeMarkers' | 'isReserved'>,
+  opts: Pick<QrCellRenderOptions, 'includeMarkers' | 'isReserved'>,
 ): QrCellDescriptor[] {
-  const full: CellOptions = { ...opts, pattern: 'square', radius: 0, gap: 0 };
+  const full: QrCellRenderOptions = { ...opts, pattern: 'square', radius: 0, gap: 0 };
   const size = qr.size;
   const cells: QrCellDescriptor[] = [];
   for (let y = 0; y < size; y++) {
@@ -206,12 +189,7 @@ export function cellList(
   return cells;
 }
 
-/**
- * Path for a finder pattern's outer ring. The frame occupies the 7×7 region
- * with a 1-module-thick border (`square`/`rounded`) or an annulus (`circle`),
- * leaving the standard 1-module light gap before the inner ball. Render with
- * `fill-rule="evenodd"` so the inner cut-out reads as a hole.
- */
+/** Path for a finder pattern's outer 7×7 ring (render with `fill-rule="evenodd"`). */
 export function markerFramePath(mx: number, my: number, shape: QrMarkerFrame, radius: number): string {
   const cx = mx + 3.5;
   const cy = my + 3.5;

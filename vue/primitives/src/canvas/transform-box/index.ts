@@ -1,50 +1,55 @@
-export { default as TransformBoxRoot } from './TransformBoxRoot.vue';
-export type { TransformBoxRootEmits, TransformBoxRootProps } from './TransformBoxRoot.vue';
-
-export { default as TransformBoxHandle } from './TransformBoxHandle.vue';
-export type { TransformBoxHandleProps } from './TransformBoxHandle.vue';
-
-export { default as TransformBoxRotateHandle } from './TransformBoxRotateHandle.vue';
-export type { TransformBoxRotateHandleProps } from './TransformBoxRotateHandle.vue';
-
-export { default as TransformBoxStatus } from './TransformBoxStatus.vue';
-export type { TransformBoxStatusProps } from './TransformBoxStatus.vue';
-
+export { default as TransformBoxHandle } from './components/TransformBoxHandle.vue';
+export type { TransformBoxHandleProps } from './components/TransformBoxHandle.vue';
+export { default as TransformBoxRoot } from './components/TransformBoxRoot.vue';
+export type { TransformBoxRootEmits, TransformBoxRootProps } from './components/TransformBoxRoot.vue';
+export { default as TransformBoxRotateHandle } from './components/TransformBoxRotateHandle.vue';
+export type { TransformBoxRotateHandleProps } from './components/TransformBoxRotateHandle.vue';
+export { default as TransformBoxStatus } from './components/TransformBoxStatus.vue';
+export type { TransformBoxStatusProps } from './components/TransformBoxStatus.vue';
 export {
+  injectTransformBoxContext,
   provideTransformBoxContext,
+  type TransformBoxContext,
   useTransformBoxContext,
-} from './context';
-export type {
-  TransformBoxContext,
-  TransformBoxDirection,
-  TransformBoxModifiers,
-} from './context';
-
+} from './composables/context';
+export {
+  type TransformBoxChangeReason,
+  type TransformBoxDirection,
+  type TransformBoxModifiers,
+  useTransformBox,
+  useTransformBoxHandle,
+  type UseTransformBoxHandleOptions,
+  type UseTransformBoxOptions,
+  type UseTransformBoxReturn,
+  useTransformBoxRotateHandle,
+  type UseTransformBoxRotateHandleOptions,
+  useTransformBoxStatus,
+  type UseTransformBoxStatusOptions,
+} from './composables/useTransformBox';
 export {
   applyAspectRatio,
   boxCenter,
   constrainRect,
   decomposeTransform,
   handleAxes,
+  type HandleAxes,
   handleLabel,
   localToWorld,
   moveBox,
   normalizeRotation,
+  type Point,
   pointerAngle,
   resizeEdge,
+  type ResizeEdgeOptions,
+  type ResizeResult,
   resolvePivot,
   rotatePoint,
   rotateVector,
   rotationFromPointer,
   shortestAngleDelta,
   snapRotation,
+  type TransformBoxHandlePosition,
+  type TransformBoxPivot,
+  type TransformBoxValue,
   worldToLocal,
-} from './utils';
-export type {
-  Point,
-  ResizeEdgeOptions,
-  ResizeResult,
-  TransformBoxHandlePosition,
-  TransformBoxPivot,
-  TransformBoxValue,
-} from './utils';
+} from './composables/utils';

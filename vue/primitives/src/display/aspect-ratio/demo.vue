@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { AspectRatio } from '@robonen/primitives';
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 
 const ratios = [
   { label: '16 / 9', value: 16 / 9 },
@@ -8,7 +8,7 @@ const ratios = [
   { label: '1 / 1', value: 1 },
 ] as const;
 
-const ratio = ref(ratios[0].value);
+const ratio = shallowRef<number>(ratios[0].value);
 </script>
 
 <template>
@@ -29,6 +29,7 @@ const ratio = ref(ratios[0].value);
     </div>
 
     <AspectRatio
+      v-slot="{ aspect }"
       :ratio="ratio"
       class="overflow-hidden rounded-xl border border-border bg-bg-subtle"
     >
@@ -37,6 +38,9 @@ const ratio = ref(ratios[0].value);
         alt="Mountain landscape at dusk"
         class="h-full w-full object-cover"
       >
+      <span class="absolute bottom-2 right-2 rounded bg-bg/80 px-2 py-0.5 text-xs text-fg">
+        {{ aspect.toFixed(2) }}%
+      </span>
     </AspectRatio>
 
     <p class="text-sm text-fg-muted">

@@ -1,18 +1,58 @@
-export { default as ColorFieldRoot } from './ColorFieldRoot.vue';
-export { default as ColorFieldHiddenInput } from './ColorFieldHiddenInput.vue';
-export { default as ColorFieldInput } from './ColorFieldInput.vue';
-export { default as ColorFieldLabel } from './ColorFieldLabel.vue';
-export { default as ColorFieldSwatch } from './ColorFieldSwatch.vue';
-export type { ColorFieldRootProps } from './ColorFieldRoot.vue';
-export type { ColorFieldHiddenInputProps } from './ColorFieldHiddenInput.vue';
-export type { ColorFieldInputProps } from './ColorFieldInput.vue';
-export type { ColorFieldLabelProps } from './ColorFieldLabel.vue';
-export type { ColorFieldSwatchProps } from './ColorFieldSwatch.vue';
 export {
+  default as ColorFieldHiddenInput,
+  type ColorFieldHiddenInputProps,
+} from './components/ColorFieldHiddenInput.vue';
+export {
+  default as ColorFieldInput,
+  type ColorFieldInputProps,
+} from './components/ColorFieldInput.vue';
+export {
+  default as ColorFieldLabel,
+  type ColorFieldLabelProps,
+} from './components/ColorFieldLabel.vue';
+export {
+  default as ColorFieldRoot,
+  type ColorFieldRootEmits,
+  type ColorFieldRootProps,
+} from './components/ColorFieldRoot.vue';
+export {
+  default as ColorFieldSwatch,
+  type ColorFieldSwatchProps,
+} from './components/ColorFieldSwatch.vue';
+export {
+  type ColorChangeReason,
   type ColorFieldContext,
-  colorFieldContextKey,
   type ColorFormat,
+  injectColorFieldContext,
   provideColorFieldContext,
   useColorFieldContext,
-} from './context';
-export { useColorState, useHsvaSetters } from './useColorState';
+} from './composables/context';
+export {
+  useColorField,
+  useColorFieldHiddenInput,
+  type UseColorFieldHiddenInputOptions,
+  type UseColorFieldHiddenInputReturn,
+  useColorFieldInput,
+  type UseColorFieldInputOptions,
+  type UseColorFieldInputReturn,
+  useColorFieldLabel,
+  type UseColorFieldLabelOptions,
+  type UseColorFieldLabelReturn,
+  type UseColorFieldOptions,
+  type UseColorFieldReturn,
+  useColorFieldSwatch,
+  type UseColorFieldSwatchOptions,
+  type UseColorFieldSwatchReturn,
+} from './composables/useColorField';
+export {
+  cloneHsva,
+  createHsvaSetters,
+  DEFAULT_HSVA,
+  type HsvaSetters,
+  sameHsva,
+  useColorChannelModel,
+  type UseColorChannelModelOptions,
+  type UseColorChannelModelReturn,
+  useColorState,
+  useHsvaSetters,
+} from './composables/useColorState';

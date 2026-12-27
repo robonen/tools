@@ -171,6 +171,8 @@ describe('HoverCard', () => {
     trigger.dispatchEvent(new PointerEvent('pointerenter', { pointerType: 'mouse' }));
     await nextTick();
     expect(onUpdate).toHaveBeenCalledWith(true);
+    // The owner did not accept it: rolled back on the next microtask.
+    await nextTick();
     expect(trigger.getAttribute('data-state')).toBe('closed');
 
     await wrapper.setProps({ open: true });

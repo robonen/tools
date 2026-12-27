@@ -1,12 +1,7 @@
-/** Filter out touch pointer events — they're handled by long-press behavior elsewhere. */
-export function excludeTouch<T extends (event: PointerEvent) => void>(handler: T) {
-  return (event: PointerEvent) => {
-    if (event.pointerType === 'touch') return;
-    handler(event);
-  };
-}
+/** Whether a pointer event comes from touch (a hover card ignores it). */
+export const isTouch = (event: PointerEvent) => event.pointerType === 'touch';
 
-/** Walk a subtree and collect elements that can receive focus via Tab. */
+/** The elements in a subtree that Tab reaches. */
 export function getTabbableNodes(container: HTMLElement): HTMLElement[] {
   const nodes: HTMLElement[] = [];
   const walker = container.ownerDocument.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, {

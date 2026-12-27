@@ -1,6 +1,4 @@
 <script setup lang="ts">
-import { ref } from 'vue';
-
 import {
   ComboboxAnchor,
   ComboboxCancel,
@@ -13,9 +11,11 @@ import {
   ComboboxLabel,
   ComboboxPortal,
   ComboboxRoot,
+  ComboboxSeparator,
   ComboboxTrigger,
   ComboboxViewport,
 } from '@robonen/primitives';
+import { ref } from 'vue';
 
 interface Framework {
   value: string;
@@ -36,8 +36,9 @@ const frameworks: Framework[] = [
 
 const selected = ref<string>();
 
-function labelFor(value: string | undefined) {
-  return frameworks.find(f => f.value === value)?.label ?? '';
+function labelFor(value: string | string[] | undefined) {
+  const single = Array.isArray(value) ? value[0] : value;
+  return frameworks.find(f => f.value === single)?.label ?? '';
 }
 
 const groups = ['JavaScript', 'Native'] as const;
@@ -47,15 +48,17 @@ const groups = ['JavaScript', 'Native'] as const;
   <div class="flex w-full max-w-xs flex-col gap-3">
     <ComboboxRoot
       v-model="selected"
+      :items="frameworks"
       :display-value="labelFor"
-      class="relative"
+      open-on-click
+      reset-model-value-on-clear
     >
       <ComboboxAnchor
         class="flex items-center gap-1 rounded-lg border border-border bg-bg-inset px-2 py-1.5 focus-within:border-accent focus-within:ring-2 focus-within:ring-ring"
       >
         <ComboboxInput
+          aria-label="Framework"
           placeholder="Search a framework..."
-          open-on-click
           class="min-w-0 flex-1 bg-transparent px-1 text-sm text-fg outline-none placeholder:text-fg-subtle"
         />
 
@@ -75,37 +78,34 @@ const groups = ['JavaScript', 'Native'] as const;
       <ComboboxPortal>
         <ComboboxContent
           :side-offset="6"
-          class="z-50 w-(--popper-anchor-width) overflow-hidden rounded-lg border border-border bg-bg-elevated shadow-lg"
+          class="z-50 w-(--primitives-combobox-trigger-width) overflow-hidden rounded-lg border border-border bg-bg-elevated shadow-lg"
         >
           <ComboboxViewport class="max-h-60 p-1">
             <ComboboxEmpty class="px-3 py-6 text-center text-sm text-fg-subtle">
               No frameworks found.
             </ComboboxEmpty>
 
-            <ComboboxGroup
-              v-for="group in groups"
-              :key="group"
-              class="mb-1 last:mb-0"
-            >
-              <ComboboxLabel
-                class="demo-label px-2 py-1"
-              >
-                {{ group }}
-              </ComboboxLabel>
+            <template v-for="(group, idx) in groups" :key="group">
+              <ComboboxSeparator v-if="idx > 0" class="my-1 h-px bg-border" />
+              <ComboboxGroup class="mb-1 last:mb-0">
+                <ComboboxLabel class="demo-label px-2 py-1">
+                  {{ group }}
+                </ComboboxLabel>
 
-              <ComboboxItem
-                v-for="framework in frameworks.filter(f => f.group === group)"
-                :key="framework.value"
-                :value="framework.value"
-                :text-value="framework.label"
-                class="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-sm text-fg outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg data-[disabled]:opacity-50"
-              >
-                <span>{{ framework.label }}</span>
-                <ComboboxItemIndicator>
-                  <span aria-hidden="true">✓</span>
-                </ComboboxItemIndicator>
-              </ComboboxItem>
-            </ComboboxGroup>
+                <ComboboxItem
+                  v-for="framework in frameworks.filter(f => f.group === group)"
+                  :key="framework.value"
+                  :value="framework.value"
+                  :text-value="framework.label"
+                  class="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-sm text-fg outline-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg data-[disabled]:opacity-50"
+                >
+                  <span>{{ framework.label }}</span>
+                  <ComboboxItemIndicator>
+                    <span>✓</span>
+                  </ComboboxItemIndicator>
+                </ComboboxItem>
+              </ComboboxGroup>
+            </template>
           </ComboboxViewport>
         </ComboboxContent>
       </ComboboxPortal>

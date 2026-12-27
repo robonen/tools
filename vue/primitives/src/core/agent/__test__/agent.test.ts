@@ -135,7 +135,7 @@ describe('agent bridge: act', () => {
     const wrapper = mountWith(agent, () => [h(TestField, { label: 'Display name' })]);
     const result = await agent.act({ steps: [{ ref: 'Display name', action: 'setValue', args: ['Acme'] }] });
     expect(result.ok).toBe(true);
-    expect(wrapper.findComponent(TestField).vm.value).toBe('Acme');
+    expect((wrapper.findComponent(TestField).vm as unknown as { value: string }).value).toBe('Acme');
   });
 
   it('takes an item label for setValue', async () => {

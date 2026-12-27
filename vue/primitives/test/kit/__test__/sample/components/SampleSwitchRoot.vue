@@ -29,6 +29,6 @@ const { root } = api.parts;
     <slot :props="root" />
   </TemplateMerge>
   <button v-else v-bind="root" :ref="root.ref">
-    <slot />
+    <slot :props="root" />
   </button>
 </template>

@@ -1,7 +1,8 @@
 // Vite settings per renderer, shared by the Vitest configs and the SSR setup.
 // VDOM: the repository's Vue. Vapor: Vue 3.6 (`vue-vapor`) for the runtime and
 // the SFC compiler, with every `<script setup>` SFC compiled to Vapor.
-import type { Plugin } from 'vite';
+// `vite` is not a dependency of this package: its types come through Vitest.
+import type { Plugin } from 'vitest/config';
 import { createRequire } from 'node:module';
 import { dirname, join, resolve } from 'node:path';
 import Vue from 'unplugin-vue/vite';
@@ -27,7 +28,7 @@ export function rendererConfig(renderer: Renderer, target: 'browser' | 'node') {
     : [];
 
   return {
-    plugins: [...(vapor ? [vaporOverridesPlugin()] : []), Vue(vapor ? { compiler: vaporCompiler, features: { vapor: true } } : {}) as Plugin],
+    plugins: [...(vapor ? [vaporOverridesPlugin()] : []), Vue(vapor ? { compiler: vaporCompiler as never, features: { vapor: true } } : {}) as Plugin],
     define: {
       __DEV__: 'true',
       __RENDERER__: JSON.stringify(renderer),

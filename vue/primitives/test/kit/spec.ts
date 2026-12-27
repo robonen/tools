@@ -45,6 +45,11 @@ export interface ComponentSpec {
   fixtures: { composable: Component; component: Component; template?: Component };
   /** Finds the element under test in a fixture. */
   target: (el: HTMLElement) => HTMLElement;
+  /**
+   * It reacts to hover: the pointer is parked in a corner of the page before
+   * each mount (Chrome hovers whatever a new layout puts under a resting pointer).
+   */
+  hover?: boolean;
   /** Group 2: behavior, run for every usage in both renderers. */
   render: Scenario[];
   /** Group 3: server rendering (default props) and hydration. */
@@ -52,7 +57,10 @@ export interface ComponentSpec {
     check?: (html: string, usage: Usage) => void;
     afterHydrate?: (t: SpecContext) => unknown;
   };
-  /** Group 4: how the agent bridge sees and drives the component. */
+  /**
+   * Group 4: how the agent bridge sees and drives the component. `null` for a
+   * part that is not a control (a label): the agent sees what it names.
+   */
   agent: {
     kind: string;
     label: string;
@@ -61,7 +69,7 @@ export interface ComponentSpec {
     state: Record<string, unknown>;
     /** Steps run one by one, with the state each must leave. */
     steps: Array<{ action: string; args?: unknown[]; state: Record<string, unknown> }>;
-  };
+  } | null;
   /** Group 5: axe in every state, and the keyboard interactions of its pattern. */
   a11y: {
     /** What axe checks. @default the fixture's container (a teleported part needs `document.body`) */
@@ -80,7 +88,19 @@ function usagesOf(spec: ComponentSpec, only?: Usage[]): Usage[] {
   return (Object.keys(spec.fixtures) as Usage[]).filter(usage => spec.fixtures[usage] && (!only || only.includes(usage)));
 }
 
+/** Moves the pointer to the top left corner of the page, over nothing of a fixture. */
+async function parkPointer() {
+  const spot = document.createElement('div');
+  spot.style.cssText = 'position: fixed; left: 0; top: 0; width: 2px; height: 2px; z-index: 2147483647';
+  document.body.append(spot);
+  await userEvent.hover(spot);
+  spot.remove();
+}
+
 async function open(spec: ComponentSpec, usage: Usage, props?: Record<string, unknown>, plugins: Plugin[] = []): Promise<SpecContext> {
+  if (spec.hover)
+    await parkPointer();
+
   const { el } = await mountFixture(spec.fixtures[usage]!, props, plugins);
   return { el, target: spec.target(el), usage, renderer, user: userEvent, settle };
 }
@@ -150,6 +170,9 @@ export function runComponentSpec(spec: ComponentSpec): void {
 
           spec.ssr?.check?.(output!.html, usage);
 
+          if (spec.hover)
+            await parkPointer();
+
           const warnings = captureWarnings();
           const { el } = await hydrateFixture(fixture, output!.html);
           const mismatches = warnings.messages().filter(text => /hydrat|mismatch/i.test(text));
@@ -161,31 +184,35 @@ export function runComponentSpec(spec: ComponentSpec): void {
       }
     });
 
-    describe('agent', () => {
-      for (const usage of usagesOf(spec)) {
-        it(`is seen and driven by the agent (${usage})`, async () => {
+    const agentSpec = spec.agent;
+
+    if (agentSpec) {
+      describe('agent', () => {
+        for (const usage of usagesOf(spec)) {
+          it(`is seen and driven by the agent (${usage})`, async () => {
+            const agent = createAgent();
+            const t = await open(spec, usage, agentSpec.props, [agent]);
+            const find = () => agent.snapshot().find(c => c.component === agentSpec.kind && c.label === agentSpec.label);
+
+            expect(find(), `no ${agentSpec.kind} "${agentSpec.label}" in the snapshot`).toMatchObject(agentSpec.state);
+
+            for (const step of agentSpec.steps) {
+              const result = await agent.act({ steps: [{ ref: agentSpec.label, action: step.action, args: step.args }] });
+              expect(result.ok, result.error?.message).toBe(true);
+              expect(find()).toMatchObject(step.state);
+            }
+
+            expect(t.el.isConnected).toBe(true);
+          });
+        }
+
+        it('registers nothing without an agent', async () => {
           const agent = createAgent();
-          const t = await open(spec, usage, spec.agent.props, [agent]);
-          const find = () => agent.snapshot().find(c => c.component === spec.agent.kind && c.label === spec.agent.label);
-
-          expect(find(), `no ${spec.agent.kind} "${spec.agent.label}" in the snapshot`).toMatchObject(spec.agent.state);
-
-          for (const step of spec.agent.steps) {
-            const result = await agent.act({ steps: [{ ref: spec.agent.label, action: step.action, args: step.args }] });
-            expect(result.ok, result.error?.message).toBe(true);
-            expect(find()).toMatchObject(step.state);
-          }
-
-          expect(t.el.isConnected).toBe(true);
+          await open(spec, 'component');
+          expect(agent.snapshot().filter(c => c.component === agentSpec.kind)).toEqual([]);
         });
-      }
-
-      it('registers nothing without an agent', async () => {
-        const agent = createAgent();
-        await open(spec, 'component');
-        expect(agent.snapshot().filter(c => c.component === spec.agent.kind)).toEqual([]);
       });
-    });
+    }
 
     describe('a11y', () => {
       for (const state of spec.a11y.states) {

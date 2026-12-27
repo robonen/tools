@@ -71,7 +71,8 @@ export async function renderFixtures(project: TestProject, renderer: Renderer): 
       logLevel: 'silent',
       plugins: [
         ...(vapor ? [vaporOverridesPlugin()] : []),
-        Vue({ ssr: true, ...(vapor ? { compiler: vaporCompiler, features: { vapor: true } } : {}) }),
+        // The Vue 3.6 compiler has its own types; the plugin types the option as Vue 3.5's.
+        Vue({ ssr: true, ...(vapor ? { compiler: vaporCompiler as never, features: { vapor: true } } : {}) }),
       ],
       define: { __DEV__: 'true', __RENDERER__: JSON.stringify(renderer), __PACKAGE_ROOT__: JSON.stringify(packageRoot) },
       alias: { '@': join(packageRoot, 'src') },

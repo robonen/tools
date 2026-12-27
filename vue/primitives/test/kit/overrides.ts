@@ -1,4 +1,5 @@
-import type { Plugin } from 'vite';
+// `vite` is not a dependency of this package: its types come through Vitest.
+import type { Plugin } from 'vitest/config';
 import { join } from 'node:path';
 import { VAPOR_OVERRIDES } from '../../vapor.config.ts';
 import { packageRoot } from './vite.ts';

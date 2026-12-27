@@ -1,5 +1,6 @@
 import { playwright } from '@vitest/browser-playwright';
 import { defineConfig } from 'vitest/config';
+import { syncTestFrame } from './test/kit/frame-sync.ts';
 import { rendererConfig } from './test/kit/vite.ts';
 
 // VDOM: every browser test (`*.test.ts`) plus the component specs (`*.spec.ts`).
@@ -17,11 +18,13 @@ export default defineConfig({
     include: ['src/**/*.{test,spec}.ts', 'test/**/*.{test,spec}.ts'],
     exclude: ['**/node_modules/**', '**/*.logic.test.ts'],
     globalSetup: ['./test/kit/ssr.vdom.setup.ts'],
+    setupFiles: ['./test/kit/frame-sync.setup.ts'],
     browser: {
       enabled: true,
       provider: playwright(),
       headless: true,
       instances: [{ browser: 'chromium' }],
+      commands: { syncTestFrame },
     },
   },
 });

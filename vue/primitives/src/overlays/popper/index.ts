@@ -1,13 +1,14 @@
-export { default as PopperRoot } from './PopperRoot.vue';
-export { default as PopperAnchor } from './PopperAnchor.vue';
-export { default as PopperContent } from './PopperContent.vue';
-export { default as PopperArrow } from './PopperArrow.vue';
-
-export { usePopperRootContext, usePopperContentContext } from './context';
-
-export type { Measurable, PopperRootContext, PopperContentContext } from './context';
-export type { PopperRootProps } from './PopperRoot.vue';
-export type { PopperAnchorProps } from './PopperAnchor.vue';
-export type { PopperContentEmits, PopperContentProps } from './PopperContent.vue';
-export type { PopperArrowProps } from './PopperArrow.vue';
-export type { Align, Side } from './utils';
+export { default as PopperRoot } from './components/PopperRoot.vue';
+export type { PopperRootProps } from './components/PopperRoot.vue';
+export { default as PopperAnchor } from './components/PopperAnchor.vue';
+export type { PopperAnchorProps } from './components/PopperAnchor.vue';
+export { default as PopperContent } from './components/PopperContent.vue';
+export type { PopperContentEmits, PopperContentProps } from './components/PopperContent.vue';
+export { default as PopperArrow } from './components/PopperArrow.vue';
+export type { PopperArrowProps } from './components/PopperArrow.vue';
+export { injectPopperContentContext, injectPopperContext, type PopperContentContext, type PopperContext, providePopperContentContext, providePopperContext } from './composables/context';
+export { type Align, ALIGN_OPTIONS, type Side, SIDE_OPTIONS } from './composables/placement';
+export { type Measurable, usePopper, type UsePopperReturn } from './composables/usePopper';
+export { usePopperAnchor, type UsePopperAnchorOptions, type UsePopperAnchorReturn } from './composables/usePopperAnchor';
+export { usePopperArrow, type UsePopperArrowOptions, type UsePopperArrowReturn } from './composables/usePopperArrow';
+export { usePopperContent, type UsePopperContentOptions, type UsePopperContentReturn } from './composables/usePopperContent';

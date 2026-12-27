@@ -1,18 +1,17 @@
-export { default as PopoverRoot } from './PopoverRoot.vue';
-export { default as PopoverTrigger } from './PopoverTrigger.vue';
-export { default as PopoverAnchor } from './PopoverAnchor.vue';
-export { default as PopoverContent } from './PopoverContent.vue';
-export { default as PopoverPortal } from './PopoverPortal.vue';
-export { default as PopoverArrow } from './PopoverArrow.vue';
-export { default as PopoverClose } from './PopoverClose.vue';
-
-export { usePopoverContext } from './context';
-
-export type { PopoverContext } from './context';
-export type { PopoverRootProps } from './PopoverRoot.vue';
-export type { PopoverTriggerProps } from './PopoverTrigger.vue';
-export type { PopoverAnchorProps } from './PopoverAnchor.vue';
-export type { PopoverContentEmits, PopoverContentProps } from './PopoverContent.vue';
-export type { PopoverPortalProps } from './PopoverPortal.vue';
-export type { PopoverArrowProps } from './PopoverArrow.vue';
-export type { PopoverCloseProps } from './PopoverClose.vue';
+export { default as PopoverRoot } from './components/PopoverRoot.vue';
+export type { PopoverRootProps } from './components/PopoverRoot.vue';
+export { default as PopoverTrigger } from './components/PopoverTrigger.vue';
+export type { PopoverTriggerProps } from './components/PopoverTrigger.vue';
+export { default as PopoverAnchor } from './components/PopoverAnchor.vue';
+export type { PopoverAnchorProps } from './components/PopoverAnchor.vue';
+export { default as PopoverPortal } from './components/PopoverPortal.vue';
+export type { PopoverPortalProps } from './components/PopoverPortal.vue';
+export { default as PopoverContent } from './components/PopoverContent.vue';
+export type { PopoverContentEmits, PopoverContentProps } from './components/PopoverContent.vue';
+export { default as PopoverClose } from './components/PopoverClose.vue';
+export type { PopoverCloseProps } from './components/PopoverClose.vue';
+export { PopperArrow as PopoverArrow, type PopperArrowProps as PopoverArrowProps } from '../popper';
+export { injectPopoverContext, type PopoverContext, providePopoverContext } from './composables/context';
+export { usePopover, type UsePopoverOptions, type UsePopoverReturn } from './composables/usePopover';
+export { usePopoverAnchor, type UsePopoverAnchorOptions, type UsePopoverAnchorReturn } from './composables/usePopoverAnchor';
+export { usePopoverContent, type UsePopoverContentOptions, type UsePopoverContentReturn } from './composables/usePopoverContent';

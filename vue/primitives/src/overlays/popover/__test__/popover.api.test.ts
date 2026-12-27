@@ -7,6 +7,7 @@ import {
   PopoverRoot,
   PopoverTrigger,
 } from '../index';
+import { DialogContent, DialogRoot, DialogTitle } from '../../dialog';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
 import type { VueWrapper } from '@vue/test-utils';
@@ -435,5 +436,35 @@ describe('PopoverPortal', () => {
 
     wrapper.unmount();
     target.remove();
+  });
+});
+
+describe('Popover next to another overlay', () => {
+  it('closes once when a dialog opening beside it takes focus, without pulling focus back', async () => {
+    const closeAutoFocus = vi.fn();
+    const dialogOpen = ref(true);
+    const Wrapper = defineComponent({
+      setup() {
+        return () => [
+          h(PopoverRoot, { defaultOpen: true }, {
+            default: () => [
+              h(PopoverTrigger, null, { default: () => 'Toggle' }),
+              h(PopoverContent, { onOpenAutoFocus: (e: Event) => e.preventDefault(), onCloseAutoFocus: closeAutoFocus }, { default: () => 'Body' }),
+            ],
+          }),
+          h(DialogRoot, { open: dialogOpen.value, modal: false, 'onUpdate:open': (v: boolean) => (dialogOpen.value = v) }, {
+            default: () => h(DialogContent, null, { default: () => h(DialogTitle, null, { default: () => 'Dialog' }) }),
+          }),
+        ];
+      },
+    });
+
+    track(mount(Wrapper, { attachTo: document.body }));
+    await nextTick();
+    await nextTick();
+
+    expect(closeAutoFocus).toHaveBeenCalledTimes(1);
+    expect(dialogOpen.value).toBe(true);
+    expect(document.activeElement?.getAttribute('role')).toBe('dialog');
   });
 });

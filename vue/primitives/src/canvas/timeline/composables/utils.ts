@@ -1,8 +1,10 @@
-import { framesToSeconds, framesToTimecode, secondsToFrames } from '../../internal/scale';
+import { framesToSeconds, framesToTimecode, secondsToFrames } from '../../../internal/scale';
+
+export type TimelineDirection = 'ltr' | 'rtl';
 
 /**
  * A track lane in the timeline. Tracks stack vertically; their height is fixed
- * (NOT affected by horizontal zoom) and read from `height` (falling back to the
+ * (not affected by horizontal zoom) and read from `height` (falling back to the
  * Root's `trackHeight`).
  */
 export interface TimelineTrack {
@@ -25,7 +27,7 @@ export interface TimelineTrack {
 }
 
 /**
- * A clip on a track. `start` / `duration` are in SECONDS (the timeline's domain
+ * A clip on a track. `start` / `duration` are in seconds (the timeline's domain
  * unit); pixel geometry is derived via the Root's scale (`pxPerSecond`).
  */
 export interface TimelineClip<Data = unknown> {
@@ -62,17 +64,14 @@ export interface TimelineMarker {
 }
 
 /**
- * Convert a time in seconds to its SMPTE timecode string at `fps`. Thin wrapper
- * routed through the shared `scale` timecode helpers so the timeline and ruler
- * format identically.
+ * Convert a time in seconds to its SMPTE timecode string at `fps`.
  */
 export function timeToTimecode(seconds: number, fps: number, dropFrame = false): string {
   return framesToTimecode(secondsToFrames(seconds, fps), fps, dropFrame);
 }
 
 /**
- * Snap a time (seconds) to the nearest whole frame at `fps`. Used as the keyboard
- * nudge granularity and the default snap grid.
+ * Snap a time (seconds) to the nearest whole frame at `fps`.
  */
 export function snapToFrame(seconds: number, fps: number): number {
   if (fps <= 0) return seconds;
@@ -94,8 +93,7 @@ export function clipsDuration(clips: Iterable<TimelineClip>): number {
 
 /**
  * Test whether a clip's time span `[start, start+duration]` intersects a
- * time window `[from, to]` (half-open-tolerant; touching edges count as an
- * intersection so a zero-width marquee on an edge still selects).
+ * time window `[from, to]` (touching edges count as an intersection).
  */
 export function clipIntersectsTime(clip: TimelineClip, from: number, to: number): boolean {
   const lo = Math.min(from, to);

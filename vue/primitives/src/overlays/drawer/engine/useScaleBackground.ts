@@ -1,7 +1,7 @@
 import { onWatcherCleanup, ref, watchEffect } from 'vue';
 import { isClient } from '@robonen/platform/multi';
 import { assignStyle } from '@robonen/platform/browsers';
-import { injectDrawerRootContext } from './context';
+import type { DrawerEngine } from './useDrawerEngine';
 import { getDrawerWrapper, getScaleFactor, isVertical } from './helpers';
 import { BORDER_RADIUS, TRANSITIONS } from './constants';
 
@@ -11,9 +11,9 @@ import { BORDER_RADIUS, TRANSITIONS } from './constants';
  * including the body background, when the drawer closes. No-op unless
  * `shouldScaleBackground` is enabled on the root.
  */
-export function useScaleBackground() {
-  const { direction, isOpen, shouldScaleBackground, setBackgroundColorOnScale, noBodyStyles } = injectDrawerRootContext();
-  const timeoutIdRef = ref<number | null>(null);
+export function useScaleBackground(drawer: Pick<DrawerEngine, 'direction' | 'open' | 'shouldScaleBackground' | 'setBackgroundColorOnScale' | 'noBodyStyles'>) {
+  const { direction, open: isOpen, shouldScaleBackground, setBackgroundColorOnScale, noBodyStyles } = drawer;
+  const timeoutIdRef = ref<ReturnType<typeof setTimeout> | null>(null);
   const initialBackgroundColor = ref(typeof document !== 'undefined' ? document.body.style.backgroundColor : '');
 
   watchEffect(() => {

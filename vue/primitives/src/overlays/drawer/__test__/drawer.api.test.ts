@@ -14,7 +14,7 @@ import {
   DrawerTitle,
   DrawerTrigger,
 } from '../index';
-import { DRAWER_STYLE_ID } from '../style';
+import { DRAWER_STYLE_ID } from '../engine/style';
 
 const wrappers: Array<VueWrapper<any>> = [];
 
@@ -208,13 +208,13 @@ describe('Drawer / open state', () => {
     expect($content()?.getAttribute('data-state') ?? 'closed').toBe('closed');
   });
 
-  it('emits update:open with a trigger-press reason (controlled)', async () => {
+  it('emits update:open with a press reason (controlled)', async () => {
     const onUpdateOpen = vi.fn();
     mountDrawer({ open: false, onUpdateOpen });
 
     $trigger().click();
     await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(true, { reason: 'trigger-press' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'press' }));
   });
 
   it('emits close exactly once when dismissed via DrawerClose', async () => {
@@ -263,8 +263,8 @@ describe('Drawer / open state', () => {
     state.value = false;
     await flush();
     expect(onClose).toHaveBeenCalledTimes(1);
-    // A programmatic flip carries no reason.
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, undefined);
+    // A change of the bound value is not reported back.
+    expect(onUpdateOpen).not.toHaveBeenCalled();
   });
 });
 
@@ -283,24 +283,24 @@ describe('Drawer / overlay', () => {
 });
 
 describe('Drawer / dismiss reasons', () => {
-  it('tags an Escape dismissal with escape-key', async () => {
+  it('tags an Escape dismissal with escape', async () => {
     const onUpdateOpen = vi.fn();
     mountDrawer({ defaultOpen: true, onUpdateOpen });
     await flush();
 
     document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', cancelable: true }));
     await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'escape-key' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'escape' }));
   });
 
-  it('tags a DrawerClose click with close-press', async () => {
+  it('tags a DrawerClose click with close', async () => {
     const onUpdateOpen = vi.fn();
     mountDrawer({ defaultOpen: true, onUpdateOpen });
     await flush();
 
     $close()!.click();
     await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'close-press' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'close' }));
   });
 });
 
@@ -313,7 +313,7 @@ describe('Drawer / handle', () => {
     $('[data-drawer-handle]')!.click();
     await sleep(250); // past the double-tap window
     await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'handle-press' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'handle' }));
   });
 
   it('keeps a non-dismissible drawer open on a handle tap', async () => {
@@ -444,7 +444,7 @@ describe('Drawer / drag gesture', () => {
     pointer(content, 'pointerup', 100, 390);
     await flush();
 
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'swipe' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'swipe' }));
     expect(onRelease).toHaveBeenCalledWith(false);
   });
 
@@ -522,7 +522,7 @@ describe('Drawer / drag gesture', () => {
     await slowDrag(content, [[100, 300], [100, 340], [100, 380], [100, 420]]);
     pointer(content, 'pointerup', 100, 420);
     await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'swipe' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'swipe' }));
   });
 
   it('ignores a cross-axis gesture (axis lock)', async () => {
@@ -552,7 +552,7 @@ describe('Drawer / drag gesture', () => {
     pointer(content, 'pointerup', 100, 390);
     await flush();
 
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'swipe' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'swipe' }));
     // The inline duration overrides the stylesheet's 0.5s for this close only.
     expect(content.style.animationDuration).not.toBe('');
     expect(Number.parseFloat(content.style.animationDuration)).toBeLessThan(0.5);
@@ -571,7 +571,7 @@ describe('Drawer / drag gesture', () => {
     pointer(content, 'pointerup', 100, 390);
     await flush();
 
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'swipe' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'swipe' }));
     expect(content.style.animationDuration).toBe('');
   });
 });
@@ -753,7 +753,7 @@ describe('Drawer / scroll containers', () => {
     await slowDrag(leaf, [[100, 300], [100, 340], [100, 380], [100, 420]]);
     pointer(leaf, 'pointerup', 100, 420);
     await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'swipe' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'swipe' }));
   });
 
   it('respects horizontal scroll containers in side drawers', async () => {
@@ -783,7 +783,7 @@ describe('Drawer / scroll containers', () => {
     await slowDrag(leaf, [[100, 300], [140, 300], [180, 300], [220, 300]]);
     pointer(leaf, 'pointerup', 220, 300);
     await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, { reason: 'swipe' });
+    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'swipe' }));
   });
 });
 

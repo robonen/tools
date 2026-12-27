@@ -4,7 +4,7 @@ import {
   projectSnapRelease,
   resolveSnapPointOffset,
   resolveSnapPointSize,
-} from '../snapping';
+} from '../engine/snapping';
 
 const WINDOW = 800;
 const REM = 16;

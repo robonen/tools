@@ -159,8 +159,10 @@ export function useSnapPoints({
       if (activeSnapPoint.value) {
         const newIndex = activeSnapPointIndex.value ?? -1;
 
-        if (snapPointsOffset.value && newIndex !== -1 && Number.isFinite(snapPointsOffset.value[newIndex]))
-          snapToPoint(snapPointsOffset.value[newIndex]);
+        const offset = newIndex === -1 ? undefined : snapPointsOffset.value[newIndex];
+
+        if (offset !== undefined && Number.isFinite(offset))
+          snapToPoint(offset);
       }
     },
     { immediate: true },
@@ -208,6 +210,10 @@ export function useSnapPoints({
     }
 
     const target = snapPointsOffset.value[result.index];
+
+    if (target === undefined)
+      return;
+
     const from = (activeSnapPointOffset.value ?? 0) - draggedDistance * multiplier;
 
     snapToPoint(target, { velocity, from });
@@ -225,7 +231,7 @@ export function useSnapPoints({
     const lastOffset = offsets[offsets.length - 1];
 
     // Don't drag past the last (largest) snap point.
-    if (Number.isFinite(lastOffset) && (positive ? newValue < lastOffset : newValue > lastOffset))
+    if (lastOffset !== undefined && Number.isFinite(lastOffset) && (positive ? newValue < lastOffset : newValue > lastOffset))
       return null;
 
     writeTransform(drawerRef.value, translateAxis(verticalAxis.value, newValue));
@@ -258,9 +264,10 @@ export function useSnapPoints({
     const targetSnapPointIndex = isOverlaySnapPoint ? activeSnapPointIndex.value + 1 : activeSnapPointIndex.value - 1;
 
     // Distance between the overlay snap point and its neighbour, used to scale opacity.
+    const offsets = snapPointsOffset.value;
     const snapPointDistance = isOverlaySnapPoint
-      ? snapPointsOffset.value[targetSnapPointIndex] - snapPointsOffset.value[targetSnapPointIndex - 1]
-      : snapPointsOffset.value[targetSnapPointIndex + 1] - snapPointsOffset.value[targetSnapPointIndex];
+      ? (offsets[targetSnapPointIndex] ?? 0) - (offsets[targetSnapPointIndex - 1] ?? 0)
+      : (offsets[targetSnapPointIndex + 1] ?? 0) - (offsets[targetSnapPointIndex] ?? 0);
 
     const percentageDragged = absDraggedDistance / Math.abs(snapPointDistance);
 

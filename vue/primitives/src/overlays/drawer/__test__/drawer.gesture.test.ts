@@ -5,8 +5,8 @@ import {
   createVelocityTracker,
   findScrollableAncestor,
   isAtScrollEdge,
-} from '../gesture';
-import { MAX_VELOCITY_AGE, MIN_SETTLE_DURATION, MIN_VELOCITY_DT, TRANSITIONS } from '../constants';
+} from '../engine/gesture';
+import { MAX_VELOCITY_AGE, MIN_SETTLE_DURATION, MIN_VELOCITY_DT, TRANSITIONS } from '../engine/constants';
 
 afterEach(() => {
   document.body.innerHTML = '';

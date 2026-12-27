@@ -122,9 +122,8 @@ export type SnapReleaseResult = { type: 'close' } | { type: 'snap'; index: numbe
 export function projectSnapRelease(input: SnapReleaseInput): SnapReleaseResult {
   const { offsets, activeIndex, draggedDistance, velocity, drawerSize, dismissible, sequential } = input;
 
-  const active = activeIndex !== null && Number.isFinite(offsets[activeIndex])
-    ? offsets[activeIndex]
-    : 0;
+  const activeOffset = activeIndex === null ? undefined : offsets[activeIndex];
+  const active = activeOffset !== undefined && Number.isFinite(activeOffset) ? activeOffset : 0;
 
   // Where the drag alone left the drawer, clamped to its travel range.
   const dragTarget = clamp(active - draggedDistance, 0, drawerSize);
@@ -177,6 +176,9 @@ export function projectSnapRelease(input: SnapReleaseInput): SnapReleaseResult {
     return { type: 'snap', index: closestIndex };
 
   const adjacent = order[clamp(rank + stepDirection, 0, order.length - 1)];
+
+  if (!adjacent)
+    return { type: 'snap', index: activeIndex };
   const flungPast = Math.sign(velocity) === stepDirection && Math.abs(velocity) >= SNAP_VELOCITY_THRESHOLD;
   const crossed = stepDirection > 0 ? target > adjacent.offset : target < adjacent.offset;
 

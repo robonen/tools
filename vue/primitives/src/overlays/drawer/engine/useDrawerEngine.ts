@@ -16,134 +16,37 @@ import type { GestureAxis, ReverseCancelTracker, VelocityTracker } from './gestu
 import { computeSettleDuration, createReverseCancelTracker, createVelocityTracker, findScrollableAncestor, isAtScrollEdge } from './gesture';
 import { useSnapPoints } from './useSnapPoints';
 import { usePositionFixed } from './usePositionFixed';
-import type { DrawerRootContext } from './context';
-import type { DrawerDirection, DrawerOpenChangeDetails, DrawerOpenChangeReason } from './types';
+import type { DrawerDirection } from './types';
 
 /** Shared, never-mutated — avoids allocating `{ transition: 'none' }` per drag frame. */
 const STYLE_NO_TRANSITION = { transition: 'none' };
 
-export interface WithoutFadeFromProps {
-  /**
-   * Snap points ordered from least to most visible: fractions (0–1) of the
-   * screen, raw pixel numbers (> 1), or `'Npx'`/`'Nrem'` strings — e.g.
-   * `[0.2, '148px', 0.8]`.
-   */
-  snapPoints?: Array<number | string>;
-  /** Index of the snap point from which the overlay fade begins. Defaults to the last. */
-  fadeFromIndex?: never;
-}
+type Readable<T> = Readonly<Ref<T>>;
 
-export type DrawerRootProps = {
-  /** The active snap point (two-way bindable via `v-model:active-snap-point`). */
-  activeSnapPoint?: number | string | null;
-  /**
-   * Fraction (0–1) of the drawer that must be swiped away before it closes.
-   * @default 0.25
-   */
-  closeThreshold?: number;
-  /** Scale the page background down while the drawer is open (stacked-card look). */
-  shouldScaleBackground?: boolean;
-  /**
-   * Set the body background to black during the scale effect.
-   * @default true
-   */
-  setBackgroundColorOnScale?: boolean;
-  /**
-   * How long (ms) dragging is disabled after scrolling content inside the drawer.
-   * @default 100
-   */
-  scrollLockTimeout?: number;
-  /**
-   * Keep the drawer in place when the keyboard opens, resizing it to stay
-   * scrollable instead of translating it upward.
-   */
-  fixed?: boolean;
-  /**
-   * When `false`, dragging, clicking outside, and pressing escape will not close
-   * the drawer. Pair with `v-model:open` so you can still control it.
-   * @default true
-   */
-  dismissible?: boolean;
-  /**
-   * When `false`, the rest of the page stays interactive while the drawer is open.
-   * @default true
-   */
-  modal?: boolean;
-  /** Controlled open state (`v-model:open`). */
-  open?: boolean;
-  /**
-   * Start opened, skipping the initial enter animation. Still reacts to `open`.
-   * @default false
-   */
-  defaultOpen?: boolean;
-  /** Marks this drawer as nested inside another (set automatically by DrawerRootNested). */
-  nested?: boolean;
-  /**
-   * The edge the drawer is anchored to.
-   * @default 'bottom'
-   */
-  direction?: DrawerDirection;
-  /** Skip all body styling that the drawer would otherwise apply. */
-  noBodyStyles?: boolean;
-  /**
-   * Only allow dragging via the DrawerHandle.
-   * @default false
-   */
-  handleOnly?: boolean;
-  /** Don't restore scroll position when the drawer closes after a navigation. */
-  preventScrollRestoration?: boolean;
-  /**
-   * Settle on the snap point adjacent to the active one (one step per gesture)
-   * instead of the nearest to where the drag ended.
-   * @default false
-   */
-  snapToSequentialPoints?: boolean;
-} & WithoutFadeFromProps;
-
-export interface UseDrawerProps {
-  open: Ref<boolean>;
-  snapPoints: Ref<Array<number | string> | undefined>;
-  dismissible: Ref<boolean>;
-  nested: Ref<boolean>;
-  fixed: Ref<boolean | undefined>;
-  modal: Ref<boolean>;
-  shouldScaleBackground: Ref<boolean | undefined>;
-  setBackgroundColorOnScale: Ref<boolean | undefined>;
+/** What the drawer engine reads; everything but `activeSnapPoint` is read-only here. */
+export interface DrawerEngineOptions {
+  open: Readable<boolean>;
+  /** Closes the drawer (the engine never opens it). */
+  close: (reason: 'swipe' | 'handle') => void;
+  snapPoints: Readable<Array<number | string> | undefined>;
+  dismissible: Readable<boolean>;
+  nested: Readable<boolean>;
+  modal: Readable<boolean>;
+  shouldScaleBackground: Readable<boolean | undefined>;
+  setBackgroundColorOnScale: Readable<boolean | undefined>;
+  /** Written by the engine (snap settles, the reset on close). */
   activeSnapPoint: Ref<number | string | null | undefined>;
-  fadeFromIndex: Ref<number | undefined>;
-  closeThreshold: Ref<number>;
-  scrollLockTimeout: Ref<number>;
-  direction: Ref<DrawerDirection>;
-  noBodyStyles: Ref<boolean>;
-  preventScrollRestoration: Ref<boolean>;
-  handleOnly: Ref<boolean>;
-  snapToSequentialPoints: Ref<boolean>;
-}
-
-export interface DrawerRootEmits {
-  /** Fired continuously during a drag with the fraction (0–1) dragged. */
-  (e: 'drag', percentageDragged: number): void;
-  /** Fired when the pointer is released, with whether the drawer stays open. */
-  (e: 'release', open: boolean): void;
-  /** Fired when the drawer begins closing. */
-  (e: 'close'): void;
-  /** Two-way binding for the open state. `details.reason` says what flipped it. */
-  (e: 'update:open', open: boolean, details?: DrawerOpenChangeDetails): void;
-  /** Two-way binding for the active snap point. */
-  (e: 'update:activeSnapPoint', val: string | number): void;
-  /** Fired after the open/close animation ends, with the open state at that time. */
-  (e: 'animationEnd', open: boolean): void;
-}
-
-export interface DialogEmitHandlers {
+  fadeFromIndex: Readable<number | undefined>;
+  closeThreshold: Readable<number>;
+  scrollLockTimeout: Readable<number>;
+  direction: Readable<DrawerDirection>;
+  noBodyStyles: Readable<boolean>;
+  preventScrollRestoration: Readable<boolean>;
+  handleOnly: Readable<boolean>;
+  snapToSequentialPoints: Readable<boolean>;
   emitDrag: (percentageDragged: number) => void;
   emitRelease: (open: boolean) => void;
   emitClose: () => void;
-}
-
-export interface DrawerHandleProps {
-  /** Prevent the handle tap from cycling through snap points. */
-  preventCycle?: boolean;
 }
 
 /**
@@ -187,21 +90,18 @@ interface GestureState {
   lastWrapperProgress: number;
 }
 
-function usePropOrDefaultRef<T>(prop: Ref<T | undefined> | undefined, defaultRef: Ref<T>): Ref<T> {
-  return prop && !!prop.value ? (prop as Ref<T>) : defaultRef;
-}
-
 /**
  * The drawer engine: owns the drag gesture, snap-point settling, background
- * scaling, and nested-drawer coordination. Returns the value provided as
- * {@link DrawerRootContext} to the drawer parts.
+ * scaling, and nested-drawer coordination. Internal: `useDrawer` wires it to
+ * the dialog and hands its result to the parts.
  */
-export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRootContext {
+export function useDrawerEngine(props: DrawerEngineOptions) {
   const {
     emitDrag,
     emitRelease,
     emitClose,
     open,
+    close,
     dismissible,
     nested,
     modal,
@@ -229,7 +129,7 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
   let openTime: number | null = null;
   let lastTimeDragPrevented: number | null = null;
 
-  const nestedOpenChangeTimer = ref<number | null>(null);
+  const nestedOpenChangeTimer = ref<ReturnType<typeof setTimeout> | null>(null);
 
   const pointerStart = ref(0);
   const keyboardIsOpen = ref(false);
@@ -237,7 +137,7 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
   const drawerRef = shallowRef<HTMLElement | undefined>(undefined);
   const drawerHeightRef = computed(() => drawerRef.value?.getBoundingClientRect().height || 0);
 
-  const snapPoints = usePropOrDefaultRef(props.snapPoints, ref<Array<number | string> | undefined>(undefined));
+  const snapPoints = props.snapPoints;
 
   const hasSnapPoints = computed(() => !!(snapPoints.value?.length ?? 0));
 
@@ -247,20 +147,6 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
   // listener each, reused by the gesture, the scale math, and the snap engine.
   const { width: windowWidth, height: windowHeight } = useWindowSize({ initialWidth: 0, initialHeight: 0 });
   const { text: selectedText } = useTextSelection();
-
-  /** Reason armed for the next open-state flip; consumed by DrawerRoot's emitter. */
-  const pendingReason: { current: DrawerOpenChangeReason | undefined } = { current: undefined };
-
-  function armReason(reason: DrawerOpenChangeReason) {
-    pendingReason.current = reason;
-
-    // Auto-expire so a dismiss that ends up prevented can't mislabel a later
-    // programmatic flip. The open watcher (microtask) always wins this timeout.
-    setTimeout(() => {
-      if (pendingReason.current === reason)
-        pendingReason.current = undefined;
-    }, 0);
-  }
 
   const {
     activeSnapPointIndex,
@@ -629,18 +515,13 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
     }
   }
 
-  // Flip the shared open state to false; every close side effect (emitClose, the
-  // snap-point reset, update:open) is driven off the `open` transition below, so
-  // this stays the single place that closes — whatever the trigger (drag, handle,
-  // dialog dismissal, or a controlled `v-model:open` flip).
-  function closeDrawer(reason?: DrawerOpenChangeReason) {
+  // The single place the engine closes the drawer (drag, handle); every close
+  // side effect rides the `open` watch below, whatever closed it.
+  function closeDrawer(reason: 'swipe' | 'handle') {
     if (!drawerRef.value)
       return;
 
-    if (reason)
-      armReason(reason);
-
-    open.value = false;
+    close(reason);
   }
 
   /**
@@ -853,7 +734,6 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
 
   return {
     open,
-    isOpen: open,
     phase: lifecycle.state,
     notifySettled: () => {
       lifecycle.send('SETTLE');
@@ -884,8 +764,6 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
     onRelease,
     onCancel,
     closeDrawer,
-    armReason,
-    pendingReason,
     onNestedDrag,
     onNestedRelease,
     onNestedOpenChange,
@@ -897,3 +775,5 @@ export function useDrawer(props: UseDrawerProps & DialogEmitHandlers): DrawerRoo
     noBodyStyles,
   };
 }
+
+export type DrawerEngine = ReturnType<typeof useDrawerEngine>;

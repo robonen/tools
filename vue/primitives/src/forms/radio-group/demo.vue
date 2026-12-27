@@ -8,7 +8,7 @@ const plans = [
   { value: 'enterprise', label: 'Enterprise', hint: 'Custom limits & SSO', price: 'Contact us', disabled: true },
 ];
 
-const plan = ref('pro');
+const plan = ref<string | undefined>('pro');
 </script>
 
 <template>
@@ -22,7 +22,7 @@ const plan = ref('pro');
       </p>
     </div>
 
-    <RadioGroupRoot v-model="plan" class="flex flex-col gap-2">
+    <RadioGroupRoot v-model="plan" name="plan" aria-label="Plan" class="flex flex-col gap-2">
       <label
         v-for="p in plans"
         :key="p.value"

@@ -15,7 +15,7 @@
     "url": "git+https://github.com/robonen/tools.git",
     "directory": "configs/tsdown"
   },
-  "packageManager": "pnpm@12.28.0",
+  "packageManager": "pnpm@12.30.1",
   "engines": {
     "node": ">=24.16.0"
   },
@@ -29,7 +29,7 @@
   "devDependencies": {
     "@robonen/tsconfig": "workspace:*",
     "tsdown": "catalog:",
-    "unplugin-vue": "^8.0.1",
+    "unplugin-vue": "^8.1.0",
     "vitest": "catalog:",
     "vue": "catalog:",
     "vue-vapor": "catalog:"

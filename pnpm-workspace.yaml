@@ -16,40 +16,58 @@ allowBuilds:
   unrs-resolver: true
 
 catalog:
-  '@stylistic/eslint-plugin': ^6.1.0
+  '@stylistic/eslint-plugin': ^6.1.1
   '@vitest/browser': ^5.1.2
   '@vitest/coverage-v8': ^5.1.2
   '@vitest/ui': ^5.1.2
-  '@vue/shared': ^3.5.47
+  '@vue/shared': ^3.5.48
   '@vue/test-utils': ^2.6.0
-  eslint: ^10.16.0
-  jsdom: ^31.0.1
+  eslint: ^10.17.0
+  jsdom: ^31.3.0
   nuxt: ^4.7.1
-  tsdown: ^0.23.8
-  typescript: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
+  tsdown: ^0.23.12
+  typescript: npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2
   vitest: ^5.1.2
-  vue: ^3.5.47
+  vue: ^3.5.48
   # Vue 3.6 (Vapor) compiler for the Vapor builds; the runtime peer stays `vue`.
-  vue-vapor: npm:vue@3.6.0-rc.18
+  vue-vapor: npm:vue@3.6.0-rc.21
 
 # TypeScript 7.0 dropped the classic JS compiler API (`require('typescript')`
 # exports only `version`/`versionMajorMinor`), which breaks every Volar/tsc-API
 # consumer we depend on: `@vue/compiler-sfc` type resolution (needs `ts.sys`),
 # `rolldown-plugin-dts`'s Vue language (needs `ts.ScriptKind`) and `vue-tsc`.
 # `typescript-native-bridge` keeps that API surface while type-checking on the
-# native tsgo 7.0.2 engine, so we get the new compiler without the breakage.
+# native tsgo 7.1.2 engine, so we get the new compiler without the breakage.
 # Overridden (not just cataloged) because the consumers above resolve
 # `typescript` as a transitive peer, not as one of our direct dependencies.
 # The version must be pinned exactly — caret ranges never match prereleases.
 overrides:
-  typescript: npm:typescript-native-bridge@6.0.3-bridge.23.tsgo.7.0.2
+  typescript: npm:typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2
 
 minimumReleaseAgeExclude:
   - ast-kit@3.0.0
-  - renovate@43.228.0
+  - renovate@43.228.0 || 45.53.0
   - rolldown-plugin-dts@0.26.0
   - tsdown@0.22.3
+  - '@containerbase/base@15.1.59'
+  - '@renovatebot/base-image@14.22.0'
+  - '@vitest/eslint-plugin@1.6.29'
+  - '@vue/compiler-core@3.6.0-rc.21'
+  - '@vue/compiler-dom@3.6.0-rc.21'
+  - '@vue/compiler-sfc@3.6.0-rc.21'
+  - '@vue/compiler-ssr@3.6.0-rc.21'
+  - '@vue/compiler-vapor@3.6.0-rc.21'
+  - '@vue/reactivity@3.6.0-rc.21'
+  - '@vue/runtime-core@3.6.0-rc.21'
+  - '@vue/runtime-dom@3.6.0-rc.21'
+  - '@vue/runtime-vapor@3.6.0-rc.21'
+  - '@vue/server-renderer@3.6.0-rc.21'
+  - '@vue/shared@3.6.0-rc.21'
+  - ts-morph@29.1.1
+  - vue@3.6.0-rc.21
 
 permissions:
   tsdown:
+    skills: true
+  vue-router:
     skills: true

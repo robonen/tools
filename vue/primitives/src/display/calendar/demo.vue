@@ -15,9 +15,11 @@ import {
 } from '@robonen/primitives';
 import { ref } from 'vue';
 
-const value = ref<Date>(new Date());
+// One date here; the model is an array with `multiple`.
+const value = ref<Date | Date[] | undefined>(new Date());
 
-function formatSelected(date: Date | undefined) {
+function formatSelected(selected: Date | Date[] | undefined) {
+  const date = Array.isArray(selected) ? selected[0] : selected;
   if (!date) return 'None';
   return date.toLocaleDateString('en', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 }

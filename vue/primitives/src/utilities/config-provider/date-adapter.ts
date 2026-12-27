@@ -152,8 +152,11 @@ export const nativeDateAdapter: DateAdapter<Date> = {
   now: () => new Date(),
   clone: date => new Date(date.getTime()),
   toDateOnly,
-  fromParts: ({ year, month, day, hour = 0, minute = 0, second = 0 }) =>
-    new Date(year, month - 1, day, hour, minute, second, 0),
+  fromParts: ({ year, month, day, hour = 0, minute = 0, second = 0 }) => {
+    const d = new Date(year, month - 1, day, hour, minute, second, 0);
+    d.setFullYear(year);
+    return d;
+  },
   getParts: date => ({
     year: date.getFullYear(),
     month: date.getMonth() + 1,

@@ -1,21 +1,23 @@
-export { DialogDescription as AlertDialogDescription, DialogOverlay as AlertDialogOverlay, DialogPortal as AlertDialogPortal, DialogTitle as AlertDialogTitle, DialogTrigger as AlertDialogTrigger } from '../dialog';
-export { default as AlertDialogAction } from './AlertDialogAction.vue';
-export { default as AlertDialogCancel } from './AlertDialogCancel.vue';
-export { default as AlertDialogContent } from './AlertDialogContent.vue';
-
-export { default as AlertDialogRoot } from './AlertDialogRoot.vue';
-
-export { useAlertDialogContentContext } from './context';
-
-export type {
-  DialogDescriptionProps as AlertDialogDescriptionProps,
-  DialogOverlayProps as AlertDialogOverlayProps,
-  DialogPortalProps as AlertDialogPortalProps,
-  DialogTitleProps as AlertDialogTitleProps,
-  DialogTriggerProps as AlertDialogTriggerProps,
+export {
+  DialogDescription as AlertDialogDescription,
+  type DialogDescriptionProps as AlertDialogDescriptionProps,
+  DialogOverlay as AlertDialogOverlay,
+  type DialogOverlayProps as AlertDialogOverlayProps,
+  DialogPortal as AlertDialogPortal,
+  type DialogPortalProps as AlertDialogPortalProps,
+  DialogTitle as AlertDialogTitle,
+  type DialogTitleProps as AlertDialogTitleProps,
+  DialogTrigger as AlertDialogTrigger,
+  type DialogTriggerProps as AlertDialogTriggerProps,
 } from '../dialog';
-export type { AlertDialogContentContext } from './context';
-export type { AlertDialogActionProps } from './AlertDialogAction.vue';
-export type { AlertDialogCancelProps } from './AlertDialogCancel.vue';
-export type { AlertDialogContentEmits, AlertDialogContentProps } from './AlertDialogContent.vue';
-export type { AlertDialogRootEmits, AlertDialogRootProps } from './AlertDialogRoot.vue';
+export { default as AlertDialogRoot } from './components/AlertDialogRoot.vue';
+export type { AlertDialogRootProps } from './components/AlertDialogRoot.vue';
+export { default as AlertDialogContent } from './components/AlertDialogContent.vue';
+export type { AlertDialogContentEmits, AlertDialogContentProps } from './components/AlertDialogContent.vue';
+export { default as AlertDialogCancel } from './components/AlertDialogCancel.vue';
+export type { AlertDialogCancelProps } from './components/AlertDialogCancel.vue';
+export { default as AlertDialogAction } from './components/AlertDialogAction.vue';
+export type { AlertDialogActionProps } from './components/AlertDialogAction.vue';
+export { type AlertDialogContext, injectAlertDialogContext, provideAlertDialogContext } from './composables/context';
+export { useAlertDialog, type UseAlertDialogOptions, type UseAlertDialogReturn } from './composables/useAlertDialog';
+export { useAlertDialogContent, type UseAlertDialogContentOptions, type UseAlertDialogContentReturn } from './composables/useAlertDialogContent';

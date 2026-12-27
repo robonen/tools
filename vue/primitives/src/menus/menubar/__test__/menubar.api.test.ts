@@ -2,7 +2,6 @@ import type { VueWrapper } from '@vue/test-utils';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it } from 'vitest';
 import { defineComponent, h, nextTick, ref } from 'vue';
-
 import {
   MenubarContent,
   MenubarItem,
@@ -18,7 +17,8 @@ import {
 const wrappers: Array<VueWrapper<any>> = [];
 
 afterEach(() => {
-  while (wrappers.length) wrappers.pop()!.unmount();
+  while (wrappers.length)
+    wrappers.pop()!.unmount();
   document.body.innerHTML = '';
   document.body.style.pointerEvents = '';
 });
@@ -33,14 +33,13 @@ function keydown(el: Element, key: string, init: KeyboardEventInit = {}) {
 }
 
 function triggers(): HTMLElement[] {
-  return Array.from(document.querySelectorAll<HTMLElement>('[data-value]'));
+  return [...document.querySelectorAll<HTMLElement>('[data-value]')];
 }
 
 function content(): HTMLElement | null {
   return document.querySelector<HTMLElement>('[role="menu"]');
 }
 
-/** A menubar with a content panel under each menu, optional disabled triggers. */
 function mountFull(opts: { dir?: 'ltr' | 'rtl'; loop?: boolean; disabled?: string[] } = {}) {
   const labels = ['File', 'Edit', 'View'];
   const disabled = new Set(opts.disabled ?? []);
@@ -67,12 +66,58 @@ function mountFull(opts: { dir?: 'ltr' | 'rtl'; loop?: boolean; disabled?: strin
   return track(mount(Harness, { attachTo: document.body }));
 }
 
+function mountBar(opts: { dir?: 'ltr' | 'rtl'; loop?: boolean; labels?: string[] } = {}) {
+  const labels = opts.labels ?? ['File', 'Edit', 'View', 'Help'];
+  const Harness = defineComponent({
+    setup() {
+      return () =>
+        h(MenubarRoot, { dir: opts.dir, loop: opts.loop }, {
+          default: () =>
+            labels.map(label =>
+              h(MenubarMenu, { value: label.toLowerCase() }, {
+                default: () => h(MenubarTrigger, null, { default: () => label }),
+              })),
+        });
+    },
+  });
+  return track(mount(Harness, { attachTo: document.body }));
+}
+
+describe('menubar — root a11y and slot', () => {
+  it('exposes role=menubar with aria-orientation=horizontal and dir', () => {
+    mountBar({ dir: 'rtl' });
+    const bar = document.querySelector<HTMLElement>('[role="menubar"]')!;
+    expect(bar).toBeTruthy();
+    expect(bar.getAttribute('aria-orientation')).toBe('horizontal');
+    expect(bar.getAttribute('dir')).toBe('rtl');
+  });
+
+  it('exposes the open menu value to the default slot', async () => {
+    const seen = ref<string | undefined>('untouched');
+    const Harness = defineComponent({
+      setup() {
+        return () =>
+          h(MenubarRoot, { defaultValue: 'edit' }, {
+            default: (slotProps: { modelValue: string | undefined }) => {
+              seen.value = slotProps.modelValue;
+              return h(MenubarMenu, { value: 'edit' }, {
+                default: () => h(MenubarTrigger, null, { default: () => 'Edit' }),
+              });
+            },
+          });
+      },
+    });
+    track(mount(Harness, { attachTo: document.body }));
+    await nextTick();
+    expect(seen.value).toBe('edit');
+  });
+});
+
 describe('menubar — roving tabindex (single tab stop)', () => {
   it('makes exactly one trigger tabbable; the first by default', async () => {
     mountFull();
     await nextTick();
-    const all = triggers();
-    expect(all.map(t => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
+    expect(triggers().map(t => t.getAttribute('tabindex'))).toEqual(['0', '-1', '-1']);
   });
 
   it('moves the single tab stop to whichever trigger is focused', async () => {
@@ -87,13 +132,12 @@ describe('menubar — roving tabindex (single tab stop)', () => {
     mountFull({ disabled: ['file'] });
     await nextTick();
     const all = triggers();
-    // File is disabled, so the first tabbable falls through to Edit.
     expect(all[0]!.getAttribute('tabindex')).toBe('-1');
     expect(all[1]!.getAttribute('tabindex')).toBe('0');
   });
 });
 
-describe('menubar — trigger attributes', () => {
+describe('menubar — trigger attributes and keyboard navigation', () => {
   it('exposes data-value mirroring the menu value', () => {
     mountFull();
     expect(triggers().map(t => t.dataset['value'])).toEqual(['file', 'edit', 'view']);
@@ -121,9 +165,63 @@ describe('menubar — trigger attributes', () => {
     expect(file!.getAttribute('aria-expanded')).toBe('true');
     expect(file!.getAttribute('aria-controls')).toBeTruthy();
   });
+
+  it('ArrowRight / ArrowLeft / Home / End navigate between triggers with loop and RTL support', async () => {
+    mountBar({ loop: true });
+    const all = triggers();
+    all[0]!.focus();
+    keydown(all[0]!, 'ArrowRight');
+    await nextTick();
+    expect(document.activeElement).toBe(all[1]);
+
+    keydown(all[1]!, 'End');
+    await nextTick();
+    expect(document.activeElement).toBe(all.at(-1));
+
+    keydown(all.at(-1)!, 'ArrowRight');
+    await nextTick();
+    expect(document.activeElement).toBe(all[0]);
+
+    keydown(all[0]!, 'Home');
+    await nextTick();
+    expect(document.activeElement).toBe(all[0]);
+  });
+
+  it('ArrowRight on the last trigger stays put when loop=false', async () => {
+    mountBar({ loop: false });
+    const all = triggers();
+    const last = all.at(-1)!;
+    last.focus();
+    keydown(last, 'ArrowRight');
+    await nextTick();
+    expect(document.activeElement).toBe(last);
+  });
+
+  it('reverses trigger ArrowLeft/ArrowRight in RTL', async () => {
+    mountBar({ dir: 'rtl' });
+    const [file, edit] = triggers();
+    file!.focus();
+    keydown(file!, 'ArrowLeft');
+    await nextTick();
+    expect(document.activeElement).toBe(edit);
+  });
+
+  it('jumps focus to matching trigger via typeahead and ignores modified keys', async () => {
+    mountBar();
+    const bar = document.querySelector<HTMLElement>('[role="menubar"]')!;
+    const [file, , view] = triggers();
+    file!.focus();
+    bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', ctrlKey: true, bubbles: true }));
+    await nextTick();
+    expect(document.activeElement).toBe(file);
+
+    bar.dispatchEvent(new KeyboardEvent('keydown', { key: 'v', bubbles: true }));
+    await nextTick();
+    expect(document.activeElement).toBe(view);
+  });
 });
 
-describe('menubar — content props', () => {
+describe('menubar — content props and pointerdown guards', () => {
   it('honors a consumer-supplied align instead of forcing start', async () => {
     const Harness = defineComponent({
       setup() {
@@ -160,20 +258,14 @@ describe('menubar — content props', () => {
     expect(style).toContain('--primitives-menubar-trigger-width');
     expect(style).toContain('--primitives-menubar-trigger-height');
   });
-});
 
-describe('menubar — pointerdown guards', () => {
-  it('ignores a macOS ctrl+click (does not open the menu)', async () => {
+  it('ignores a macOS ctrl+click and opens on a plain left click', async () => {
     mountFull();
     const [file] = triggers();
     file!.dispatchEvent(new PointerEvent('pointerdown', { button: 0, ctrlKey: true, bubbles: true, cancelable: true }));
     await nextTick();
     expect(file!.getAttribute('data-state')).toBe('closed');
-  });
 
-  it('opens on a plain left click', async () => {
-    mountFull();
-    const [file] = triggers();
     file!.dispatchEvent(new PointerEvent('pointerdown', { button: 0, bubbles: true, cancelable: true }));
     await nextTick();
     await nextTick();
@@ -181,45 +273,22 @@ describe('menubar — pointerdown guards', () => {
   });
 });
 
-describe('menubar — cross-menu arrow navigation while a menu is open', () => {
-  it('ArrowRight inside open content switches to the next menubar menu (ltr)', async () => {
-    mountFull();
+describe('menubar — cross-menu arrow navigation and focus restore', () => {
+  it('ArrowRight / ArrowLeft inside open content switch menus respecting loop and RTL', async () => {
+    mountFull({ loop: true });
     const [file] = triggers();
     keydown(file!, 'Enter');
     await nextTick();
     await nextTick();
-    const panel = content();
-    expect(panel).toBeTruthy();
-
-    keydown(panel!, 'ArrowRight');
-    await nextTick();
-    await nextTick();
-    // The Edit menu is now the open one.
-    expect(triggers()[1]!.getAttribute('data-state')).toBe('open');
-    expect(triggers()[0]!.getAttribute('data-state')).toBe('closed');
-  });
-
-  it('ArrowLeft inside open content switches to the previous menubar menu (ltr)', async () => {
-    mountFull();
-    const [, edit] = triggers();
-    keydown(edit!, 'Enter');
-    await nextTick();
-    await nextTick();
-
-    keydown(content()!, 'ArrowLeft');
-    await nextTick();
-    await nextTick();
-    expect(triggers()[0]!.getAttribute('data-state')).toBe('open');
-  });
-
-  it('ArrowRight on the last menu loops to the first when loop=true', async () => {
-    mountFull({ loop: true });
-    const all = triggers();
-    keydown(all.at(-1)!, 'Enter');
-    await nextTick();
-    await nextTick();
+    expect(content()).toBeTruthy();
 
     keydown(content()!, 'ArrowRight');
+    await nextTick();
+    await nextTick();
+    expect(triggers()[1]!.getAttribute('data-state')).toBe('open');
+    expect(triggers()[0]!.getAttribute('data-state')).toBe('closed');
+
+    keydown(content()!, 'ArrowLeft');
     await nextTick();
     await nextTick();
     expect(triggers()[0]!.getAttribute('data-state')).toBe('open');
@@ -238,35 +307,31 @@ describe('menubar — cross-menu arrow navigation while a menu is open', () => {
     expect(triggers().at(-1)!.getAttribute('data-state')).toBe('open');
   });
 
-  it('reverses the arrow direction in RTL', async () => {
+  it('reverses cross-menu arrow direction in RTL', async () => {
     mountFull({ dir: 'rtl' });
     const [file] = triggers();
     keydown(file!, 'Enter');
     await nextTick();
     await nextTick();
-    // In RTL the "next" key is ArrowLeft.
+
     keydown(content()!, 'ArrowLeft');
     await nextTick();
     await nextTick();
     expect(triggers()[1]!.getAttribute('data-state')).toBe('open');
   });
-});
 
-describe('menubar — focus restore on close', () => {
-  it('does not yank focus back to the trigger after interacting outside', async () => {
-    // An external focus target the user moves into.
+  it('does not yank focus back to the trigger after interacting outside, even when trigger had focus', async () => {
     const outside = document.createElement('input');
     document.body.appendChild(outside);
 
     mountFull();
     const [file] = triggers();
-    // Keyboard-open so the trigger would normally be refocused on close.
+    file!.focus();
     keydown(file!, 'Enter');
     await nextTick();
     await nextTick();
     expect(content()).toBeTruthy();
 
-    // User clicks/focuses an element outside the menu.
     outside.focus();
     outside.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, cancelable: true }));
     document.dispatchEvent(new FocusEvent('focusin', { bubbles: true }));
@@ -274,8 +339,7 @@ describe('menubar — focus restore on close', () => {
     await nextTick();
     await nextTick();
 
-    // Focus stayed where the user put it (not snapped back to the trigger).
-    expect(document.activeElement).not.toBe(file);
+    expect(document.activeElement).toBe(outside);
     outside.remove();
   });
 
@@ -285,37 +349,12 @@ describe('menubar — focus restore on close', () => {
     keydown(file!, 'Enter');
     await nextTick();
     await nextTick();
-    const panel = content();
-    expect(panel).toBeTruthy();
 
-    keydown(panel!, 'Escape');
+    keydown(content()!, 'Escape');
     await nextTick();
     await nextTick();
     await nextTick();
     expect(document.activeElement).toBe(file);
-  });
-});
-
-describe('menubar — root slot', () => {
-  it('exposes the open menu value to the default slot', async () => {
-    const seen = ref<string | undefined>('untouched');
-    const Harness = defineComponent({
-      setup() {
-        return () =>
-          h(MenubarRoot, { defaultValue: 'edit' }, {
-
-            default: (slotProps: any) => {
-              seen.value = slotProps.modelValue;
-              return h(MenubarMenu, { value: 'edit' }, {
-                default: () => h(MenubarTrigger, null, { default: () => 'Edit' }),
-              });
-            },
-          });
-      },
-    });
-    track(mount(Harness, { attachTo: document.body }));
-    await nextTick();
-    expect(seen.value).toBe('edit');
   });
 });
 
@@ -354,7 +393,7 @@ describe('menubar — submenu uncontrolled mode', () => {
     return track(mount(Harness, { attachTo: document.body }));
   }
 
-  it('opens the submenu initially when defaultOpen is true (uncontrolled)', async () => {
+  it('opens the submenu initially when defaultOpen is true and marks the sub-trigger', async () => {
     mountWithSub({ defaultOpen: true });
     await nextTick();
     await nextTick();
@@ -369,12 +408,5 @@ describe('menubar — submenu uncontrolled mode', () => {
     await nextTick();
     const subTrigger = document.querySelector<HTMLElement>('[data-primitives-menubar-subtrigger]');
     expect(subTrigger!.getAttribute('data-state')).toBe('closed');
-  });
-
-  it('marks the sub-trigger so cross-menu nav does not hijack the open key', async () => {
-    mountWithSub();
-    await nextTick();
-    await nextTick();
-    expect(document.querySelector('[data-primitives-menubar-subtrigger]')).toBeTruthy();
   });
 });

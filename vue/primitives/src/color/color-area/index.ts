@@ -1,10 +1,25 @@
-export { default as ColorAreaRoot } from './ColorAreaRoot.vue';
-export { default as ColorAreaThumb } from './ColorAreaThumb.vue';
-export type { ColorAreaRootProps } from './ColorAreaRoot.vue';
-export type { ColorAreaThumbProps } from './ColorAreaThumb.vue';
+export {
+  default as ColorAreaRoot,
+  type ColorAreaRootEmits,
+  type ColorAreaRootProps,
+} from './components/ColorAreaRoot.vue';
+export {
+  default as ColorAreaThumb,
+  type ColorAreaThumbProps,
+} from './components/ColorAreaThumb.vue';
 export {
   type ColorAreaContext,
-  type ColorAreaDirection,
+  injectColorAreaContext,
   provideColorAreaContext,
   useColorAreaContext,
-} from './context';
+} from './composables/context';
+export {
+  type ColorAreaAction,
+  type ColorAreaDirection,
+  useColorArea,
+  type UseColorAreaOptions,
+  type UseColorAreaReturn,
+  useColorAreaThumb,
+  type UseColorAreaThumbOptions,
+  type UseColorAreaThumbReturn,
+} from './composables/useColorArea';

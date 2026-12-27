@@ -1,28 +1,27 @@
 /**
- * Shared Tree helpers. Pure, no Vue imports.
+ * Pure tree-flattening and hierarchy traversal helpers (zero Vue imports).
  */
 
 export interface FlatItem<T = unknown> {
   /** Unique string key produced by `getKey(value)`. */
   key: string;
-  /** Original item value. */
+  /** Original node value. */
   value: T;
-  /** 1-based depth — top-level is 1. */
+  /** 1-based depth — root-level items have `level: 1`. */
   level: number;
-  /** Whether the item has a non-empty children array. */
+  /** Whether the node has a non-empty children array. */
   hasChildren: boolean;
-  /** Parent key, or `undefined` for root-level items. */
+  /** Key of the parent node, or `undefined` at level 1. */
   parentKey?: string;
-  /** Number of siblings in the same group (for `aria-setsize`). */
+  /** Number of siblings in the same group (`aria-setsize`). */
   setSize: number;
-  /** 1-based position within the sibling group (for `aria-posinset`). */
+  /** 1-based index within the sibling group (`aria-posinset`). */
   posInSet: number;
 }
 
 /**
- * Depth-first flattening of a tree into a visible list, honoring `expandedKeys`.
- * Collapsed subtrees are skipped entirely. Iterative implementation to avoid
- * deep recursion on large trees.
+ * Iterative depth-first pre-order flattening of visible tree items honoring
+ * `expandedKeys`. Collapsed subtrees are skipped without recursion.
  */
 export function flattenVisible<T>(
   items: readonly T[],
@@ -31,16 +30,25 @@ export function flattenVisible<T>(
   expandedKeys: ReadonlySet<string>,
 ): Array<FlatItem<T>> {
   const out: Array<FlatItem<T>> = [];
-  // Stack holds frames to expand. Seed in reverse so first child pops first.
-  interface Frame { nodes: readonly T[]; index: number; level: number; parentKey?: string }
+  if (items.length === 0)
+    return out;
+
+  interface Frame {
+    nodes: readonly T[];
+    index: number;
+    level: number;
+    parentKey?: string;
+  }
+
   const stack: Frame[] = [{ nodes: items, index: 0, level: 1, parentKey: undefined }];
 
   while (stack.length > 0) {
-    const frame = stack[stack.length - 1]!;
+    const frame = stack.at(-1)!;
     if (frame.index >= frame.nodes.length) {
       stack.pop();
       continue;
     }
+
     const node = frame.nodes[frame.index]!;
     const posInSet = frame.index + 1;
     frame.index += 1;
@@ -48,6 +56,7 @@ export function flattenVisible<T>(
     const key = getKey(node);
     const children = getChildren(node);
     const hasChildren = Array.isArray(children) && children.length > 0;
+
     out.push({
       key,
       value: node,
@@ -60,7 +69,7 @@ export function flattenVisible<T>(
 
     if (hasChildren && expandedKeys.has(key)) {
       stack.push({
-        nodes: children as readonly T[],
+        nodes: children,
         index: 0,
         level: frame.level + 1,
         parentKey: key,
@@ -72,32 +81,50 @@ export function flattenVisible<T>(
 }
 
 /**
- * Flattens all descendants (regardless of expansion) — used for cascade
- * select/deselect operations.
+ * Iterative pre-order flattening of every node in `items` regardless of
+ * expansion state.
  */
 export function flattenAll<T>(
   items: readonly T[],
   getKey: (item: T) => string,
   getChildren: (item: T) => readonly T[] | undefined | null,
-): Array<{ key: string; value: T }> {
-  const out: Array<{ key: string; value: T }> = [];
-  const stack: Array<readonly T[]> = [items];
-  while (stack.length > 0) {
-    const nodes = stack.pop()!;
-    for (const node of nodes) {
-      out.push({ key: getKey(node), value: node });
-      const children = getChildren(node);
-      if (Array.isArray(children) && children.length > 0) stack.push(children);
-    }
+): Array<{ key: string; value: T; parentKey?: string }> {
+  const out: Array<{ key: string; value: T; parentKey?: string }> = [];
+  if (items.length === 0)
+    return out;
+
+  interface Frame {
+    nodes: readonly T[];
+    index: number;
+    parentKey?: string;
   }
+
+  const stack: Frame[] = [{ nodes: items, index: 0, parentKey: undefined }];
+
+  while (stack.length > 0) {
+    const frame = stack.at(-1)!;
+    if (frame.index >= frame.nodes.length) {
+      stack.pop();
+      continue;
+    }
+
+    const node = frame.nodes[frame.index]!;
+    frame.index += 1;
+
+    const key = getKey(node);
+    out.push({ key, value: node, parentKey: frame.parentKey });
+
+    const children = getChildren(node);
+    if (Array.isArray(children) && children.length > 0)
+      stack.push({ nodes: children, index: 0, parentKey: key });
+  }
+
   return out;
 }
 
 /**
- * Collects the keys of all *direct and transitive* children of `value` (the
- * node itself is NOT included). Iterative — never recurses, so deeply nested
- * trees can't blow the call stack. Powers `propagateSelect` / `bubbleSelect`
- * and the indeterminate computation.
+ * Iteratively collects keys of all direct and transitive descendants of `value`
+ * (excluding `value` itself).
  */
 export function collectDescendantKeys<T>(
   value: T,
@@ -106,7 +133,9 @@ export function collectDescendantKeys<T>(
 ): string[] {
   const out: string[] = [];
   const first = getChildren(value);
-  if (!first || first.length === 0) return out;
+  if (!first || first.length === 0)
+    return out;
+
   const stack: Array<readonly T[]> = [first];
   while (stack.length > 0) {
     const nodes = stack.pop()!;
@@ -114,16 +143,17 @@ export function collectDescendantKeys<T>(
       const node = nodes[i]!;
       out.push(getKey(node));
       const ch = getChildren(node);
-      if (ch && ch.length > 0) stack.push(ch);
+      if (Array.isArray(ch) && ch.length > 0)
+        stack.push(ch);
     }
   }
+
   return out;
 }
 
 /**
- * Returns the contiguous slice of `keys` between the first occurrences of
- * `start` and `end` (inclusive), regardless of their order. Empty if either is
- * missing. Powers Shift+Arrow/Home/End contiguous range selection.
+ * Returns the contiguous slice of `keys` between `start` and `end` (inclusive),
+ * regardless of order, or `[]` when either bound is absent.
  */
 export function keysBetween(
   keys: readonly string[],
@@ -132,8 +162,9 @@ export function keysBetween(
 ): string[] {
   const startIndex = keys.indexOf(start);
   const endIndex = keys.indexOf(end);
-  if (startIndex === -1 || endIndex === -1) return [];
+  if (startIndex === -1 || endIndex === -1)
+    return [];
   const min = Math.min(startIndex, endIndex);
   const max = Math.max(startIndex, endIndex);
-  return keys.slice(min, max + 1) as string[];
+  return keys.slice(min, max + 1);
 }

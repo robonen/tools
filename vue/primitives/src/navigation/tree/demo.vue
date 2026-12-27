@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { shallowRef } from 'vue';
 import { TreeItem, TreeRoot } from '@robonen/primitives';
 
 interface Node {
@@ -40,17 +40,19 @@ const items: Node[] = [
   { key: 'readme.md', label: 'README.md' },
 ];
 
-const selected = ref<string>('button.vue');
-const expanded = ref<string[]>(['src', 'components']);
+const selected = shallowRef<string | undefined>('button.vue');
+const expanded = shallowRef<string[]>(['src', 'components']);
 </script>
 
 <template>
   <TreeRoot
     v-model="selected"
     v-model:expanded="expanded"
+    aria-label="Project files"
     :items="items"
     :get-key="(item) => item.key"
     :get-children="(item) => item.children"
+    :get-label="(item) => item.label"
     class="w-full max-w-xs select-none rounded-lg border border-border bg-bg p-1.5 text-fg"
   >
     <template #default="{ flatItems }">

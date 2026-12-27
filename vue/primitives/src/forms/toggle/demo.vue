@@ -17,21 +17,21 @@ const sampleClass = computed(() => [
   <div class="demo-card flex w-full max-w-sm flex-col gap-3 p-5 text-fg">
     <div class="flex items-center gap-1 rounded-lg border border-border bg-bg-subtle p-1">
       <Toggle
-        v-model:pressed="bold"
+        v-model="bold"
         aria-label="Bold"
         class="inline-flex size-8 items-center justify-center rounded-md border-0 bg-transparent font-bold text-fg-muted outline-none transition-colors hover:bg-bg-inset data-[state=on]:bg-accent data-[state=on]:text-accent-fg focus-visible:ring-2 focus-visible:ring-ring"
       >
         B
       </Toggle>
       <Toggle
-        v-model:pressed="italic"
+        v-model="italic"
         aria-label="Italic"
         class="inline-flex size-8 items-center justify-center rounded-md border-0 bg-transparent italic text-fg-muted outline-none transition-colors hover:bg-bg-inset data-[state=on]:bg-accent data-[state=on]:text-accent-fg focus-visible:ring-2 focus-visible:ring-ring"
       >
         i
       </Toggle>
       <Toggle
-        v-model:pressed="underline"
+        v-model="underline"
         aria-label="Underline"
         class="inline-flex size-8 items-center justify-center rounded-md border-0 bg-transparent underline text-fg-muted outline-none transition-colors hover:bg-bg-inset data-[state=on]:bg-accent data-[state=on]:text-accent-fg focus-visible:ring-2 focus-visible:ring-ring"
       >

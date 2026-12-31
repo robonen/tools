@@ -76,7 +76,7 @@ const blockKind = ref<'h2' | 'quote' | 'todo'>('todo');
 const todoDone = ref(false);
 const markBold = ref(true);
 const markCode = ref(false);
-const blockText = ref('Ship single-contenteditable blocks with native RGA CRDT sync.');
+const blockText = ref('Ship single-contenteditable blocks with native RGA CRDT sync');
 
 // Pillar 3: Live syncRef bidirectional transform state
 const celsius = ref(20);
@@ -280,12 +280,12 @@ onUnmounted(() => clearTimeout(copyTimer));
         <h1 class="mt-6 text-4xl sm:text-6xl font-semibold tracking-[-0.04em] leading-[1.05] text-fg text-balance">
           Composable primitives
           <br class="hidden sm:inline">
-          for ambitious Vue apps.
+          for ambitious Vue apps
         </h1>
 
         <p class="mt-4 mx-auto max-w-lg text-[15px] sm:text-base text-fg-muted leading-relaxed">
           <strong class="font-medium text-fg">91 headless UI components</strong>, <strong class="font-medium text-fg">374 composables</strong>,
-          a native CRDT editor, and a built-in MCP server.
+          a native CRDT editor, and a built-in MCP server
         </p>
 
         <div class="mt-7 flex flex-wrap items-center justify-center gap-2.5">

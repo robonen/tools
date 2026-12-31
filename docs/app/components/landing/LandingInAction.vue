@@ -43,17 +43,17 @@ const accItems = [
   {
     id: 'fenwick',
     title: '10,000-slide Fenwick Carousel',
-    body: 'O(log N) prefix-sum virtualizer with dynamic slide heights and RTL.',
+    body: 'O(log N) prefix-sum virtualizer with dynamic slide heights and RTL',
   },
   {
     id: 'agent',
     title: 'AI Agent Bridge',
-    body: 'Semantic action discovery and transactional DOM observation for LLMs.',
+    body: 'Semantic action discovery and transactional DOM observation for LLMs',
   },
   {
     id: 'verify',
     title: 'BFS Invariant Model Checker',
-    body: 'Exhaustive roving-tabindex, selection, and reactivity fanout proofs.',
+    body: 'Exhaustive roving-tabindex, selection, and reactivity fanout proofs',
   },
 ];
 </script>
@@ -180,17 +180,17 @@ const accItems = [
 
             <TabsContent value="vapor" class="rounded-xl border border-border bg-bg-subtle p-3.5 font-mono text-[11.5px] leading-relaxed text-fg-muted">
               <div class="text-fg mb-1.5">import from '@robonen/primitives/vapor'</div>
-              <div class="text-fg-subtle">Direct RenderEffect DOM bindings — zero Virtual DOM diffing overhead.</div>
+              <div class="text-fg-subtle">Direct RenderEffect DOM bindings — zero Virtual DOM diffing overhead</div>
             </TabsContent>
 
             <TabsContent value="sfc" class="rounded-xl border border-border bg-bg-subtle p-3.5 font-mono text-[11.5px] leading-relaxed text-fg-muted">
               <div class="text-fg mb-1.5">import from '@robonen/primitives'</div>
-              <div class="text-fg-subtle">Polymorphic Primitive parts with as="template" slot merging.</div>
+              <div class="text-fg-subtle">Polymorphic Primitive parts with as="template" slot merging</div>
             </TabsContent>
 
             <TabsContent value="l2" class="rounded-xl border border-border bg-bg-subtle p-3.5 font-mono text-[11.5px] leading-relaxed text-fg-muted">
               <div class="text-fg mb-1.5">const &#123; parts &#125; = useTabs(options)</div>
-              <div class="text-fg-subtle">328 headless attribute-bag composables with zero wrapper nodes.</div>
+              <div class="text-fg-subtle">328 headless attribute-bag composables with zero wrapper nodes</div>
             </TabsContent>
           </TabsRoot>
         </ClientOnly>

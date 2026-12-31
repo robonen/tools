@@ -93,7 +93,7 @@ const shortTaglines: Record<string, string> = {
         </div>
 
         <p class="text-xs text-fg-muted truncate">
-          {{ shortTaglines[pkg.slug] ?? pkg.description }}
+          {{ (shortTaglines[pkg.slug] ?? pkg.description).replace(/\.$/, '') }}
         </p>
       </NuxtLink>
     </div>
@@ -101,10 +101,10 @@ const shortTaglines: Record<string, string> = {
     <!-- Closing sculptural CTA banner -->
     <div class="mt-20 bento-card rounded-3xl border border-border px-6 py-14 sm:py-16 text-center">
       <h2 class="text-2xl sm:text-4xl font-semibold tracking-[-0.035em] text-fg">
-        Build something people remember.
+        Build something people remember
       </h2>
       <p class="mt-3 mx-auto max-w-md text-sm text-fg-muted leading-relaxed">
-        91 headless components, 374 composables, and 13 zero-bloat TypeScript packages — ready for Vue 3 and Vapor.
+        91 headless components, 374 composables, and 13 zero-bloat TypeScript packages — ready for Vue 3 and Vapor
       </p>
       <div class="mt-7 flex flex-wrap items-center justify-center gap-2.5">
         <NuxtLink

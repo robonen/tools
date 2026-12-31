@@ -109,14 +109,14 @@ onUnmounted(() => clearTimeout(timer));
 <template>
   <section class="mx-auto max-w-6xl px-4 sm:px-6 pb-24">
     <div class="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-center">
-      <!-- Left: One command. Your code. -->
+      <!-- Left: One command, your code -->
       <div class="lg:col-span-6">
         <h2 class="text-2xl sm:text-3xl font-semibold tracking-[-0.03em] text-fg">
-          One command. Your code.
+          One command, your code
         </h2>
 
         <p class="mt-2.5 text-sm text-fg-muted leading-relaxed max-w-md">
-          Install any package from your terminal or connect your AI agent straight to the built-in MCP server.
+          Install any package from your terminal or connect your AI agent straight to the built-in MCP server
         </p>
 
         <div class="mt-5 flex flex-wrap items-center gap-2.5">
@@ -237,7 +237,7 @@ onUnmounted(() => clearTimeout(timer));
                       class="absolute block w-3.5 h-3.5 -translate-x-1/2 rounded-full bg-white shadow-sm focus:outline-none cursor-grab active:cursor-grabbing"
                     />
                   </SliderRoot>
-                  <span class="font-mono text-[10.5px] tabular-nums text-zinc-300 w-8 text-right">.{{ String(chroma[0] ?? 19).padStart(2, '0') }}</span>
+                  <span class="font-mono text-[10.5px] tabular-nums text-zinc-300 w-9 text-right">0.{{ String(chroma[0] ?? 19).padStart(2, '0') }}</span>
                 </div>
               </div>
             </ClientOnly>

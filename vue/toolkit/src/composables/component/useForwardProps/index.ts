@@ -1,5 +1,6 @@
 import { camelize, computed, getCurrentInstance } from 'vue';
 import type { ComputedRef } from 'vue';
+import { shallowEqualRecord } from '@robonen/stdlib';
 
 /**
  * @name useForwardProps
@@ -26,17 +27,28 @@ import type { ComputedRef } from 'vue';
 export function useForwardProps<T extends Record<string, unknown>>(props: T): ComputedRef<Partial<T>> {
   const instance = getCurrentInstance();
 
-  return computed(() => {
-    const assigned = new Set(Object.keys(instance?.vnode.props ?? {}).map(camelize));
+  return computed<Partial<T>>((prev) => {
+    const rawProps = instance?.vnode.props;
+    let assigned: Set<string> | undefined;
+    if (rawProps) {
+      for (const rawKey of Object.keys(rawProps)) {
+        assigned ??= new Set();
+        assigned.add(camelize(rawKey));
+      }
+    }
+
     const forwarded: Partial<T> = {};
 
     for (const key of Object.keys(props) as Array<keyof T & string>) {
       // Read every prop, not only the assigned ones: a prop the parent starts
       // passing later must re-run this computed, and the read is its only link.
       const value = props[key];
-      if (assigned.has(key))
+      if (assigned?.has(key))
         forwarded[key] = value;
     }
+
+    if (prev && shallowEqualRecord(prev as Record<string, unknown>, forwarded as Record<string, unknown>))
+      return prev;
 
     return forwarded;
   });

@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { Direction } from '../../../utilities/config-provider';
 import type { TreeSelectionBehavior } from './context';
 import type { FlatItem } from './flatten';
+import { shallowEqualArray, shallowEqualSet, toArray } from '@robonen/stdlib';
 import { useControllable, useKeymap } from '@robonen/vue';
 import { computed, isReadonly, isRef, shallowRef, toValue, triggerRef, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -102,19 +103,7 @@ function defaultGetChildren<T>(item: T): readonly T[] | undefined | null {
 }
 
 function normalizeKeys(val: string | readonly string[] | undefined): string[] {
-  if (val === undefined)
-    return [];
-  return Array.isArray(val) ? [...val] : [val as string];
-}
-
-function sameStringArray(a: readonly string[], b: readonly string[]): boolean {
-  if (a.length !== b.length)
-    return false;
-  for (let i = 0; i < a.length; i++) {
-    if (a[i] !== b[i])
-      return false;
-  }
-  return true;
+  return toArray(val as string | string[] | undefined).slice();
 }
 
 /**
@@ -153,7 +142,7 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
       return raw === undefined ? undefined : normalizeKeys(raw);
     },
     defaultValue: normalizeKeys(options.defaultValue),
-    eq: sameStringArray,
+    equals: shallowEqualArray,
     onBeforeChange: (next, details) => {
       options.onBeforeChange?.(multiple.value ? next : next[0], details);
     },
@@ -182,18 +171,30 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
       return raw === undefined ? undefined : [...raw];
     },
     defaultValue: [...(options.defaultExpanded ?? [])],
-    eq: sameStringArray,
+    equals: shallowEqualArray,
     onBeforeChange: options.onBeforeExpandedChange,
     onChange: options.onExpandedChange,
   });
 
-  const selectedKeys = computed<string[]>(() => selectedModel.value.value);
-  const expandedKeys = computed<string[]>(() => expandedModel.value.value);
+  const selectedKeys = computed<string[]>((prev) => {
+    const next = selectedModel.value.value;
+    return shallowEqualArray(prev, next) ? prev! : next;
+  });
+  const expandedKeys = computed<string[]>((prev) => {
+    const next = expandedModel.value.value;
+    return shallowEqualArray(prev, next) ? prev! : next;
+  });
   const value = computed<string | string[] | undefined>(() =>
     multiple.value ? selectedKeys.value : selectedKeys.value[0]);
 
-  const selectedSet = computed(() => new Set(selectedKeys.value));
-  const expandedSet = computed(() => new Set(expandedKeys.value));
+  const selectedSet = computed<Set<string>>((prev) => {
+    const set = new Set(selectedKeys.value);
+    return shallowEqualSet(prev, set) ? prev! : set;
+  });
+  const expandedSet = computed<Set<string>>((prev) => {
+    const set = new Set(expandedKeys.value);
+    return shallowEqualSet(prev, set) ? prev! : set;
+  });
 
   const flatItems = computed<Array<FlatItem<T>>>(() =>
     flattenVisible(toValue(options.items), getKey, getChildren, expandedSet.value));
@@ -235,6 +236,10 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
     virtualAdapter.value = adapter;
   }
 
+  function isDataDisabled(nodeValue: T): boolean {
+    return options.getDisabled?.(nodeValue) === true;
+  }
+
   function isKeyDisabled(key: string, nodeValue?: T): boolean {
     if (disabled.value)
       return true;
@@ -254,12 +259,24 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
     return expandedSet.value.has(key);
   }
 
+  function selectableDescendants(nodeValue: T): string[] {
+    const raw = collectDescendantKeys(nodeValue, getKey, getChildren);
+    const byKey = fullTreeByKey.value;
+    const out: string[] = [];
+    for (let i = 0; i < raw.length; i++) {
+      const k = raw[i]!;
+      if (!isKeyDisabled(k, byKey.get(k)?.value))
+        out.push(k);
+    }
+    return out;
+  }
+
   function isIndeterminate(item: FlatItem<T>): boolean | undefined {
     if (!multiple.value || !item.hasChildren)
       return undefined;
     if (!bubbleSelect.value && !propagateSelect.value)
       return undefined;
-    const descendants = collectDescendantKeys(item.value, getKey, getChildren);
+    const descendants = selectableDescendants(item.value);
     if (descendants.length === 0)
       return undefined;
     const set = selectedSet.value;
@@ -305,7 +322,7 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
       const parent = byKey.get(parentKey);
       if (!parent)
         break;
-      const descendants = collectDescendantKeys(parent.value, getKey, getChildren);
+      const descendants = selectableDescendants(parent.value);
       const allSelected = descendants.length > 0 && descendants.every(k => set.has(k));
       if (allSelected)
         set.add(parentKey);
@@ -331,7 +348,7 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
         return selectedModel.set([key], init);
 
       if (propagateSelect.value) {
-        const cascadeKeys = collectDescendantKeys(nodeValue, getKey, getChildren);
+        const cascadeKeys = selectableDescendants(nodeValue);
         cascadeKeys.push(key);
         const merged = new Set(current);
         if (alreadySelected) {
@@ -747,6 +764,19 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
     };
   }
 
+  function onRootFocus(event: FocusEvent): void {
+    if (event.target === event.currentTarget && !disabled.value) {
+      isTabbingBackOut.value = false;
+      focusKey(effectiveTabStopKey.value);
+    }
+  }
+
+  function onRootFocusout(event: FocusEvent): void {
+    const nextTarget = event.relatedTarget as Node | null;
+    if (!nextTarget || !element.el.value?.contains(nextTarget))
+      isTabbingBackOut.value = false;
+  }
+
   const root = definePart(() => ({
     role: 'tree',
     tabindex: rootNeedsFallbackTabStop.value ? 0 : undefined,
@@ -755,17 +785,8 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
     dir: dir.value,
     'data-disabled': disabled.value ? '' : undefined,
     'data-primitives-tree-root': '',
-    onFocus: (event: FocusEvent) => {
-      if (event.target === event.currentTarget && !disabled.value) {
-        isTabbingBackOut.value = false;
-        focusKey(effectiveTabStopKey.value);
-      }
-    },
-    onFocusout: (event: FocusEvent) => {
-      const nextTarget = event.relatedTarget as Node | null;
-      if (!nextTarget || !element.el.value?.contains(nextTarget))
-        isTabbingBackOut.value = false;
-    },
+    onFocus: onRootFocus,
+    onFocusout: onRootFocusout,
   }), element.setRef);
 
   useAgentDescriptor({
@@ -825,6 +846,7 @@ export function useTree<T = unknown>(options: UseTreeOptions<T>) {
     isExpanded,
     isSelected,
     isIndeterminate,
+    isDataDisabled,
     isKeyDisabled,
     select,
     selectRangeTo,

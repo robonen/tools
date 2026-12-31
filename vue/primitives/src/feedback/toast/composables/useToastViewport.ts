@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseToastProviderReturn } from './useToastProvider';
-import { focusFirst, getActiveElement, getTabbableCandidates } from '@robonen/platform/browsers';
+import { focusFirst, getActiveElement, getOwnerDocument, getOwnerWindow, getTabbableCandidates } from '@robonen/platform/browsers';
+import { useEventListener } from '@robonen/vue';
 import { computed, toValue, watch } from 'vue';
 import { dismissableLayerStack } from '../../../core/behaviors/dismissableStack';
 import { definePart, useElement } from '../../../core/parts';
@@ -130,6 +131,50 @@ export function useToastViewport(options: UseToastViewportOptions) {
 
   // Register viewport element on provider, as a dismissable branch, and attach
   // global hotkey + window blur/focus listeners only while mounted in DOM.
+  useEventListener(
+    () => (element.el.value ? getOwnerDocument(element.el.value) ?? undefined : undefined),
+    'keydown',
+    (event: KeyboardEvent) => {
+      const el = element.el.value;
+      const keys = hotkey.value;
+      if (!el || !keys || keys.length === 0)
+        return;
+      const matched = keys.every((key) => {
+        if (key === event.key || key === event.code)
+          return true;
+        if (key === 'altKey')
+          return event.altKey;
+        if (key === 'ctrlKey')
+          return event.ctrlKey;
+        if (key === 'shiftKey')
+          return event.shiftKey;
+        if (key === 'metaKey')
+          return event.metaKey;
+        return false;
+      });
+      if (matched) {
+        event.preventDefault();
+        el.focus();
+      }
+    },
+  );
+
+  useEventListener(
+    () => (element.el.value ? getOwnerWindow(element.el.value) ?? undefined : undefined),
+    'blur',
+    dispatchPause,
+  );
+
+  useEventListener(
+    () => (element.el.value ? getOwnerWindow(element.el.value) ?? undefined : undefined),
+    'focus',
+    () => {
+      if (element.el.value?.contains(getActiveElement()))
+        return;
+      dispatchResume();
+    },
+  );
+
   watch(
     element.el,
     (el, _prev, onCleanup) => {
@@ -139,50 +184,7 @@ export function useToastViewport(options: UseToastViewportOptions) {
 
       dismissableLayerStack.addBranch(el);
 
-      const doc = el.ownerDocument;
-      const win = doc.defaultView;
-
-      const onGlobalKeyDown = (event: KeyboardEvent) => {
-        const keys = hotkey.value;
-        if (!keys || keys.length === 0)
-          return;
-        const matched = keys.every((key) => {
-          if (key === event.key || key === event.code)
-            return true;
-          if (key === 'altKey')
-            return event.altKey;
-          if (key === 'ctrlKey')
-            return event.ctrlKey;
-          if (key === 'shiftKey')
-            return event.shiftKey;
-          if (key === 'metaKey')
-            return event.metaKey;
-          return false;
-        });
-        if (matched) {
-          event.preventDefault();
-          el.focus();
-        }
-      };
-
-      const onWindowBlur = () => {
-        dispatchPause();
-      };
-
-      const onWindowFocus = () => {
-        if (el.contains(getActiveElement()))
-          return;
-        dispatchResume();
-      };
-
-      doc.addEventListener('keydown', onGlobalKeyDown);
-      win?.addEventListener('blur', onWindowBlur);
-      win?.addEventListener('focus', onWindowFocus);
-
       onCleanup(() => {
-        doc.removeEventListener('keydown', onGlobalKeyDown);
-        win?.removeEventListener('blur', onWindowBlur);
-        win?.removeEventListener('focus', onWindowFocus);
         dismissableLayerStack.removeBranch(el);
         if (provider.viewportElement.value === el)
           provider.onViewportChange(null);

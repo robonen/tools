@@ -14,19 +14,20 @@ function isAttrsObject(value: unknown): value is Record<string, string> {
 }
 
 /** Realize a mark's `toDOM` spec into a wrapper element (content appended later). */
-function createWrapper(spec: DOMOutputSpec, markType: string): HTMLElement {
+function createWrapper(spec: DOMOutputSpec, markType: string, doc: Document): HTMLElement {
   if (typeof spec === 'string') {
-    const el = document.createElement(spec);
+    const el = doc.createElement(spec);
     el.setAttribute('data-mark', markType);
     return el;
   }
 
-  const [tag, ...rest] = spec as readonly unknown[];
-  const el = document.createElement(typeof tag === 'string' ? tag : 'span');
+  const arr = spec as readonly unknown[];
+  const el = doc.createElement(typeof arr[0] === 'string' ? arr[0] : 'span');
 
-  if (rest.length > 0 && isAttrsObject(rest[0])) {
-    for (const [key, value] of Object.entries(rest[0]))
-      el.setAttribute(key, String(value));
+  if (arr.length > 1 && isAttrsObject(arr[1])) {
+    const attrs = arr[1];
+    for (const key in attrs)
+      el.setAttribute(key, String(attrs[key]));
   }
 
   el.setAttribute('data-mark', markType);
@@ -34,29 +35,34 @@ function createWrapper(spec: DOMOutputSpec, markType: string): HTMLElement {
 }
 
 /** Build the innermost content for a run, turning `\n` into hard-break `<br>`. */
-function buildInner(text: string): DocumentFragment {
-  const frag = document.createDocumentFragment();
+function buildInner(text: string, doc: Document): Node {
+  if (!text.includes('\n'))
+    return doc.createTextNode(text);
+
+  const frag = doc.createDocumentFragment();
   const segments = text.split('\n');
 
-  segments.forEach((segment, index) => {
-    if (index > 0)
-      frag.appendChild(document.createElement('br'));
+  for (let i = 0; i < segments.length; i++) {
+    if (i > 0)
+      frag.appendChild(doc.createElement('br'));
+    const segment = segments[i]!;
     if (segment.length > 0)
-      frag.appendChild(document.createTextNode(segment));
-  });
+      frag.appendChild(doc.createTextNode(segment));
+  }
 
   return frag;
 }
 
-function wrapWithMarks(inner: Node, marks: readonly Mark[], registry: Registry): Node {
+function wrapWithMarks(inner: Node, marks: readonly Mark[], registry: Registry, doc: Document): Node {
   let node = inner;
 
   for (let i = marks.length - 1; i >= 0; i--) {
-    const def = registry.getMark(marks[i]!.type);
+    const mark = marks[i]!;
+    const def = registry.getMark(mark.type);
     if (!def)
       continue;
 
-    const wrapper = createWrapper(def.spec.toDOM(marks[i]!), marks[i]!.type);
+    const wrapper = createWrapper(def.spec.toDOM(mark), mark.type, doc);
     wrapper.appendChild(node);
     node = wrapper;
   }
@@ -71,17 +77,27 @@ function wrapWithMarks(inner: Node, marks: readonly Mark[], registry: Registry):
  * filler `<br>` so it has height and a caret target.
  */
 export function renderRuns(host: HTMLElement, inline: Inline, registry: Registry): void {
-  const frag = document.createDocumentFragment();
+  const doc = host.ownerDocument;
+  const frag = doc.createDocumentFragment();
   let total = 0;
 
-  for (const run of inline) {
+  for (let i = 0; i < inline.length; i++) {
+    const run = inline[i]!;
     total += run.text.length;
-    const marks = [...run.marks].sort((a, b) => markRank(registry, a) - markRank(registry, b));
-    frag.appendChild(wrapWithMarks(buildInner(run.text), marks, registry));
+    const inner = buildInner(run.text, doc);
+    if (run.marks.length === 0) {
+      frag.appendChild(inner);
+    }
+    else {
+      const marks = run.marks.length > 1
+        ? [...run.marks].sort((a, b) => markRank(registry, a) - markRank(registry, b))
+        : run.marks;
+      frag.appendChild(wrapWithMarks(inner, marks, registry, doc));
+    }
   }
 
   if (total === 0) {
-    const filler = document.createElement('br');
+    const filler = doc.createElement('br');
     filler.setAttribute(FILLER_ATTR, '');
     frag.appendChild(filler);
   }

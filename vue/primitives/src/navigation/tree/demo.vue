@@ -61,12 +61,12 @@ const expanded = shallowRef<string[]>(['src', 'components']);
         :key="item.key"
         :item="item"
         :style="{ paddingLeft: `${(item.level - 1) * 16 + 8}px` }"
-        class="flex items-center gap-1.5 rounded-md py-1.5 pr-2 text-sm outline-none transition-colors hover:bg-bg-subtle focus-visible:ring-2 focus-visible:ring-ring data-[selected]:bg-accent data-[selected]:text-accent-fg"
+        class="group flex items-center gap-1.5 rounded-md py-1.5 pr-2 text-sm outline-none transition-colors hover:bg-bg-subtle focus-visible:ring-2 focus-visible:ring-ring data-[selected]:bg-accent data-[selected]:text-accent-fg data-[selected]:hover:bg-accent-hover cursor-pointer"
       >
         <template #default="{ isExpanded }">
           <svg
             v-if="item.hasChildren"
-            class="size-3.5 shrink-0 text-fg-subtle transition-transform duration-150"
+            class="size-3.5 shrink-0 text-fg-subtle group-data-[selected]:text-accent-fg transition-transform duration-150"
             :class="{ 'rotate-90': isExpanded }"
             viewBox="0 0 24 24"
             fill="none"
@@ -79,7 +79,7 @@ const expanded = shallowRef<string[]>(['src', 'components']);
           </svg>
           <svg
             v-else
-            class="size-3.5 shrink-0 text-fg-subtle"
+            class="size-3.5 shrink-0 text-fg-subtle group-data-[selected]:text-accent-fg"
             viewBox="0 0 24 24"
             fill="none"
             stroke="currentColor"

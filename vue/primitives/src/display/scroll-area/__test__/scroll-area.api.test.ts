@@ -127,6 +127,12 @@ describe('ScrollArea (VDOM component API)', () => {
     const hoverBar = hoverRoot.querySelector<HTMLElement>('[role="scrollbar"]')!;
     expect(hoverVp.getAttribute('tabindex')).toBe('0');
 
+    // Clear any residual Playwright virtual-cursor hover from a prior spec in the shared iframe.
+    if (hoverBar.getAttribute('data-state') === 'visible') {
+      hoverRoot.dispatchEvent(new PointerEvent('pointerleave'));
+      await new Promise(resolve => setTimeout(resolve, 60));
+      await nextTick();
+    }
     expect(hoverBar.getAttribute('data-state')).toBe('hidden');
     hoverRoot.dispatchEvent(new PointerEvent('pointerenter'));
     await nextTick();

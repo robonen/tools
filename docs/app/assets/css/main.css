@@ -1,29 +1,37 @@
 @import "tailwindcss";
 
 @source "../../../../vue/toolkit/src/**/demo.vue";
+@source "../../../../vue/toolkit/docs/**/*.vue";
 @source "../../../../vue/primitives/src/**/demo.vue";
+@source "../../../../vue/primitives/docs/**/*.vue";
+@source "../../../../vue/writekit/src/**/demo.vue";
+@source "../../../../vue/writekit/docs/**/*.vue";
+@source "../../../../vue/verify/src/**/demo.vue";
+@source "../../../../vue/verify/docs/**/*.vue";
 @source "../../../../core/stdlib/src/**/demo.vue";
+@source "../../../../core/stdlib/docs/**/*.vue";
 @source "../../../../core/platform/src/**/demo.vue";
+@source "../../../../core/platform/docs/**/*.vue";
+@source "../../../../core/crdt/src/**/demo.vue";
+@source "../../../../core/crdt/docs/**/*.vue";
+@source "../../../../core/fetch/src/**/demo.vue";
+@source "../../../../core/fetch/docs/**/*.vue";
+@source "../../../../core/encoding/src/**/demo.vue";
+@source "../../../../core/encoding/docs/**/*.vue";
+@source "../../../../configs/*/docs/**/*.vue";
+@source "../../../../infra/*/docs/**/*.vue";
 
 /* Class-based dark mode (toggled on <html class="dark">) */
 @custom-variant dark (&:where(.dark, .dark *));
 
 @theme {
-  --font-sans: 'IBM Plex Sans', system-ui, -apple-system, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, monospace;
-  --font-display: 'Bricolage Grotesque', 'IBM Plex Sans', system-ui, sans-serif;
+  --font-display: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
 
-  --radius-card: 0.5rem;
+  --radius-card: 0.875rem;
 }
 
-/* ── Semantic colour utilities ─────────────────────────────────────────────
-   Register the runtime theme tokens as Tailwind colours so templates use clean
-   utilities (`bg-bg`, `text-fg`, `border-border`, `ring-ring`, `bg-accent`…)
-   instead of the `bg-(--bg)` arbitrary-value escape hatch. `inline` makes each
-   utility emit `var(--token)` directly, so it stays switchable by the `.dark`
-   override below AND gains opacity modifiers (`bg-bg/80` → color-mix). The raw
-   `--token`s remain the single source of truth (consumed directly via `var()`
-   in the prose/identity CSS); these are thin aliases over them. */
 @theme inline {
   --color-bg: var(--bg);
   --color-bg-subtle: var(--bg-subtle);
@@ -41,16 +49,12 @@
   --color-accent-text: var(--accent-text);
   --color-header-bg: var(--header-bg);
   --color-ring: var(--ring);
+  --color-success: #10b981;
+  --color-danger: #ef4444;
+  --color-warning: #f59e0b;
 }
 
-/* ── Demo design-system shortcuts ──────────────────────────────────────────
-   The package demo.vue files share a small visual vocabulary: a width-capped
-   vertical shell, a code-comment eyebrow label, button/badge chrome, inputs,
-   and card surfaces. These were copy-pasted as identical Tailwind strings
-   across ~240 demos. Collapsed here into semantic utilities so the look is
-   tuned in one place. Each is the common CORE of its pattern — per-demo extras
-   (max-width, padding, disabled states, w-full, sizes) stay on the element, so
-   the rendered result is unchanged. */
+/* ── Demo design-system shortcuts (consumed across ~240 package demos) ─────── */
 @utility demo-stack {
   @apply flex w-full flex-col gap-4;
 }
@@ -61,74 +65,75 @@
   @apply rounded-xl border border-border bg-bg-elevated;
 }
 @utility demo-btn {
-  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-elevated px-3 py-1.5 text-sm font-medium text-fg transition hover:bg-bg-inset hover:border-border-strong active:scale-[0.98];
+  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border bg-bg-elevated px-3 py-1.5 text-sm font-medium text-fg transition-[background-color,border-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-bg-inset hover:border-border-strong active:scale-[0.97];
 }
 @utility demo-btn-primary {
-  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg transition hover:bg-accent-hover active:scale-[0.98];
+  @apply inline-flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-transparent bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-accent-hover active:scale-[0.97];
 }
 @utility demo-badge {
   @apply inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-inset px-2 py-0.5 text-xs font-medium text-fg-muted;
 }
 @utility demo-input {
-  @apply w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg transition placeholder:text-fg-subtle focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring;
+  @apply w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg transition-[border-color,box-shadow] duration-150 placeholder:text-fg-subtle focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring;
 }
 @utility demo-stat {
   @apply font-mono font-bold tabular-nums text-fg;
 }
 
-/* ── Semantic design tokens — ink on warm paper, signal-orange instruments ──
-   The site reads like a tool-maker's field manual: warm neutral surfaces,
-   hairline rules, international-orange accents, code-comment labels. */
+/* ── Semantic design tokens — "Matte Carbon & Silk Titanium" ─────────────────
+   Zero colored UI chrome: crisp high-contrast pearl/ink pills & controls,
+   matte obsidian/stone surfaces, and living shader/canvas stages for color. */
 :root {
-  /* Colours are OKLCH (perceptually uniform — even lightness steps, predictable
-     hue) and are exact equivalents of the original hand-tuned sRGB palette.
-     Translucent tokens derive from their base via color-mix(), so they track
-     theme + accent retuning automatically instead of duplicating a literal. */
-  --bg: oklch(0.9793 0.007 88.64);
-  --bg-subtle: oklch(0.958 0.0124 91.52);
-  --bg-elevated: oklch(0.9942 0.0069 88.64);
-  --bg-inset: oklch(0.9371 0.0153 90.24);
-  --border: oklch(0.9043 0.0211 88.73);
-  --border-strong: oklch(0.8282 0.0303 87.56);
-  --fg: oklch(0.2363 0.012 84.56);
-  --fg-muted: oklch(0.4588 0.0204 84.58);
-  --fg-subtle: oklch(0.6346 0.0249 78.12);
-  --accent: oklch(0.5999 0.1905 37.88);
-  --accent-hover: oklch(0.5461 0.1724 37.96);
-  --accent-fg: oklch(0.9942 0.0069 88.64);
-  --accent-subtle: oklch(0.9367 0.0266 65.68);
-  --accent-text: oklch(0.5534 0.1739 38.4);
-  --header-bg: color-mix(in oklch, var(--bg) 82%, transparent);
-  --ring: color-mix(in oklch, var(--accent) 35%, transparent);
-  --shadow-card: 0 1px 2px oklch(0.302 0.0319 74.11 / 0.05), 0 1px 3px oklch(0.302 0.0319 74.11 / 0.07);
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --bg: oklch(0.985 0.003 85);
+  --bg-subtle: oklch(0.962 0.004 85);
+  --bg-elevated: oklch(1 0 0);
+  --bg-inset: oklch(0.935 0.005 85);
+  --border: oklch(0.15 0.004 80 / 0.085);
+  --border-strong: oklch(0.15 0.004 80 / 0.17);
+  --fg: oklch(0.15 0.005 80);
+  --fg-muted: oklch(0.45 0.006 80);
+  --fg-subtle: oklch(0.57 0.006 80);
+  --accent: oklch(0.155 0.005 80);
+  --accent-hover: oklch(0.25 0.005 80);
+  --accent-fg: oklch(0.99 0.002 85);
+  --accent-subtle: oklch(0.15 0.005 80 / 0.065);
+  --accent-text: oklch(0.22 0.025 70);
+  --link: oklch(0.32 0.055 62);
+  --header-bg: color-mix(in oklch, var(--bg) 84%, transparent);
+  --ring: oklch(0.15 0.005 80 / 0.18);
+  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.035), 0 8px 24px -12px oklch(0 0 0 / 0.07);
+  --shadow-panel: 0 1px 2px oklch(0 0 0 / 0.04), 0 24px 60px -22px oklch(0 0 0 / 0.14);
   color-scheme: light;
 }
 
 .dark {
-  --bg: oklch(0.1892 0.0077 67.33);
-  --bg-subtle: oklch(0.2107 0.0106 80.56);
-  --bg-elevated: oklch(0.2332 0.0127 78);
-  --bg-inset: oklch(0.267 0.0176 82.2);
-  --border: oklch(0.2964 0.0194 80.44);
-  --border-strong: oklch(0.3822 0.0294 85.68);
-  --fg: oklch(0.9286 0.0169 88);
-  --fg-muted: oklch(0.7369 0.0298 86.66);
-  --fg-subtle: oklch(0.56 0.0269 79.61);
-  --accent: oklch(0.7294 0.1789 46.57);
-  --accent-hover: oklch(0.7788 0.1452 51.83);
-  --accent-fg: oklch(0.1825 0.0328 56.53);
-  --accent-subtle: oklch(0.284 0.042 54.49);
-  --accent-text: oklch(0.7835 0.139 49.63);
-  /* --header-bg is not re-declared: the :root color-mix tracks --bg, which we
-     override above. Only --ring needs a tweak (slightly stronger in dark). */
-  --ring: color-mix(in oklch, var(--accent) 40%, transparent);
-  --shadow-card: 0 1px 2px oklch(0 0 0 / 0.4), 0 1px 3px oklch(0 0 0 / 0.5);
+  --bg: oklch(0.132 0.002 75);
+  --bg-subtle: oklch(0.164 0.003 75);
+  --bg-elevated: oklch(0.184 0.003 75);
+  --bg-inset: oklch(0.224 0.004 75);
+  --border: oklch(1 0 0 / 0.075);
+  --border-strong: oklch(1 0 0 / 0.155);
+  --fg: oklch(0.968 0.003 80);
+  --fg-muted: oklch(0.685 0.005 80);
+  --fg-subtle: oklch(0.505 0.005 80);
+  --accent: oklch(0.968 0.003 80);
+  --accent-hover: oklch(0.89 0.004 80);
+  --accent-fg: oklch(0.135 0.003 75);
+  --accent-subtle: oklch(1 0 0 / 0.075);
+  --accent-text: oklch(0.89 0.035 78);
+  --link: oklch(0.86 0.055 76);
+  --header-bg: color-mix(in oklch, var(--bg) 82%, transparent);
+  --ring: oklch(1 0 0 / 0.22);
+  --shadow-card: 0 1px 0 oklch(1 0 0 / 0.045) inset, 0 14px 34px -18px oklch(0 0 0 / 0.8);
+  --shadow-panel: 0 1px 0 oklch(1 0 0 / 0.07) inset, 0 32px 80px -24px oklch(0 0 0 / 0.9);
   color-scheme: dark;
 }
 
 html {
   scroll-behavior: smooth;
   scroll-padding-top: 5rem;
+  accent-color: var(--accent);
 }
 
 body {
@@ -145,104 +150,139 @@ code, pre, kbd {
 }
 
 ::selection {
-  background-color: var(--accent-subtle);
-  color: var(--accent-text);
+  background-color: oklch(1 0 0 / 0.16);
+  color: var(--fg);
+}
+:root:not(.dark) ::selection {
+  background-color: oklch(0 0 0 / 0.1);
+  color: var(--fg);
 }
 
-/* Subtle, theme-aware scrollbars */
+/* Standard theme-aware scrollbars with clean legacy fallback */
 * {
   scrollbar-width: thin;
   scrollbar-color: var(--border-strong) transparent;
 }
-*::-webkit-scrollbar { width: 8px; height: 8px; }
-*::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
-*::-webkit-scrollbar-track { background: transparent; }
+@supports not (scrollbar-color: auto) {
+  * {
+    scrollbar-width: auto;
+  }
+  *::-webkit-scrollbar { width: 8px; height: 8px; }
+  *::-webkit-scrollbar-thumb { background: var(--border-strong); border-radius: 9999px; }
+  *::-webkit-scrollbar-track { background: transparent; }
+}
 
-/* ── Identity helpers ─────────────────────────────────────────────────────── */
+/* ── Identity & surface helpers ───────────────────────────────────────────── */
 
-/* Section labels styled as code comments: `// sensors` */
 .comment-label {
-  font-family: var(--font-mono);
+  font-family: var(--font-sans);
   font-size: 11px;
-  font-weight: 500;
-  letter-spacing: 0.07em;
-  text-transform: lowercase;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--fg-subtle);
 }
-.comment-label::before {
-  content: '// ';
-  color: var(--accent-text);
-  opacity: 0.75;
+
+.demo-stage {
+  background-color: var(--bg-subtle);
+  background-image: radial-gradient(color-mix(in oklch, var(--fg) 10%, transparent) 1px, transparent 1px);
+  background-size: 20px 20px;
 }
 
-/* Engineering-grid backdrop for heroes, faded out radially */
-.blueprint {
-  background-image:
-    linear-gradient(var(--border) 1px, transparent 1px),
-    linear-gradient(90deg, var(--border) 1px, transparent 1px);
-  background-size: 28px 28px;
-  mask-image: radial-gradient(ellipse 75% 90% at 24% 8%, black 25%, transparent 72%);
-  -webkit-mask-image: radial-gradient(ellipse 75% 90% at 24% 8%, black 25%, transparent 72%);
+.bento-card {
+  box-shadow: var(--shadow-card);
+  background: linear-gradient(180deg, color-mix(in oklch, var(--bg-elevated) 92%, var(--fg) 2.5%) 0%, var(--bg-elevated) 100%);
+  transition:
+    border-color 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+@media (hover: hover) and (pointer: fine) {
+  .bento-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
 }
 
-/* Staggered rise-in for card grids (landing / package index) */
-@keyframes rise-in {
-  from { opacity: 0; transform: translateY(8px); }
-  to { opacity: 1; transform: none; }
+.interactive-card {
+  box-shadow: var(--shadow-card);
+  transition:
+    border-color 180ms var(--ease-out),
+    background-color 180ms var(--ease-out),
+    transform 180ms var(--ease-out);
 }
-.stagger > * {
-  animation: rise-in 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
-}
-.stagger > *:nth-child(1) { animation-delay: 0.03s; }
-.stagger > *:nth-child(2) { animation-delay: 0.07s; }
-.stagger > *:nth-child(3) { animation-delay: 0.11s; }
-.stagger > *:nth-child(4) { animation-delay: 0.15s; }
-.stagger > *:nth-child(5) { animation-delay: 0.19s; }
-.stagger > *:nth-child(6) { animation-delay: 0.23s; }
-.stagger > *:nth-child(7) { animation-delay: 0.27s; }
-.stagger > *:nth-child(8) { animation-delay: 0.31s; }
-.stagger > *:nth-child(n+9) { animation-delay: 0.35s; }
-
-@media (prefers-reduced-motion: reduce) {
-  .stagger > * { animation: none; }
+@media (hover: hover) and (pointer: fine) {
+  .interactive-card:hover {
+    border-color: var(--border-strong);
+    transform: translateY(-1px);
+  }
 }
 
-/* Shiki dual-theme: switch to dark colors under .dark */
+/* Architectural dot-matrix footer fade */
+.footer-dots {
+  background-image: radial-gradient(color-mix(in oklch, var(--fg) 16%, transparent) 1px, transparent 1px);
+  background-size: 8px 8px;
+  mask-image: linear-gradient(to top, black 0%, transparent 100%);
+  -webkit-mask-image: linear-gradient(to top, black 0%, transparent 100%);
+}
+
+/* Shiki dual-theme (`vitesse-light` + `vesper`): transparent backgrounds */
 .dark .shiki,
 .dark .shiki span {
   color: var(--shiki-dark) !important;
-  background-color: var(--shiki-dark-bg) !important;
   font-style: var(--shiki-dark-font-style) !important;
   font-weight: var(--shiki-dark-font-weight) !important;
   text-decoration: var(--shiki-dark-text-decoration) !important;
 }
+.shiki,
+.shiki span,
+.dark .shiki,
+.dark .shiki span {
+  background-color: transparent !important;
+}
 
-/* Code blocks sit on the warm surface, not on the theme's own background */
-.shiki { background-color: transparent !important; }
+/* ── Markdown & hand-authored section typography ──────────────────────────────
+   Strict Law of Proximity: headings always carry significantly more space
+   ABOVE than BELOW. */
+.docs-section > * + * {
+  margin-top: 1.25rem;
+}
+.docs-section > * + .prose-docs:has(> h2:first-child) {
+  margin-top: 2.75rem;
+}
+.docs-section > * + .prose-docs:has(> h3:first-child) {
+  margin-top: 2rem;
+}
+.docs-section > .prose-docs:has(> h2:last-child) + * {
+  margin-top: 0.75rem;
+}
+.docs-section > .prose-docs:has(> h3:last-child) + * {
+  margin-top: 0.5rem;
+}
 
-/* ── Markdown (guide) typography ──────────────────────────────────────────── */
 .prose-docs {
   color: var(--fg-muted);
   font-size: 0.9375rem;
-  line-height: 1.7;
+  line-height: 1.72;
 }
 .prose-docs > :first-child { margin-top: 0; }
+.prose-docs > :last-child { margin-bottom: 0; }
+
 .prose-docs h1 {
   color: var(--fg);
   font-family: var(--font-display);
-  font-size: 1.875rem;
+  font-size: 1.95rem;
   font-weight: 700;
-  letter-spacing: -0.02em;
-  margin: 0 0 1rem;
+  letter-spacing: -0.03em;
+  margin: 0 0 0.625rem;
 }
 .prose-docs h2 {
   color: var(--fg);
   font-family: var(--font-display);
-  font-size: 1.375rem;
+  font-size: 1.35rem;
   font-weight: 650;
-  letter-spacing: -0.01em;
-  margin: 2.5rem 0 1rem;
-  padding-bottom: 0.5rem;
+  letter-spacing: -0.02em;
+  margin: 2.75rem 0 0.625rem;
+  padding-bottom: 0.45rem;
   border-bottom: 1px solid var(--border);
   scroll-margin-top: 5rem;
 }
@@ -250,44 +290,46 @@ code, pre, kbd {
   color: var(--fg);
   font-size: 1.0625rem;
   font-weight: 600;
-  margin: 2rem 0 0.75rem;
+  margin: 2rem 0 0.45rem;
   scroll-margin-top: 5rem;
 }
-.prose-docs p { margin: 1rem 0; }
-.prose-docs a {
-  color: var(--accent-text);
-  text-decoration: none;
-  font-weight: 500;
-  border-bottom: 1px dotted var(--border-strong);
+.prose-docs p { margin: 0.85rem 0; }
+.prose-docs :is(h1, h2, h3) + * {
+  margin-top: 0;
 }
-.prose-docs a:hover { border-bottom-color: var(--accent-text); }
+.prose-docs a {
+  color: var(--fg);
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+  font-weight: 500;
+}
+.prose-docs a:hover { text-decoration-color: var(--fg); }
 .prose-docs strong { color: var(--fg); font-weight: 600; }
-.prose-docs ul, .prose-docs ol { margin: 1rem 0; padding-left: 1.5rem; }
+.prose-docs ul, .prose-docs ol { margin: 0.85rem 0; padding-left: 1.5rem; }
 .prose-docs ul { list-style: disc; }
 .prose-docs ol { list-style: decimal; }
-.prose-docs li { margin: 0.375rem 0; }
-.prose-docs li::marker { color: var(--accent-text); }
+.prose-docs li { margin: 0.35rem 0; }
+.prose-docs li::marker { color: var(--fg-subtle); }
 .prose-docs blockquote {
-  border-left: 3px solid var(--accent);
+  border-left: 2px solid var(--border-strong);
   padding-left: 1rem;
   margin: 1.25rem 0;
   color: var(--fg-muted);
 }
-.prose-docs hr { border: 0; border-top: 1px dashed var(--border-strong); margin: 2rem 0; }
-/* inline code */
+.prose-docs hr { border: 0; border-top: 1px solid var(--border); margin: 2rem 0; }
 .prose-docs :not(pre) > code {
-  font-size: 0.85em;
+  font-size: 0.84em;
   background-color: var(--bg-inset);
   border: 1px solid var(--border);
-  border-radius: 0.25rem;
-  padding: 0.1rem 0.35rem;
+  border-radius: 0.3rem;
+  padding: 0.1rem 0.36rem;
   color: var(--fg);
 }
-/* fenced code (shiki replaces, but style the fallback + wrapper) */
 .prose-docs pre {
   background-color: var(--bg-subtle);
   border: 1px solid var(--border);
-  border-radius: 0.5rem;
+  border-radius: 0.75rem;
   padding: 1rem;
   overflow-x: auto;
   margin: 1.25rem 0;
@@ -303,7 +345,7 @@ code, pre, kbd {
 }
 .prose-docs th, .prose-docs td {
   border: 1px solid var(--border);
-  padding: 0.5rem 0.75rem;
+  padding: 0.55rem 0.75rem;
   text-align: left;
 }
 .prose-docs th {
@@ -314,7 +356,7 @@ code, pre, kbd {
   font-size: 0.8125rem;
 }
 
-/* Page-enter fade for route transitions */
-.page-enter-active, .page-leave-active { transition: opacity 0.18s ease, transform 0.18s ease; }
-.page-enter-from { opacity: 0; transform: translateY(4px); }
-.page-leave-to { opacity: 0; }
+@media (prefers-reduced-motion: no-preference) {
+  .page-enter-active, .page-leave-active { transition: opacity 150ms var(--ease-out); }
+  .page-enter-from, .page-leave-to { opacity: 0; }
+}

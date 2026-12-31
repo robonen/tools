@@ -1,8 +1,8 @@
 import type { Ref } from 'vue';
 import type { FlowContext } from './context';
+import { capturePointer, releasePointer } from '@robonen/platform/browsers';
 import { useEventListener } from '@robonen/vue';
 import { shallowRef } from 'vue';
-import { capturePointer, releasePointer } from './dom';
 import { getNodesInsideRect } from './utils';
 
 /** A marquee rectangle in pane-relative pixels, for rendering the overlay. */

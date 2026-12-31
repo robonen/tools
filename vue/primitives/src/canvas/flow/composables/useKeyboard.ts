@@ -2,21 +2,13 @@ import type { Ref } from 'vue';
 import type { FlowContext } from './context';
 import type { XYPosition } from './types';
 import type { FlowApi } from './useViewportApi';
-import { useEventListener, useKeymap } from '@robonen/vue';
+import { isFocusedElementEditable, useEventListener, useKeymap } from '@robonen/vue';
 
 export interface KeyboardOptions {
   /** Keys that delete the selection. @default ['Backspace', 'Delete'] */
   deleteKeyCode?: string[];
   /** Pixel step for arrow-key node nudging. @default 5 */
   nudgeStep?: number;
-}
-
-const EDITABLE = /^(?:input|textarea|select)$/i;
-
-/** True when focus is in a text field, so global shortcuts must stand down. */
-function isTyping(): boolean {
-  const el = globalThis.document?.activeElement as HTMLElement | null | undefined;
-  return !!el && (EDITABLE.test(el.tagName) || el.isContentEditable);
 }
 
 /**
@@ -63,7 +55,7 @@ export function useKeyboard(
   }
 
   useEventListener(target, 'keydown', (event: KeyboardEvent) => {
-    if (ctx.disableKeyboardA11y.value || !ctx.interactive.value || isTyping())
+    if (ctx.disableKeyboardA11y.value || !ctx.interactive.value || isFocusedElementEditable())
       return;
 
     const mod = event.metaKey || event.ctrlKey;

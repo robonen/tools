@@ -96,7 +96,8 @@ function isNodeLike(value: unknown): value is Node {
   return typeof value === 'object' && value !== null
     && typeof (value as Node).id === 'string'
     && typeof (value as Node).type === 'string'
-    && typeof (value as Node).attrs === 'object';
+    && typeof (value as Node).attrs === 'object'
+    && (value as Node).attrs !== null;
 }
 
 /**

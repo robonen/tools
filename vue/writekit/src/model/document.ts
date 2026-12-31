@@ -10,14 +10,35 @@ export interface WritekitDocument {
   readonly content: readonly Node[];
 }
 
+const indexCache = new WeakMap<readonly Node[], Map<string, number>>();
+
+function indexMapOf(content: readonly Node[]): Map<string, number> {
+  let map = indexCache.get(content);
+  if (!map) {
+    map = new Map();
+    for (let i = 0; i < content.length; i++)
+      map.set(content[i]!.id, i);
+    indexCache.set(content, map);
+  }
+  return map;
+}
+
 /** Construct a document from blocks. */
 export function createDoc(content: readonly Node[] = []): WritekitDocument {
   return { type: 'doc', content };
 }
 
-/** Index of a block by id, or `-1` if absent. */
+/** Index of a block by id, or `-1` if absent (O(1) cached per block array). */
 export function blockIndex(doc: WritekitDocument, id: string): number {
-  return doc.content.findIndex(block => block.id === id);
+  const { content } = doc;
+  if (content.length <= 8) {
+    for (let i = 0; i < content.length; i++) {
+      if (content[i]!.id === id)
+        return i;
+    }
+    return -1;
+  }
+  return indexMapOf(content).get(id) ?? -1;
 }
 
 /** A block and its index, or `null` if absent. */
@@ -28,7 +49,8 @@ export function findBlock(doc: WritekitDocument, id: string): { node: Node; inde
 
 /** A block by id, or `null`. */
 export function blockById(doc: WritekitDocument, id: string): Node | null {
-  return doc.content.find(block => block.id === id) ?? null;
+  const index = blockIndex(doc, id);
+  return index === -1 ? null : doc.content[index]!;
 }
 
 /** The block before `id` in document order, or `null`. */
@@ -60,10 +82,24 @@ export function lastBlock(doc: WritekitDocument): Node | null {
  * command would refuse.
  */
 export function moveBefore(content: readonly Node[], ids: readonly string[], toIndex: number): readonly Node[] {
-  const moving = content.filter(block => ids.includes(block.id));
-  const rest = content.filter(block => !ids.includes(block.id));
-  const boundary = content.slice(toIndex).find(block => !ids.includes(block.id));
-  const at = boundary ? rest.findIndex(block => block.id === boundary.id) : rest.length;
+  const movingSet = new Set(ids);
+  const moving: Node[] = [];
+  const rest: Node[] = [];
+  let insertAt = -1;
+
+  for (let i = 0; i < content.length; i++) {
+    const block = content[i]!;
+    if (movingSet.has(block.id)) {
+      moving.push(block);
+    }
+    else {
+      if (insertAt === -1 && i >= toIndex)
+        insertAt = rest.length;
+      rest.push(block);
+    }
+  }
+
+  const at = insertAt === -1 ? rest.length : insertAt;
   return [...rest.slice(0, at), ...moving, ...rest.slice(at)];
 }
 

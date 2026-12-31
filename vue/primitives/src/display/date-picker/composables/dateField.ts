@@ -1,4 +1,5 @@
 import type { DateAdapter } from '../../../utilities/config-provider';
+import { formatIntlDateParts, getLocaleHourCycle } from '@robonen/platform/multi';
 
 export type Granularity = 'day' | 'hour' | 'minute' | 'second';
 export type HourCycle = 12 | 24 | undefined;
@@ -185,25 +186,10 @@ export function formatSegment(
   }
 }
 
-const hourCycleCache = new Map<string, 12 | 24>();
-
 export function resolveHourCycle(hourCycle: HourCycle, locale: string): 12 | 24 {
   if (hourCycle === 12 || hourCycle === 24)
     return hourCycle;
-  const cached = hourCycleCache.get(locale);
-  if (cached !== undefined)
-    return cached;
-  let resolvedCycle: 12 | 24 = 24;
-  try {
-    const hc = new Intl.DateTimeFormat(locale, { hour: 'numeric' }).resolvedOptions().hourCycle;
-    if (hc === 'h11' || hc === 'h12')
-      resolvedCycle = 12;
-  }
-  catch {
-    // keep 24
-  }
-  hourCycleCache.set(locale, resolvedCycle);
-  return resolvedCycle;
+  return getLocaleHourCycle(locale);
 }
 
 export function createSegmentContents(
@@ -243,6 +229,8 @@ export function createSegmentContents(
   return out;
 }
 
+const DATE_PARTS_SAMPLE = new Date(2000, 0, 2);
+const DATE_PARTS_OPTIONS: Intl.DateTimeFormatOptions = { day: '2-digit', month: '2-digit', year: 'numeric' };
 const datePartOrderCache = new Map<string, DateSegmentPart[]>();
 
 export function resolveDatePartOrder(locale: string): DateSegmentPart[] {
@@ -251,8 +239,7 @@ export function resolveDatePartOrder(locale: string): DateSegmentPart[] {
     return cached;
   let order: DateSegmentPart[] = ['month', 'day', 'year'];
   try {
-    const parts = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-      .formatToParts(new Date(2000, 0, 2));
+    const parts = formatIntlDateParts(DATE_PARTS_SAMPLE, DATE_PARTS_OPTIONS, locale);
     const derived = parts
       .map(p => p.type)
       .filter((t): t is DateSegmentPart => t === 'day' || t === 'month' || t === 'year');
@@ -268,8 +255,7 @@ export function resolveDatePartOrder(locale: string): DateSegmentPart[] {
 
 function resolveDateLiteral(locale: string): string {
   try {
-    const parts = new Intl.DateTimeFormat(locale, { day: '2-digit', month: '2-digit', year: 'numeric' })
-      .formatToParts(new Date(2000, 0, 2));
+    const parts = formatIntlDateParts(DATE_PARTS_SAMPLE, DATE_PARTS_OPTIONS, locale);
     const literal = parts.find(p => p.type === 'literal');
     if (literal && literal.value.trim().length <= 1)
       return literal.value;

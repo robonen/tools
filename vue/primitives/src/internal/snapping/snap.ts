@@ -183,7 +183,7 @@ export function gridTargets(
   for (let v = anchor; v <= domainEnd; v += step) {
     // Anchor below domainStart is possible by one step; skip lines fully before it.
     if (v < domainStart) continue;
-    out.push({ axis, px: project(v), value: v, kind: 'grid' });
+    out.push({ axis, px: project(v), value: v, kind: 'grid', id: undefined });
   }
   return out;
 }

@@ -1,7 +1,7 @@
 import type { ChangeDetails, ChangeInit, KeymapOverrides } from '@robonen/vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { AngleDialSnap } from './utils';
-import { clamp, decimalPlaces, roundToStep } from '@robonen/stdlib';
+import { clamp, decimalPlaces, round, roundToStep } from '@robonen/stdlib';
 import { useControllable, useKeymap } from '@robonen/vue';
 import { computed, isReadonly as isReadonlyRef, isRef, onScopeDispose, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -334,7 +334,7 @@ export function useAngleDial(options: UseAngleDialOptions = {}) {
 
   const formControl = useFormControl({
     name: () => toValue(options.name),
-    value: () => toFormValue(Math.round(value.value * 100) / 100),
+    value: () => toFormValue(round(value.value, 2)),
     disabled: () => disabled.value,
     form: () => toValue(options.form),
     onReset: () => {
@@ -348,7 +348,7 @@ export function useAngleDial(options: UseAngleDialOptions = {}) {
       element: () => getThumbElement?.() ?? element.el.value,
       disabled: () => disabled.value || isReadonly.value,
       state: () => ({
-        value: Math.round(value.value * 100) / 100,
+        value: round(value.value, 2),
         min: min.value,
         max: max.value,
         wrap: wrap.value,

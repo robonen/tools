@@ -1,4 +1,4 @@
-import { clamp } from '@robonen/stdlib';
+import { clamp, lerp, round } from '@robonen/stdlib';
 import { toLUT } from '../../../internal/spline';
 
 /** The five handles a levels adjustment exposes. */
@@ -30,10 +30,7 @@ export const LEVELS_DEFAULT_VALUE: LevelsValue = Object.freeze({
 
 /** Round to `decimals` places, killing float drift, then clamp to `[lo, hi]`. */
 export function roundClamp(value: number, lo: number, hi: number, decimals = 0): number {
-  const rounded = decimals > 0
-    ? Number((Math.round(value / 10 ** -decimals) / 10 ** decimals).toFixed(decimals))
-    : Math.round(value);
-  return clamp(rounded, lo, hi);
+  return clamp(round(value, decimals), lo, hi);
 }
 
 /** Whether `kind` is one of the two `0..255` output handles. */
@@ -56,10 +53,9 @@ export function applyLevels(input: number, value: LevelsValue): number {
   const span = white - black;
   if (span <= 0)
     return input < black ? outputBlack : outputWhite;
-  let t = (input - black) / span;
-  t = t < 0 ? 0 : t > 1 ? 1 : t;
+  const t = clamp((input - black) / span, 0, 1);
   const corrected = gamma === 1 ? t : t ** (1 / gamma);
-  return outputBlack + corrected * (outputWhite - outputBlack);
+  return lerp(outputBlack, outputWhite, corrected);
 }
 
 /** Build a `size`-length lookup table (`default 256`) across `0..255`. */

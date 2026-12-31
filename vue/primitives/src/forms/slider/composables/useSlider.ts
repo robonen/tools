@@ -1,6 +1,7 @@
 import type { ChangeDetails, ChangeInit, Keymap } from '@robonen/vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import { clamp, decimalPlaces, roundToStep } from '@robonen/stdlib';
+import { capturePointer, releasePointer } from '@robonen/platform/browsers';
+import { clamp, decimalPlaces, roundToStep, shallowEqualArray, toArray } from '@robonen/stdlib';
 import { useControllable, useKeymap } from '@robonen/vue';
 import { computed, isReadonly, isRef, shallowReactive, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -89,14 +90,7 @@ export interface UseSliderOptions {
   onCommit?: (values: number[]) => void;
 }
 
-const sameValues = (a: number[], b: number[]) => a.length === b.length && a.every((v, i) => v === b[i]);
-
-function toArray(value: number | number[] | null | undefined): number[] {
-  if (Array.isArray(value))
-    return value.slice();
-
-  return typeof value === 'number' ? [value] : [];
-}
+const sameValues = shallowEqualArray;
 
 /**
  * A slider (WAI-ARIA `slider`) for one value or a range of several, picked by
@@ -130,7 +124,7 @@ export function useSlider(options: UseSliderOptions = {}) {
   const disabled = computed(() => toValue(options.disabled) === true);
   const thumbAlignment = computed<SliderThumbAlignment>(() => toValue(options.thumbAlignment) ?? 'overflow');
 
-  const seed = toArray(options.defaultValue);
+  const seed = toArray(options.defaultValue).slice();
   const initial = seed.length > 0 ? seed : [toValue(options.min) ?? 0];
 
   const source = options.modelValue;
@@ -339,12 +333,7 @@ export function useSlider(options: UseSliderOptions = {}) {
 
     active = -1;
 
-    try {
-      (event.currentTarget as HTMLElement | null)?.releasePointerCapture?.(event.pointerId);
-    }
-    catch {
-      // The pointer is already gone.
-    }
+    releasePointer(event.currentTarget as Element | null, event.pointerId);
 
     if (!sameValues(startValues, values.value))
       commit();
@@ -367,12 +356,7 @@ export function useSlider(options: UseSliderOptions = {}) {
       active = index;
       startValues = values.value;
 
-      try {
-        (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-      }
-      catch {
-        // Not an active pointer (a synthetic event): moves are then only seen over the slider.
-      }
+      capturePointer(event.currentTarget as Element | null, event.pointerId);
 
       // A press on a thumb grabs it where it is; a press on the track moves the closest thumb there.
       if (pressed === -1)

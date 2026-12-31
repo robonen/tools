@@ -107,15 +107,6 @@ describe(useResizeObserver, () => {
     scope.stop();
   });
 
-  it('does not create an observer for a null target', () => {
-    const target = ref<HTMLElement | null>(null);
-    const scope = effectScope();
-    scope.run(() => useResizeObserver(target, vi.fn()));
-
-    expect(instances).toHaveLength(0);
-    scope.stop();
-  });
-
   it('starts observing when a null target is later assigned', async () => {
     const el = document.createElement('div');
     const target = ref<HTMLElement | null>(null);

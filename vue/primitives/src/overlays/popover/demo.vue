@@ -25,12 +25,12 @@ const fields = [
 </script>
 
 <template>
-  <div class="flex flex-col items-start gap-3 text-fg">
+  <div class="flex w-full max-w-md flex-col items-start gap-3 text-fg">
     <div
-      class="rounded-md border border-dashed border-border bg-bg-subtle text-xs text-fg-muted"
-      :style="{ width: `${dimensions.width}px`, height: `${dimensions.height}px` }"
+      class="max-h-64 max-w-full overflow-hidden rounded-lg border border-dashed border-border-strong bg-bg-subtle text-xs text-fg-muted transition-[width,height] duration-150"
+      :style="{ width: `${Math.max(80, Math.min(dimensions.width, dimensions.maxWidth))}px`, height: `${Math.max(48, Math.min(dimensions.height, dimensions.maxHeight))}px` }"
     >
-      <span class="block px-2 py-1">{{ dimensions.width }} × {{ dimensions.height }}</span>
+      <span class="block px-2.5 py-1.5 font-mono">{{ dimensions.width }} × {{ dimensions.height }}</span>
     </div>
 
     <PopoverRoot>

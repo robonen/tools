@@ -1,4 +1,4 @@
-import { framesToSeconds, framesToTimecode, secondsToFrames } from '../../../internal/scale';
+export { formatTimecode as timeToTimecode, snapToFrame } from '../../../internal/scale';
 
 export type TimelineDirection = 'ltr' | 'rtl';
 
@@ -61,21 +61,6 @@ export interface TimelineMarker {
   label?: string;
   /** Display color token. */
   color?: string;
-}
-
-/**
- * Convert a time in seconds to its SMPTE timecode string at `fps`.
- */
-export function timeToTimecode(seconds: number, fps: number, dropFrame = false): string {
-  return framesToTimecode(secondsToFrames(seconds, fps), fps, dropFrame);
-}
-
-/**
- * Snap a time (seconds) to the nearest whole frame at `fps`.
- */
-export function snapToFrame(seconds: number, fps: number): number {
-  if (fps <= 0) return seconds;
-  return framesToSeconds(secondsToFrames(seconds, fps), fps);
 }
 
 /**

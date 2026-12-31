@@ -2,9 +2,10 @@ import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { TooltipState } from './constants';
 import type { UseTooltipProviderReturn } from './useTooltipProvider';
-import { useControllable, useEventListener, useId } from '@robonen/vue';
-import { computed, onScopeDispose, shallowReactive, shallowRef, toValue, watch } from 'vue';
+import { useControllable, useEventListener, useId, useTimeoutFn } from '@robonen/vue';
+import { computed, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { usePresenceRegistry } from '../../../core/behaviors/usePresenceRegistry';
 import { useElement } from '../../../core/parts';
 import { usePopper } from '../../popper/composables/usePopper';
 import { TOOLTIP_OPEN_EVENT } from './constants';
@@ -89,22 +90,16 @@ export function useTooltip(options: UseTooltipOptions = {}) {
     return wasOpenDelayed.value ? 'delayed-open' : 'instant-open';
   });
 
-  /** The content while on screen (open, or animating out), registered by the content. */
-  const presences = shallowReactive(new Set<() => boolean>());
-  /** Whether the tooltip is on screen: render its portal while true. */
-  const rendered = computed(() => open.value || [...presences].some(present => present()));
+  const { rendered, registerPresence } = usePresenceRegistry(open);
 
-  function registerPresence(present: () => boolean): () => void {
-    presences.add(present);
-    return () => presences.delete(present);
-  }
-
-  let openTimer: ReturnType<typeof setTimeout> | undefined;
-
-  onScopeDispose(() => clearTimeout(openTimer));
+  let pendingOpenDetails: ChangeInit<TooltipChangeReason> | undefined;
+  const openTimer = useTimeoutFn(() => {
+    model.set(true, pendingOpenDetails);
+    wasOpenDelayed.value = true;
+  }, delayDuration, { immediate: false });
 
   function setOpen(next: boolean, details?: ChangeInit<TooltipChangeReason>): boolean {
-    clearTimeout(openTimer);
+    openTimer.stop();
 
     if (next)
       wasOpenDelayed.value = false;
@@ -114,22 +109,20 @@ export function useTooltip(options: UseTooltipOptions = {}) {
 
   /** Opens it after the delay, or at once while another tooltip of the group is (or just was) open. */
   function show(details?: ChangeInit<TooltipChangeReason>) {
-    clearTimeout(openTimer);
+    openTimer.stop();
 
     if (!provider.isOpenDelayed.value) {
       setOpen(true, details);
       return;
     }
 
-    openTimer = setTimeout(() => {
-      model.set(true, details);
-      wasOpenDelayed.value = true;
-    }, delayDuration.value);
+    pendingOpenDetails = details;
+    openTimer.start();
   }
 
   /** The pointer left the trigger: a pending open is canceled; a non-hoverable tooltip closes. */
   function leave(details?: ChangeInit<TooltipChangeReason>) {
-    clearTimeout(openTimer);
+    openTimer.stop();
 
     if (disableHoverableContent.value)
       setOpen(false, details);

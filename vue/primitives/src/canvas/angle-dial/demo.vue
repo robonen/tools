@@ -39,7 +39,7 @@ const angle = ref(45);
     <div class="flex items-center gap-3 text-sm text-fg-muted">
       <span>preview</span>
       <span
-        class="grid size-12 place-items-center rounded-card border border-border-strong bg-accent text-accent-text shadow-sm transition-transform duration-75"
+        class="grid size-12 place-items-center rounded-card border border-border-strong bg-accent text-accent-fg shadow-sm transition-transform duration-75"
         :style="{ transform: `rotate(${angle}deg)` }"
       >
         <span class="text-lg leading-none">↑</span>

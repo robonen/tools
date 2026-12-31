@@ -1,10 +1,10 @@
 # AGENTS.md — UI Primitives
 
-Руководство по работе с пакетом `@robonen/primitives` (`vue/primitives/`): как устроены компоненты, как писать новые, как переводить старые на новую архитектуру и как их тестировать.
+Руководство по работе с пакетом `@robonen/primitives` (`vue/primitives/`): как устроены компоненты, как писать новые и как их тестировать.
 
-> Прочитай этот файл **до** того, как трогать код в `src/`. Общий план версии 1.0 — [`NEXT_PLAN.md`](./NEXT_PLAN.md).
+> Прочитай этот файл **до** того, как трогать код в `src/`.
 
-Пакет сейчас в переходе. **Новые и мигрированные** компоненты пишутся по новому контракту (§3–§9). **Старые** компоненты живут по прежним правилам (§11), пока их не переведут; новый код в старом стиле не пишем.
+Все компоненты пакета следуют единой многослойной архитектуре (§3–§10): логика живёт в renderer-agnostic L2-композаблах (`use<Name>`), а тонкие L3 SFC-оболочки собираются одновременно для VDOM (`@robonen/primitives`) и Vue 3.6 Vapor (`@robonen/primitives/vapor`).
 
 ---
 
@@ -46,19 +46,24 @@ pnpm lint:check / pnpm lint:fix     # eslint
 
 ---
 
-## 2. Соседние пакеты: что брать и куда выносить
+## 2. Соседние пакеты: чёткие критерии размещения и выноса
 
-В primitives живёт только то, что специфично для headless UI-компонентов.
+В `vue/primitives` живёт **только** то, что специфично для headless UI-компонентов (WAI-ARIA, `Part`/`definePart`, `ConfigProvider`, `useAgentDescriptor`). Перед написанием любой вспомогательной функции или composable проверяй слои снизу вверх по критериям ниже:
 
-| Что | Где |
-|---|---|
-| Чистые алгоритмы и структуры (геометрия `isPointInPolygon`/`Point`/`Polygon`, `rotate`, `findTypeaheadMatch`, `isEqual`, `Stack`, `LRUCache`, `PubSub`, `StateMachine`) | `@robonen/stdlib` |
-| DOM- и платформенные алгоритмы (`getAccessibleName`, `getVisibleText`, `focus`, `getTabbableEdges`, `getActiveElement`, `hideOthers`, `focusGuard`, Intl, номера карт) | `@robonen/platform` (`browsers` / `multi`) |
-| Общие Vue-composables (`useControllable` + `ChangeDetails`, `useKeymap`, `useHideOthers`, `useId`, `useContextFactory`, `useEventListener`, `useScrollLock`, `useVirtualList`, `useField`/`useForm`, маски) | `@robonen/vue` |
-| UI-специфичные behaviors (roving, list selection, dismiss-стек, popper, presence), parts, agent bridge | этот пакет |
-| Lint-правила и настройки сборки | `@robonen/eslint`, `@robonen/tsdown` |
+| Слой / пакет | Критерии включения (должны выполняться все) | Что **запрещено** класть сюда | Примеры |
+|---|---|---|---|
+| **L0: `@robonen/stdlib`** | 1. **0 DOM, 0 Browser globals, 0 Vue** — работает в Node, Worker, браузере.<br>2. Чистая функция, математический алгоритм, колориметрия, математика дат, работа со строками/массивами или структура данных.<br>3. Полезно вне UI-библиотеки. | `Element`, `Event`, `Intl`/локаль, Vue `Ref`/`computed`, ARIA-атрибуты. | `clamp`, `round`, `lerp`, `decimalPlaces`, `roundToStep`, `scaleLinear`, `normalizeAngle`, `shortestAngleDelta`, `toArray`, `unique`, `rotate`, `isEqual`, `findTypeaheadMatch`, `isPointInPolygon`, `noop`, `color/*`, `date/*`, `StateMachine`, `LRUCache` |
+| **L0: `@robonen/platform`** (`./browsers`, `./multi`) | 1. Работает с платформенными/DOM/Intl API (`Element`, `Node`, `Document`, `Window`, `PointerEvent`, `CSS`, `Intl`).<br>2. **0 Vue** (без `Ref`, `watch`, `onScopeDispose`).<br>3. Переносимо между фреймворками и vanilla JS. | Vue-реактивность, `PartBindings`, виджет-специфичные `data-*` атрибуты. | `getOwnerDocument`, `getOwnerWindow`, `byDocumentOrder`, `capturePointer`/`releasePointer`, `createRafScheduler`, `getActiveElement`, `focusFirst`, `getTabbableEdges`, `hideOthers`, `getAccessibleName`, `getVisibleText`, `animationLifecycle`, `inputState`, `isClient`, `intl/*` |
+| **L0: `@robonen/vue`** (toolkit) | 1. Использует реактивность/жизненный цикл Vue (`Ref`, `computed`, `watch`, `tryOnScopeDispose`, `provide`/`inject`).<br>2. **0 привязки к контракту UI-примитивов** (не знает про `Part`, `ConfigProvider`, `useAgentDescriptor`, ARIA-роли виджетов).<br>3. Полезно в любом Vue-приложении. | `definePart`, `useAgentDescriptor`, `ConfigProvider`, WAI-ARIA виджеты. | `useControllable`, `useId`, `useContextFactory`, `useKeymap`, `useEventListener`, `useResizeObserver`, `useMutationObserver`, `useElementSize`, `useTimeoutFn`, `useRafCoalesce`, `useRafFn`, `useDebounceFn`, `refAutoReset`, `useBodyScrollLock`, `acquireFocusGuard`, `isFocusedElementEditable`, `unrefElement` |
+| **L1: `src/core/behaviors/`** | 1. Привязано к контракту примитивов (`Part`, `useElement`, `ConfigProvider`, WAI-ARIA).<br>2. Переиспользуется **≥ 2 примитивами** (или является публичным behavior-слоем).<br>3. Полностью Vapor-совместимо (0 VDOM-only API). | Чистая математика (→ `stdlib`), чистый DOM (→ `platform`), общие Vue-хуки (→ `@robonen/vue`). | `useCollection`, `useRovingFocus`, `useTypeahead`, `useListSelection`, `useDismissable`, `useFocusScope`, `usePresence`, `usePresenceRegistry`, `useFormControl`, `useNativeButton`, `useIsUsingKeyboard` |
+| **L1.5: `src/internal/`** | 1. Узкоспециализированная подсистема **для группы родственных виджетов** (например, 2D-холсты, drag-жесты, сплайны, snapping, viewport).<br>2. Используется **≥ 2 примитивами** внутри пакета, но слишком предметно-специфична для публичного API `stdlib`/`vue`. | То, что уже есть в L0, или дубликаты в 2+ компонентах. | `internal/pointer-drag`, `internal/scale`, `internal/spline`, `internal/snapping`, `internal/viewport`, `internal/utils/useGraceArea` |
+| **L2: `src/<cat>/<name>/`** | Специфично ровно для **1 примитива** (уникальная DOM-структура, доменные инварианты виджета) и не обобщается без искусственных флагов. | Любой хелпер, скопированный в ≥ 2 примитива или дублирующий L0/L1. | `useCrop` aspect-handles, `useWaveform` peak path, `useQrCode` SVG matrix |
 
-Подробная карта — `NEXT_PLAN.md` §3.0.
+**Правило порога выноса:**
+- **Правило 1 (есть в L0):** если функция/composable уже есть в `@robonen/stdlib`, `@robonen/platform`, `@robonen/encoding` или `@robonen/vue` — **импортируй напрямую**, локальные копии запрещены.
+- **Правило 2 (расширение L0):** если пишется чистая утилита/DOM-хелпер/общий Vue-composable без привязки к UI-примитивам и он нужен хотя бы 2 местам (или очевидно общеполезен: математика дат/цвета/углов, `ownerDocument`, `capturePointer`, `useRafCoalesce`) — **сначала добавь его в L0 с тестами и пересобери пакет**, затем импортируй.
+- **Правило 3 (вынос в L1 / `internal`):** если UI-специфичный кусок логики или SFC-обвязки повторяется в **≥ 2 примитивах** (например, `usePresenceRegistry`, `useNativeButton`, `useColorChannelSlider`, `forwardPopperOptions`, `useInteractionState`) — выноси в `core/behaviors/` или `internal/`.
+- **Правило 4 (не ломать горячий путь и чанкинг):** не выноси 1–2-строчные проверки в общие чанки между независимыми горячими путями (`TemplateMerge` vs `mergeParts`), чтобы rolldown не склеивал их графы импортов; чистые константы и функции (`HIDDEN_STYLE`, `resolveRovingStep`, `usePresenceRegistry`) держи в отдельных листовых файлах, а не рядом со stateful-композаблами (`useFormControl`, `useRovingFocus`, `usePresence`). В бенчмарк-критичных местах (`core/primitive/`, `core/parts/`) намеренная инлайн-проверка должна быть обоснована комментарием.
 
 ---
 
@@ -240,32 +245,16 @@ export function useSwitch(options: UseSwitchOptions = {}) {
 
 ---
 
-## 11. Старые компоненты (до миграции)
-
-Пока компонент не переведён, правьте его в его собственном стиле:
-
-- контекст — только `useContextFactory` (никаких ручных `Symbol`, `InjectionKey`, `provide()`/`inject()`); per-item данные — отдельный sub-context, а не чтение DOM соседей;
-- полиморфизм — `Primitive` + `useForwardExpose`; `as="template"` у `Primitive` сливает атрибуты через `cloneVNode` (атрибуты ядра побеждают);
-- roving focus — `utilities/roving-focus`; упорядоченные коллекции — `utilities/collection` (VDOM-only, будет заменена behavior'ом);
-- анимации выхода — `Presence`; modal/popover — `FocusScope` + `DismissableLayer` + `useHideOthers` (из `@robonen/vue`); глобальные стеки (scroll lock, hide-others, focus) — shared composables;
-- `ConfigProvider` для `dir`, `useId`, `nonce`: читается через `inject` с fallback, локальный проп важнее глобального.
-- опциональная модель `defineModel` типизируется так, чтобы событие `update:*` несло `T`, а не `T | undefined` (иначе `v-model` с `ref<T>` у потребителя не проходит `strictTemplates`): `defineModel<T>({ default: undefined as never }) as ModelRef<T | undefined>`, для `boolean` — `default: undefined as unknown as boolean`. Рантайм не меняется.
-
-Исправление бага в старом компоненте не требует миграции. Новая функциональность — повод перевести компонент по чек-листу §12.
-
----
-
-## 12. Workflow: новый компонент или миграция старого
+## 11. Workflow: добавление нового компонента
 
 1. **Спецификация** — WAI-ARIA APG для паттерна: роли, состояния, клавиатура.
 2. **Общий код** — чего нет в соседних пакетах и behaviors, сначала выносится туда (§2).
 3. **L2** `composables/use<Name>.ts` по §4: модель, parts, keymap, descriptor.
 4. **Оболочки** в `components/` по §6 и `composables/context.ts`.
-5. **Тесты** по §10: спека, фикстуры, логика, бенчмарк.
+5. **Тесты** по §10: спека, фикстуры, логика, бенчмарк, формальные инварианты `@robonen/vue-verify`.
 6. **Vapor:** папка добавляется в `VAPOR_COMPONENTS` (`vapor.config.ts`), `pnpm test:vapor` и `pnpm build` зелёные.
-7. **Паритет:** раздел компонента в `REKA_COMPARISON.md` закрыт.
-8. **Доки и демо** — в scoped-форме `as="template"`.
-9. `pnpm test`, `pnpm lint:fix`, `pnpm build && pnpm size` — всё зелёное. Изменение бюджета размера объясни.
+7. **Доки и демо** — `demo.vue` в папке компонента, полиморфизм в scoped-форме `as="template"`.
+8. `pnpm test`, `pnpm lint:fix`, `pnpm build && pnpm size` — всё зелёное. Изменение бюджета размера объясни.
 
 ---
 

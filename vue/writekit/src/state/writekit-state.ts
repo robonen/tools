@@ -49,7 +49,10 @@ export function createWritekitState(options: CreateWritekitStateOptions): Writek
   }
 
   const first = firstBlock(doc);
-  const selection = options.selection ?? (first ? caret(first.id, 0) : nodeSelection([]));
+  const defaultSel = first
+    ? (schema.nodeSpec(first.type)?.content.kind === 'text' ? caret(first.id, 0) : nodeSelection([first.id]))
+    : nodeSelection([]);
+  const selection = options.selection ?? defaultSel;
 
   return { doc, selection, schema, registry, storedMarks: null };
 }

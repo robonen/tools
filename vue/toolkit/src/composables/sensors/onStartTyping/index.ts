@@ -9,7 +9,10 @@ import { useEventListener } from '@/composables/browser/useEventListener';
  * (an `<input>`, `<textarea>`, or any `contenteditable` host). When it does we
  * leave the keystroke alone so we never steal focus from a real text field.
  */
-export function isFocusedElementEditable(document: Document): boolean {
+export function isFocusedElementEditable(document: Document | undefined = defaultDocument): boolean {
+  if (!document)
+    return false;
+
   const { activeElement, body } = document;
 
   // No focus, or focus parked on <body>, means nothing is being edited.

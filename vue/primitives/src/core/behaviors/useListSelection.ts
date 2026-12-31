@@ -1,6 +1,6 @@
 import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
-import { isEqual } from '@robonen/stdlib';
+import { isEqual, shallowEqualArray, shallowEqualSet } from '@robonen/stdlib';
 import { useControllable } from '@robonen/vue';
 import { computed, toValue } from 'vue';
 
@@ -73,12 +73,42 @@ export function useListSelection<V, Reason extends string = string>(options: Use
   });
 
   /** The selected values as an array, in either mode. */
-  const values = computed<V[]>(() => {
+  const values = computed<V[]>((prev) => {
     const value = model.value.value;
-    return Array.isArray(value) ? value : (value === undefined ? [] : [value]);
+    const next = Array.isArray(value) ? value : (value === undefined ? [] : [value]);
+    return shallowEqualArray(prev, next) ? prev! : next;
   });
 
-  const isSelected = (value: V): boolean => values.value.some(v => same(v, value));
+  // O(1) lookup table for primitive values or string property keys; falls back to `same` for objects/custom `by`.
+  const fastKeySet = computed<Set<unknown> | null>((prev) => {
+    if (typeof by === 'function')
+      return null;
+    const list = values.value;
+    const set = new Set<unknown>();
+    for (let i = 0; i < list.length; i++) {
+      const item = list[i];
+      const key = by === undefined ? item : (item as Record<string, unknown> | null)?.[by];
+      if (key !== null && typeof key === 'object')
+        return null;
+      set.add(key);
+    }
+    return prev && shallowEqualSet(prev, set) ? prev : set;
+  });
+
+  const isSelected = (value: V): boolean => {
+    const set = fastKeySet.value;
+    if (set !== null) {
+      const key = by === undefined ? value : (value as Record<string, unknown> | null)?.[by as string];
+      if (key === null || typeof key !== 'object')
+        return set.has(key);
+    }
+    const list = values.value;
+    for (let i = 0; i < list.length; i++) {
+      if (same(list[i]!, value))
+        return true;
+    }
+    return false;
+  };
 
   const set = (next: V | V[] | undefined, details?: ChangeInit<Reason>) => model.set(normalize(next), details);
 

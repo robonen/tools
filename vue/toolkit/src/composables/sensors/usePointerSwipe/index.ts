@@ -1,5 +1,6 @@
 import { computed, reactive, shallowReadonly, shallowRef } from 'vue';
 import type { ComputedRef, DeepReadonly, ShallowRef } from 'vue';
+import { capturePointer } from '@robonen/platform/browsers';
 import { defaultWindow } from '@/types';
 import type { ConfigurableWindow } from '@/types';
 import { useEventListener } from '@/composables/browser/useEventListener';
@@ -173,7 +174,7 @@ export function usePointerSwipe(
 
     isPointerDown.value = true;
     // Retarget future pointer events to the element until pointerup/cancel.
-    (event.target as Element | null)?.setPointerCapture?.(event.pointerId);
+    capturePointer(event.target as Element | null, event.pointerId);
 
     const { clientX: x, clientY: y } = event;
     updatePosStart(x, y);

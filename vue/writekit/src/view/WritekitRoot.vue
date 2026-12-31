@@ -1,26 +1,38 @@
 <script lang="ts">
-import type { PrimitiveProps } from './primitive';
+import type { PrimitiveProps } from '@robonen/primitives';
 import type { Keymap } from '../keymap';
-import type { Selection } from '../model';
+import type { Node, Selection } from '../model';
 import type { Command, CommandView, Transaction, Writekit, WritekitState } from '../state';
-import type { Platform } from './config';
+import type { Platform, WritekitConfig } from './config';
+
+function setsEqual(a: ReadonlySet<string> | null, b: readonly string[]): boolean {
+  if (!a || a.size !== b.length)
+    return false;
+  for (let i = 0; i < b.length; i++) {
+    if (!a.has(b[i]!))
+      return false;
+  }
+  return true;
+}
 </script>
 
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, ref, shallowRef } from 'vue';
-import { blockById, caret, inlineLength, nodeInline, selectionEq } from '../model';
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue';
+import { getOwnerDocument } from '@robonen/platform/browsers';
+import { Primitive } from '@robonen/primitives';
+import { defaultDocument, unrefElement, useEventListener } from '@robonen/vue';
+import { blockById, caret, inlineLength, nodeInline, nodeSelection, selectionEq } from '../model';
 import { compileKeymaps, defaultKeymap, eventToCombo, normalizeCombo, runKeydown } from '../keymap';
 import { createTransaction } from '../state';
-import { Primitive } from './primitive';
-import { provideWritekitContext } from './context';
-import { resolveConfig } from './config';
+import type { SlashAriaState } from './context';
+import { INACTIVE_SLASH_ARIA, provideWritekitContext } from './context';
+import { detectPlatform } from './config';
 import { createBlockElementRegistry, createSelectionBridge } from './selection';
-import { useEventListener } from './composables';
 import { isInteractiveTarget } from './interactive';
 import WritekitContent from './WritekitContent.vue';
 
 export interface WritekitRootProps extends PrimitiveProps {
-  /** The headless controller (create with `createWritekit(createWritekitState(...))`). */
+  /** The headless controller (create with `createWritekit({ state: createWritekitState(...) })`). */
   writekit: Writekit;
   /** User keymaps, merged over the defaults (earlier wins). */
   keymaps?: Keymap[];
@@ -32,16 +44,13 @@ export interface WritekitRootProps extends PrimitiveProps {
   autofocus?: boolean;
 }
 
-const {
-  writekit,
-  keymaps,
-  as = 'div',
-  editable = true,
-  dir = 'ltr',
-  spellcheck = true,
-  platform,
-  autofocus = false,
-} = defineProps<WritekitRootProps>();
+const props = withDefaults(defineProps<WritekitRootProps>(), {
+  as: 'div',
+  editable: true,
+  dir: 'ltr',
+  spellcheck: true,
+  autofocus: false,
+});
 
 /**
  * `pasteFiles`: files pasted or dropped into the editor, with the selection
@@ -50,26 +59,63 @@ const {
  */
 const emit = defineEmits<{ pasteFiles: [files: File[], selection: Selection] }>();
 
-const root = ref<HTMLElement | null>(null);
+const root = shallowRef<HTMLElement | null>(null);
 const contentRoot = shallowRef<HTMLElement | null>(null);
-const state = shallowRef<WritekitState>(writekit.state);
+const state = shallowRef<WritekitState>(props.writekit.state);
+const docBlocks = shallowRef<readonly Node[]>(props.writekit.state.doc.content);
+const selectedNodeIds = shallowRef<ReadonlySet<string> | null>(
+  props.writekit.state.selection.kind === 'node' ? new Set(props.writekit.state.selection.ids) : null,
+);
+const slashAria = shallowRef<SlashAriaState>(INACTIVE_SLASH_ARIA);
 const composing = ref(false);
 const lastOrigin = ref<string | undefined>(undefined);
 const pastePlain = ref(false);
 const blockElements = createBlockElementRegistry();
 const blockViews = createBlockElementRegistry();
 const selection = createSelectionBridge(() => contentRoot.value, blockElements, blockViews);
-const config = resolveConfig({ editable, dir, spellcheck, platform });
-const compiled = compileKeymaps([...(keymaps ?? []), defaultKeymap(writekit)], config.platform);
+
+const defaultPlatform = detectPlatform();
+const editable = computed(() => props.editable ?? true);
+const dir = computed(() => props.dir ?? 'ltr');
+const spellcheck = computed(() => props.spellcheck ?? true);
+const platform = computed<Platform>(() => props.platform ?? defaultPlatform);
+
+// Per-field getter-backed reactive view so toggling e.g. `spellcheck` or `dir`
+// never invalidates `editable` consumers or recompiles keymaps.
+const config: WritekitConfig = {
+  get editable() {
+    return editable.value;
+  },
+  get dir() {
+    return dir.value;
+  },
+  get spellcheck() {
+    return spellcheck.value;
+  },
+  get platform() {
+    return platform.value;
+  },
+};
+
+const compiled = computed(() =>
+  compileKeymaps([...(props.keymaps ?? []), defaultKeymap(props.writekit)], platform.value));
 // Not a keymap entry: the key must reach the browser so the `paste` event
 // fires; it only arms the content's paste handler to take the text.
-const plainPasteCombo = normalizeCombo('Mod-Shift-v', config.platform);
+const plainPasteCombo = computed(() => normalizeCombo('Mod-Shift-v', platform.value));
 
 let suppressSelectionSync = false;
 
 function focusBlock(blockId: string, offset: number | 'start' | 'end'): void {
-  const block = blockById(writekit.state.doc, blockId);
-  const length = block ? inlineLength(nodeInline(block)) : 0;
+  const block = blockById(props.writekit.state.doc, blockId);
+  if (!block)
+    return;
+
+  if (props.writekit.state.schema.nodeSpec(block.type)?.content.kind !== 'text') {
+    selection.write(nodeSelection([blockId]));
+    return;
+  }
+
+  const length = inlineLength(nodeInline(block));
   const resolved = offset === 'start' ? 0 : offset === 'end' ? length : offset;
   selection.write(caret(blockId, resolved));
 }
@@ -77,9 +123,12 @@ function focusBlock(blockId: string, offset: number | 'start' | 'end'): void {
 const view: CommandView = { focusBlock };
 
 provideWritekitContext({
-  writekit,
+  writekit: props.writekit,
   state,
-  registry: writekit.state.registry,
+  docBlocks,
+  selectedNodeIds,
+  slashAria,
+  registry: props.writekit.state.registry,
   config,
   contentRoot,
   blockElements,
@@ -89,8 +138,8 @@ provideWritekitContext({
   lastOrigin,
   pastePlain,
   onPasteFiles: (files, sel) => emit('pasteFiles', files, sel),
-  dispatch: writekit.dispatch,
-  exec: (command: Command) => writekit.command(command),
+  dispatch: props.writekit.dispatch,
+  exec: (command: Command) => props.writekit.command(command),
   focusBlock,
 });
 
@@ -101,40 +150,57 @@ function reconcileSelection(): void {
 
   // The user is editing an atom's control (e.g. an image caption input); writing
   // the model selection here would focus the writekit and yank focus out of it.
-  if (typeof document !== 'undefined' && isInteractiveTarget(document.activeElement))
+  const doc = getOwnerDocument(contentRoot.value);
+  if (doc && isInteractiveTarget(doc.activeElement))
     return;
 
   const current = selection.read();
-  if (current && selectionEq(current, writekit.state.selection))
+  if (current && selectionEq(current, props.writekit.state.selection))
     return;
 
   suppressSelectionSync = true;
-  selection.write(writekit.state.selection);
-  nextTick(() => {
+  selection.write(props.writekit.state.selection);
+  void nextTick(() => {
     suppressSelectionSync = false;
   });
 }
 
 function onTransaction(tr: Transaction, next: WritekitState): void {
   state.value = next;
+  if (next.doc.content !== docBlocks.value)
+    docBlocks.value = next.doc.content;
+
+  if (next.selection.kind === 'node') {
+    if (!setsEqual(selectedNodeIds.value, next.selection.ids))
+      selectedNodeIds.value = new Set(next.selection.ids);
+  }
+  else if (selectedNodeIds.value !== null) {
+    selectedNodeIds.value = null;
+  }
+
   lastOrigin.value = tr.getMeta('origin') as string | undefined;
+
+  if (tr.getMeta('fromDomSelection') === true)
+    return;
+
   // Defer to nextTick so block content re-renders (TextBlockHost) run first.
-  nextTick(reconcileSelection);
+  void nextTick(reconcileSelection);
 }
 
-writekit.on('transaction', onTransaction);
-onBeforeUnmount(() => writekit.off('transaction', onTransaction));
+props.writekit.on('transaction', onTransaction);
+onBeforeUnmount(() => props.writekit.off('transaction', onTransaction));
 
 function onKeydown(event: KeyboardEvent): void {
-  if (composing.value || event.isComposing || !editable || isInteractiveTarget(event.target))
+  if (composing.value || event.isComposing || !props.editable || isInteractiveTarget(event.target))
     return; // let atom controls (e.g. image caption inputs) handle their own keys
 
-  if (eventToCombo(event) === plainPasteCombo) {
+  const combo = eventToCombo(event);
+  if (combo === plainPasteCombo.value) {
     pastePlain.value = true;
     return;
   }
 
-  if (runKeydown(event, compiled, writekit.state, writekit.dispatch, view)) {
+  if (runKeydown(event, compiled.value, props.writekit.state, props.writekit.dispatch, view, combo)) {
     event.preventDefault();
     event.stopPropagation();
   }
@@ -146,44 +212,51 @@ function onSelectionChange(): void {
 
   // Ignore selection changes that belong to an atom's own control (e.g. an image
   // caption input) — reading/writing them would steal focus back into the writekit.
-  if (typeof document !== 'undefined' && isInteractiveTarget(document.activeElement))
+  const doc = getOwnerDocument(contentRoot.value);
+  if (doc && isInteractiveTarget(doc.activeElement))
     return;
 
   const sel = selection.read();
-  if (!sel || selectionEq(sel, writekit.state.selection))
+  if (!sel || selectionEq(sel, props.writekit.state.selection))
     return;
 
-  writekit.dispatch(createTransaction(writekit.state).setSelection(sel).setMeta('selectionOnly', true));
+  props.writekit.dispatch(createTransaction(props.writekit.state)
+    .setSelection(sel)
+    .setMeta('selectionOnly', true)
+    .setMeta('fromDomSelection', true));
 }
 
-useEventListener(root, 'keydown', onKeydown as (event: Event) => void, { capture: true });
+useEventListener(root, 'keydown', onKeydown, { capture: true });
 // A Mod-Shift-V that produced no paste (empty clipboard) must not linger.
 useEventListener(root, 'keyup', () => {
   pastePlain.value = false;
 });
-useEventListener(() => (typeof document === 'undefined' ? undefined : document), 'selectionchange', onSelectionChange);
+useEventListener(defaultDocument, 'selectionchange', onSelectionChange);
 
-if (autofocus) {
-  nextTick(() => {
-    const first = writekit.state.doc.content[0];
+onMounted(() => {
+  if (!props.autofocus || !props.editable)
+    return;
+  void nextTick(() => {
+    const first = props.writekit.state.doc.content[0];
     if (first)
       focusBlock(first.id, 'start');
   });
-}
+});
 
 function setRoot(el: unknown): void {
-  root.value = (el as HTMLElement | null) ?? null;
+  const node = unrefElement(el as HTMLElement | null);
+  root.value = node instanceof HTMLElement ? node : null;
 }
 </script>
 
 <template>
   <Primitive
     :ref="setRoot"
-    :as="as"
+    :as="props.as"
     role="group"
     data-writekit-root=""
-    :data-editable="editable ? '' : undefined"
-    :dir="dir"
+    :data-editable="props.editable ? '' : undefined"
+    :dir="props.dir"
   >
     <slot><WritekitContent /></slot>
   </Primitive>

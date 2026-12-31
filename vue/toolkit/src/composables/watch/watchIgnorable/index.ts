@@ -2,7 +2,7 @@ import { watch } from 'vue';
 import type { MultiWatchSources, WatchCallback, WatchOptions, WatchSource, WatchStopHandle } from 'vue';
 import { noop } from '@robonen/stdlib';
 import type { AnyFunction } from '@robonen/stdlib';
-import { bypassFilter, createFilterWrapper } from '@/utils';
+import { bypassFilter } from '@/utils';
 import type { ConfigurableEventFilter } from '@/utils';
 import type { MapOldSources, MapSources } from '@/types/watch';
 
@@ -73,7 +73,13 @@ export function watchIgnorable<Immediate extends Readonly<boolean> = false>(
 ): WatchIgnorableReturn {
   const { eventFilter = bypassFilter, ...watchOptions } = options;
 
-  const filteredCb = createFilterWrapper(eventFilter, cb);
+  const filteredCb = eventFilter === bypassFilter
+    ? cb
+    : (...args: unknown[]) => {
+        eventFilter(() => {
+          cb(...args);
+        });
+      };
 
   let ignoreUpdates: IgnoredUpdater;
   let ignorePrevAsyncUpdates: IgnoredPrevAsyncUpdates;
@@ -87,8 +93,12 @@ export function watchIgnorable<Immediate extends Readonly<boolean> = false>(
 
     ignoreUpdates = (updater: () => void) => {
       ignore = true;
-      updater();
-      ignore = false;
+      try {
+        updater();
+      }
+      finally {
+        ignore = false;
+      }
     };
 
     stop = watch(
@@ -127,8 +137,12 @@ export function watchIgnorable<Immediate extends Readonly<boolean> = false>(
 
     ignoreUpdates = (updater: () => void) => {
       const syncCounterPrev = syncCounter;
-      updater();
-      ignoreCounter += syncCounter - syncCounterPrev;
+      try {
+        updater();
+      }
+      finally {
+        ignoreCounter += syncCounter - syncCounterPrev;
+      }
     };
 
     disposables.push(

@@ -1,8 +1,9 @@
-import { onScopeDispose, ref } from 'vue';
-import type { Ref } from 'vue';
-import { useEventListener } from '@robonen/vue';
 import type { Point, Polygon } from '@robonen/stdlib';
+import type { Ref } from 'vue';
+import { getOwnerDocument } from '@robonen/platform/browsers';
 import { isPointInPolygon } from '@robonen/stdlib';
+import { useEventListener, useTimeoutFn } from '@robonen/vue';
+import { onScopeDispose, ref, shallowRef } from 'vue';
 
 type Side = 'top' | 'right' | 'bottom' | 'left';
 
@@ -29,30 +30,17 @@ export function useGraceArea(
    */
   isPointerInTransit: Ref<boolean> = ref(false),
 ) {
-  const pointerGraceArea = ref<Polygon | null>(null);
-
-  let resetTimer: ReturnType<typeof setTimeout> | 0 = 0;
+  const pointerGraceArea = shallowRef<Polygon | null>(null);
   const exitListeners = new Set<() => void>();
 
-  function clearResetTimer() {
-    if (resetTimer) {
-      clearTimeout(resetTimer);
-      resetTimer = 0;
-    }
-  }
-
-  function scheduleTransitReset() {
-    clearResetTimer();
-    resetTimer = globalThis.setTimeout(() => {
-      isPointerInTransit.value = false;
-      resetTimer = 0;
-    }, POINTER_TRANSIT_TIMEOUT);
-  }
+  const resetTimer = useTimeoutFn(() => {
+    isPointerInTransit.value = false;
+  }, POINTER_TRANSIT_TIMEOUT, { immediate: false });
 
   function handleRemoveGraceArea() {
     pointerGraceArea.value = null;
     isPointerInTransit.value = false;
-    clearResetTimer();
+    resetTimer.stop();
   }
 
   function handleCreateGraceArea(event: PointerEvent, hoverTarget: HTMLElement | undefined) {
@@ -64,7 +52,7 @@ export function useGraceArea(
     const hoverTargetPoints = getPointsFromRect(hoverTarget.getBoundingClientRect());
     pointerGraceArea.value = getHull([...paddedExitPoints, ...hoverTargetPoints]);
     isPointerInTransit.value = true;
-    scheduleTransitReset();
+    resetTimer.start();
   }
 
   // A pointerleave on the trigger starts a transit toward the container, and
@@ -95,13 +83,13 @@ export function useGraceArea(
   // while a grace area is active (and re-binds if the owning document changes),
   // matching the previous conditional `watchEffect` — auto-removed on dispose.
   useEventListener(
-    () => (pointerGraceArea.value ? (triggerElement.value?.ownerDocument ?? null) : null),
+    () => (pointerGraceArea.value ? getOwnerDocument(triggerElement.value) : null),
     'pointermove',
     onMove,
   );
 
   onScopeDispose(() => {
-    clearResetTimer();
+    resetTimer.stop();
     isPointerInTransit.value = false;
     exitListeners.clear();
   });

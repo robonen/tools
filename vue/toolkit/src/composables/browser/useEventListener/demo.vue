@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, shallowRef } from 'vue';
+import { onScopeDispose, ref, shallowRef } from 'vue';
 import { useEventListener } from './index';
 
 // 1. Element target via template ref — track pointer position over the pad.
@@ -24,25 +24,26 @@ const lastKey = shallowRef<string>('');
 const keyCount = ref(0);
 const listening = ref(true);
 
-const stop = useEventListener('keydown', (e: KeyboardEvent) => {
+function onKey(e: KeyboardEvent) {
   lastKey.value = e.key === ' ' ? 'Space' : e.key;
   keyCount.value += 1;
-});
+}
+
+let stopKeydown: (() => void) | undefined = useEventListener('keydown', onKey);
 
 function toggleListening() {
   if (listening.value) {
-    stop();
+    stopKeydown?.();
+    stopKeydown = undefined;
     listening.value = false;
   }
   else {
-    // Re-arm by registering a fresh listener.
-    useEventListener('keydown', (e: KeyboardEvent) => {
-      lastKey.value = e.key === ' ' ? 'Space' : e.key;
-      keyCount.value += 1;
-    });
+    stopKeydown = useEventListener('keydown', onKey);
     listening.value = true;
   }
 }
+
+onScopeDispose(() => stopKeydown?.());
 </script>
 
 <template>

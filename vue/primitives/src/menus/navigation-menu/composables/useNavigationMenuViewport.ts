@@ -1,6 +1,8 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseNavigationMenuReturn } from './useNavigationMenu';
+import { getOwnerWindow } from '@robonen/platform/browsers';
 import { clamp } from '@robonen/stdlib';
+import { useEventListener, useResizeObserver } from '@robonen/vue';
 import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, useElement } from '../../../core/parts';
@@ -58,39 +60,22 @@ export function useNavigationMenuViewport(options: UseNavigationMenuViewportOpti
     repositionTick.value++;
   };
 
+  useEventListener(
+    () => {
+      const target = element.el.value ?? menu.activeContentElement.value;
+      return target ? getOwnerWindow(target) ?? undefined : undefined;
+    },
+    'resize',
+    bump,
+  );
+  useResizeObserver(() => menu.activeContentElement.value, measureContent);
+  useResizeObserver(() => [element.el.value, menu.element.value], bump);
+
   watch(
     () => [menu.activeContentElement.value, element.el.value, menu.element.value, menu.value.value] as const,
-    ([contentEl, vpEl, rootEl], _prev, onCleanup) => {
+    () => {
       measureContent();
       queueMicrotask(measureContent);
-
-      if (!vpEl && !contentEl)
-        return;
-
-      const win = (vpEl ?? contentEl)?.ownerDocument.defaultView;
-      win?.addEventListener('resize', bump);
-
-      let contentObserver: ResizeObserver | undefined;
-      let layoutObserver: ResizeObserver | undefined;
-      if (typeof ResizeObserver !== 'undefined') {
-        if (contentEl) {
-          contentObserver = new ResizeObserver(measureContent);
-          contentObserver.observe(contentEl);
-        }
-        if (vpEl || rootEl) {
-          layoutObserver = new ResizeObserver(bump);
-          if (vpEl)
-            layoutObserver.observe(vpEl);
-          if (rootEl)
-            layoutObserver.observe(rootEl);
-        }
-      }
-
-      onCleanup(() => {
-        win?.removeEventListener('resize', bump);
-        contentObserver?.disconnect();
-        layoutObserver?.disconnect();
-      });
     },
     { immediate: true },
   );
@@ -103,7 +88,7 @@ export function useNavigationMenuViewport(options: UseNavigationMenuViewportOpti
     if (!vp || !trigger || !box)
       return undefined;
 
-    const win = vp.ownerDocument.defaultView;
+    const win = getOwnerWindow(vp);
     const triggerRect = trigger.getBoundingClientRect();
     const viewportWidth = box.width;
     const viewportHeight = box.height;

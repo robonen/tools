@@ -131,11 +131,11 @@ if (error) {
       <p class="text-sm text-fg-muted mb-3">
         Browse the full API reference below, or jump straight to a popular utility:
       </p>
-      <ul class="flex flex-wrap gap-2 m-0 p-0 list-none">
+      <ul class="m-0 flex list-none flex-wrap gap-2 p-0">
         <li>
           <NuxtLink
             to="/stdlib/group-by"
-            class="inline-flex items-center rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-sm text-accent-text hover:bg-bg-inset focus:ring-ring"
+            class="demo-btn font-mono text-xs"
           >
             groupBy
           </NuxtLink>
@@ -143,7 +143,7 @@ if (error) {
         <li>
           <NuxtLink
             to="/stdlib/try-it"
-            class="inline-flex items-center rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-sm text-accent-text hover:bg-bg-inset focus:ring-ring"
+            class="demo-btn font-mono text-xs"
           >
             tryIt
           </NuxtLink>
@@ -151,7 +151,7 @@ if (error) {
         <li>
           <NuxtLink
             to="/stdlib/retry"
-            class="inline-flex items-center rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-sm text-accent-text hover:bg-bg-inset focus:ring-ring"
+            class="demo-btn font-mono text-xs"
           >
             retry
           </NuxtLink>
@@ -159,7 +159,7 @@ if (error) {
         <li>
           <NuxtLink
             to="/stdlib/clamp"
-            class="inline-flex items-center rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-sm text-accent-text hover:bg-bg-inset focus:ring-ring"
+            class="demo-btn font-mono text-xs"
           >
             clamp
           </NuxtLink>
@@ -167,7 +167,7 @@ if (error) {
         <li>
           <NuxtLink
             to="/stdlib/debounce"
-            class="inline-flex items-center rounded-md border border-border bg-bg-subtle px-3 py-1.5 text-sm text-accent-text hover:bg-bg-inset focus:ring-ring"
+            class="demo-btn font-mono text-xs"
           >
             debounce
           </NuxtLink>

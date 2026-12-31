@@ -50,10 +50,10 @@ const matchIndex = computed(() =>
         min="20"
         max="400"
         step="5"
-        class="w-full accent-accent"
+        class="w-full cursor-pointer accent-accent"
       >
-      <label class="flex cursor-pointer items-center gap-2 text-sm text-fg-muted">
-        <input v-model="inStockOnly" type="checkbox" class="accent-accent">
+      <label class="flex cursor-pointer items-center gap-2 text-sm text-fg">
+        <input v-model="inStockOnly" type="checkbox" class="size-4 cursor-pointer rounded accent-accent">
         In stock only
       </label>
     </div>

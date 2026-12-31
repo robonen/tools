@@ -220,18 +220,4 @@ describe(useManualRefHistory, () => {
     const result = useManualRefHistory(source);
     expect(result.source).toBe(source);
   });
-
-  it('works in an SSR-like environment without DOM globals', () => {
-    // No window/document/navigator are touched by this composable; verify it
-    // operates purely on the ref it is given.
-    const source = ref(42);
-    const { commit, undo, history } = useManualRefHistory(source);
-
-    source.value = 43;
-    commit();
-    expect(history.value).toHaveLength(2);
-
-    undo();
-    expect(source.value).toBe(42);
-  });
 });

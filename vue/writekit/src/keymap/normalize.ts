@@ -40,13 +40,13 @@ export function normalizeCombo(combo: string, platform: Platform): string {
 
 /** Canonical combo string for a keydown event (matches {@link normalizeCombo}). */
 export function eventToCombo(event: KeyboardEvent): string {
-  const mods: string[] = [];
-
-  if (event.ctrlKey) mods.push('Ctrl');
-  if (event.altKey) mods.push('Alt');
-  if (event.shiftKey) mods.push('Shift');
-  if (event.metaKey) mods.push('Meta');
-
   const key = event.key.length === 1 ? event.key.toLowerCase() : event.key;
-  return [...mods, key].join('-');
+  let prefix = '';
+
+  if (event.ctrlKey) prefix += 'Ctrl-';
+  if (event.altKey) prefix += 'Alt-';
+  if (event.shiftKey) prefix += 'Shift-';
+  if (event.metaKey) prefix += 'Meta-';
+
+  return prefix ? prefix + key : key;
 }

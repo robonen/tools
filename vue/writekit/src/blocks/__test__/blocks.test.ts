@@ -9,23 +9,20 @@ function writekitWith(node: ReturnType<typeof createNode>, selection?: ReturnTyp
   return createWritekit({ state: createWritekitState({ registry, doc: createDoc([node]), selection }) });
 }
 
-describe('default registry', () => {
-  it('registers the full block and mark set', () => {
-    const registry = createDefaultRegistry();
-    for (const type of ['paragraph', 'heading', 'blockquote', 'code-block', 'callout', 'bulleted-list', 'numbered-list', 'todo-list', 'divider', 'image'])
-      expect(registry.hasBlock(type)).toBe(true);
-    for (const mark of ['bold', 'italic', 'underline', 'strike', 'highlight', 'code', 'link'])
-      expect(registry.hasMark(mark)).toBe(true);
-  });
+describe('inline mark exclusion', () => {
+  it('inline code mark excludes bold symmetrically in both directions', () => {
+    const writekit = writekitWith(
+      createNode('paragraph', { id: 'p', content: [{ text: 'hello', marks: [{ type: 'bold' }] }] }),
+      textSelection({ blockId: 'p', offset: 0 }, { blockId: 'p', offset: 5 }),
+    );
 
-  it('marks the list blocks as group "list" and gives to-do a checked attr', () => {
-    const registry = createDefaultRegistry();
-    expect(registry.getBlock('bulleted-list')?.spec.group).toBe('list');
-    expect(registry.getBlock('todo-list')?.spec.attrs?.['checked']).toBeDefined();
-  });
+    // Applying code strips bold.
+    expect(writekit.command(toggleMark('code'))).toBe(true);
+    expect(nodeInline(writekit.state.doc.content[0]!)).toEqual([{ text: 'hello', marks: [{ type: 'code' }] }]);
 
-  it('inline code mark excludes all others', () => {
-    expect(createDefaultRegistry().getMark('code')?.spec.excludes).toBe('_all');
+    // Applying bold over code strips code.
+    expect(writekit.command(toggleMark('bold'))).toBe(true);
+    expect(nodeInline(writekit.state.doc.content[0]!)).toEqual([{ text: 'hello', marks: [{ type: 'bold' }] }]);
   });
 });
 

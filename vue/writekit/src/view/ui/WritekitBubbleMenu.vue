@@ -1,61 +1,86 @@
 <script setup lang="ts">
 import { onBeforeUnmount, ref, shallowRef } from 'vue';
+import { getOwnerDocument, getOwnerWindow } from '@robonen/platform/browsers';
+import type { Measurable } from '@robonen/primitives';
 import { DismissableLayer, PopperContent, PopperRoot, Portal } from '@robonen/primitives';
+import { defaultDocument, useEventListener, useRafCoalesce } from '@robonen/vue';
 import { isCollapsed } from '../../model';
 import { isMarkActive, toggleMark } from '../../commands';
 import { useWritekitContext } from '../context';
-import { useEventListener } from '../composables';
+import type { RectBox } from './rect';
+import { sameBox } from './rect';
 
 export interface WritekitBubbleMenuProps {
   /** Marks shown in the default toolbar (ignored when the default slot is used). */
   marks?: string[];
+  /** Accessible label for the toolbar. @default 'Formatting' */
+  label?: string;
 }
 
-const { marks = ['bold', 'italic', 'underline', 'strike', 'code'] } = defineProps<WritekitBubbleMenuProps>();
+const { marks = ['bold', 'italic', 'underline', 'strike', 'code'], label = 'Formatting' } = defineProps<WritekitBubbleMenuProps>();
 
 const ctx = useWritekitContext();
-// Virtual reference (a `Measurable`) anchored to the selection rect — Popper
-// positions against it with no trigger element. Reassigned on every refresh so
-// PopperContent re-resolves position as the selection moves.
-const reference = shallowRef<{ getBoundingClientRect: () => DOMRect } | undefined>();
+// Virtual reference anchored to the selection rect — Popper positions against
+// it with no trigger element. Reassigned on refresh so PopperContent re-resolves.
+const reference = shallowRef<Measurable | undefined>();
 const open = ref(false);
 const rev = ref(0);
+let lastRect: RectBox | null = null;
 
 function selectionRect(): DOMRect | null {
-  const selection = globalThis.window === undefined ? null : globalThis.getSelection();
-  if (!selection || selection.rangeCount === 0)
+  const root = ctx.contentRoot.value;
+  if (!root)
+    return null;
+
+  const selection = getOwnerWindow(root)?.getSelection();
+  if (!selection || selection.rangeCount === 0 || !selection.anchorNode)
+    return null;
+
+  // Multi-editor isolation: ignore selections belonging to another editor or input.
+  if (!root.contains(selection.anchorNode))
     return null;
 
   const rect = selection.getRangeAt(0).getBoundingClientRect();
   return rect.width || rect.height ? rect : null;
 }
 
-function refresh(): void {
-  rev.value += 1;
-
-  // A control inside the menu's own slot (a text input a consumer's custom
-  // toolbar renders) needs real focus to be typeable, and taking it collapses
-  // `document.getSelection()` away from the editor — `selectionRect` then
-  // reads null on every keystroke there. That is the menu's own content
-  // asking for focus, not the user abandoning the selection, so leave `open`
-  // and `reference` exactly as they were rather than closing on it.
-  const focusInMenu = typeof document !== 'undefined'
-    && document.activeElement?.closest('[data-writekit-bubble-menu]');
-
+function refreshNow(): void {
+  const doc = getOwnerDocument(ctx.contentRoot.value);
+  // A control inside the menu's own slot needs real focus to be typeable, which
+  // collapses document.getSelection() away from the editor — keep the menu open.
+  const focusInMenu = doc?.activeElement?.closest('[data-writekit-bubble-menu]');
   if (focusInMenu && open.value)
     return;
 
   const sel = ctx.writekit.state.selection;
-  const rect = selectionRect();
-  open.value = sel.kind === 'text' && !isCollapsed(sel) && !ctx.composing.value && rect !== null;
+  const eligible = ctx.config.editable && sel.kind === 'text' && !isCollapsed(sel) && !ctx.composing.value;
 
-  if (open.value)
-    reference.value = { getBoundingClientRect: () => selectionRect() ?? new DOMRect() };
+  if (!eligible) {
+    lastRect = null;
+    open.value = false;
+    return;
+  }
+
+  const rect = selectionRect();
+  if (!rect) {
+    lastRect = null;
+    open.value = false;
+    return;
+  }
+
+  open.value = true;
+  rev.value += 1;
+  if (!reference.value || !sameBox(lastRect, rect)) {
+    lastRect = { top: rect.top, left: rect.left, width: rect.width, height: rect.height };
+    reference.value = { getBoundingClientRect: () => selectionRect() ?? rect };
+  }
 }
 
-ctx.writekit.on('transaction', refresh);
-useEventListener(() => (typeof document === 'undefined' ? undefined : document), 'selectionchange', refresh);
-onBeforeUnmount(() => ctx.writekit.off('transaction', refresh));
+const { schedule: scheduleRefresh } = useRafCoalesce(refreshNow);
+
+ctx.writekit.on('transaction', scheduleRefresh);
+useEventListener(defaultDocument, 'selectionchange', scheduleRefresh);
+onBeforeUnmount(() => ctx.writekit.off('transaction', scheduleRefresh));
 
 function active(type: string): boolean {
   return Boolean(rev.value >= 0 && isMarkActive(ctx.writekit.state, type));
@@ -67,9 +92,6 @@ function toggle(type: string): void {
 </script>
 
 <template>
-  <!-- Combobox layering: PopperRoot provides the positioning context outside
-       the portal. The bare Portal resolves its target from the ConfigProvider's
-       teleportTarget (body unless the app overrides it). -->
   <PopperRoot>
     <Portal>
       <PopperContent
@@ -82,6 +104,7 @@ function toggle(type: string): void {
         <DismissableLayer
           class="writekit-bubble-menu"
           role="toolbar"
+          :aria-label="label"
           data-writekit-bubble-menu=""
           @dismiss="open = false"
         >
@@ -92,7 +115,9 @@ function toggle(type: string): void {
               type="button"
               :data-mark="mark"
               :data-active="active(mark) || undefined"
-              @mousedown.prevent="toggle(mark)"
+              :aria-pressed="active(mark)"
+              @mousedown.prevent
+              @click="toggle(mark)"
             >
               {{ mark }}
             </button>

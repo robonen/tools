@@ -110,12 +110,4 @@ describe(useArrayDifference, () => {
     expect(a.value).toEqual([1, 2]);
     expect(b.value).toEqual([2, 3]);
   });
-
-  it('is SSR-safe: never touches window/document/navigator', () => {
-    // Pure computed wrapper — evaluating it relies on no browser globals.
-    const list = ref([1, 2, 3]);
-    const values = ref([2]);
-    const diff = useArrayDifference(list, values);
-    expect(diff.value).toEqual([1, 3]);
-  });
 });

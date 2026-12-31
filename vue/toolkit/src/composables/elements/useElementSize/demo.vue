@@ -1,23 +1,43 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { effectScope, onScopeDispose, ref, watchEffect } from 'vue';
 import { useElementSize } from './index';
 
 const target = ref<HTMLElement>();
-
-// content-box vs border-box is the headline option, so observe it directly.
-const { width, height, stop } = useElementSize(target, { width: 0, height: 0 }, { box: 'border-box' });
-
 const padding = ref(16);
 const observing = ref(true);
 
+const width = ref(0);
+const height = ref(0);
+
+let scope: ReturnType<typeof effectScope> | undefined;
+
+function startObserver() {
+  scope?.stop();
+  scope = effectScope();
+  scope.run(() => {
+    const size = useElementSize(target, { width: width.value, height: height.value }, { box: 'border-box' });
+    watchEffect(() => {
+      width.value = size.width.value;
+      height.value = size.height.value;
+    });
+  });
+  observing.value = true;
+}
+
+startObserver();
+
 function toggleObserver() {
   if (observing.value) {
-    stop();
+    scope?.stop();
+    scope = undefined;
     observing.value = false;
   }
-  // Re-observing requires a fresh composable instance; keep the demo honest by
-  // only offering "stop" once and noting it below.
+  else {
+    startObserver();
+  }
 }
+
+onScopeDispose(() => scope?.stop());
 
 function fmt(n: number) {
   return n.toFixed(0);
@@ -73,11 +93,10 @@ function fmt(n: number) {
 
     <button
       type="button"
-      class="demo-btn disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
-      :disabled="!observing"
+      class="demo-btn"
       @click="toggleObserver"
     >
-      {{ observing ? 'Stop observing' : 'Observer stopped' }}
+      {{ observing ? 'Pause observer' : 'Resume observer' }}
     </button>
 
     <p class="text-xs text-fg-subtle">

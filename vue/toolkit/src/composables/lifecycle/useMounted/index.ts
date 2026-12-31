@@ -1,3 +1,4 @@
+import { isClient } from '@robonen/platform/multi';
 import { onMounted, readonly, ref } from 'vue';
 import type { ComponentInternalInstance } from 'vue';
 import { getLifeCycleTarger } from '@/utils';
@@ -22,9 +23,16 @@ export function useMounted(instance?: ComponentInternalInstance) {
   const isMounted = ref(false);
   const targetInstance = getLifeCycleTarger(instance);
 
-  onMounted(() => {
+  if (targetInstance) {
+    onMounted(() => {
+      isMounted.value = true;
+    }, targetInstance);
+  }
+  else if (isClient) {
+    // Outside a VDOM component instance (e.g. effectScope or Vapor setup on client),
+    // avoid emitting a Vue lifecycle warning while still reflecting client readiness.
     isMounted.value = true;
-  }, targetInstance);
+  }
 
   return readonly(isMounted);
 }

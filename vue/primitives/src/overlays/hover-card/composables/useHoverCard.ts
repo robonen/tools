@@ -1,8 +1,9 @@
 import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
-import { useControllable } from '@robonen/vue';
-import { computed, onScopeDispose, shallowReactive, shallowRef, toValue } from 'vue';
+import { useControllable, useTimeoutFn } from '@robonen/vue';
+import { shallowRef, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { usePresenceRegistry } from '../../../core/behaviors/usePresenceRegistry';
 import { useElement } from '../../../core/parts';
 import { usePopper } from '../../popper/composables/usePopper';
 
@@ -57,25 +58,17 @@ export function useHoverCard(options: UseHoverCardOptions = {}) {
   /** A pointer is down on the card: it stays open. */
   const isPointerDownOnContent = shallowRef(false);
 
-  /** The content while on screen (open, or animating out), registered by the content. */
-  const presences = shallowReactive(new Set<() => boolean>());
-  /** Whether the card is on screen: render its portal while true. */
-  const rendered = computed(() => open.value || [...presences].some(present => present()));
+  const { rendered, registerPresence } = usePresenceRegistry(open);
 
-  /** Registers the content's presence. Returns the unregister function. */
-  function registerPresence(present: () => boolean): () => void {
-    presences.add(present);
-    return () => presences.delete(present);
-  }
+  let pendingOpenDetails: ChangeInit<HoverCardChangeReason> | undefined;
+  let pendingCloseDetails: ChangeInit<HoverCardChangeReason> | undefined;
 
-  let openTimer: ReturnType<typeof setTimeout> | undefined;
-  let closeTimer: ReturnType<typeof setTimeout> | undefined;
+  const openTimer = useTimeoutFn(() => setOpen(true, pendingOpenDetails), () => toValue(options.openDelay) ?? 700, { immediate: false });
+  const closeTimer = useTimeoutFn(() => setOpen(false, pendingCloseDetails), () => toValue(options.closeDelay) ?? 300, { immediate: false });
 
   function clearTimers() {
-    clearTimeout(openTimer);
-    clearTimeout(closeTimer);
-    openTimer = undefined;
-    closeTimer = undefined;
+    openTimer.stop();
+    closeTimer.stop();
   }
 
   function setOpen(next: boolean, details?: ChangeInit<HoverCardChangeReason>): boolean {
@@ -85,33 +78,36 @@ export function useHoverCard(options: UseHoverCardOptions = {}) {
 
   /** Opens it after `openDelay` (a pending close is canceled). */
   function show(details?: ChangeInit<HoverCardChangeReason>) {
-    clearTimeout(closeTimer);
-    clearTimeout(openTimer);
+    clearTimers();
     const delay = toValue(options.openDelay) ?? 700;
 
-    if (delay <= 0)
+    if (delay <= 0) {
       setOpen(true, details);
-    else
-      openTimer = setTimeout(() => setOpen(true, details), delay);
+    }
+    else {
+      pendingOpenDetails = details;
+      openTimer.start();
+    }
   }
 
   /** Closes it after `closeDelay`, unless text in it is selected or a pointer is down on it. */
   function hide(details?: ChangeInit<HoverCardChangeReason>) {
-    clearTimeout(openTimer);
+    openTimer.stop();
 
     if (hasSelection.value || isPointerDownOnContent.value)
       return;
 
-    clearTimeout(closeTimer);
+    closeTimer.stop();
     const delay = toValue(options.closeDelay) ?? 300;
 
-    if (delay <= 0)
+    if (delay <= 0) {
       setOpen(false, details);
-    else
-      closeTimer = setTimeout(() => setOpen(false, details), delay);
+    }
+    else {
+      pendingCloseDetails = details;
+      closeTimer.start();
+    }
   }
-
-  onScopeDispose(clearTimers);
 
   useAgentDescriptor({
     kind: 'hover-card',

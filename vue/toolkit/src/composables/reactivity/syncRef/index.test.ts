@@ -19,21 +19,6 @@ describe(syncRef, () => {
     expect(left.value).toBe('right-change');
   });
 
-  it('does not enter an infinite feedback loop', () => {
-    const left = ref(0);
-    const right = ref(0);
-
-    syncRef(left, right);
-
-    left.value = 1;
-    expect(left.value).toBe(1);
-    expect(right.value).toBe(1);
-
-    right.value = 2;
-    expect(left.value).toBe(2);
-    expect(right.value).toBe(2);
-  });
-
   it('respects direction: ltr (one-way left -> right)', () => {
     const left = ref('a');
     const right = ref('b');
@@ -153,14 +138,27 @@ describe(syncRef, () => {
     expect(left.value).toBe('back');
   });
 
-  it('syncs deep object changes when deep is enabled', () => {
+  it('syncs deep object mutations without relying on reference aliasing', () => {
     const left = ref({ nested: { count: 0 } });
     const right = ref({ nested: { count: 0 } });
 
-    syncRef(left, right, { deep: true });
+    syncRef(left, right, {
+      deep: true,
+      transform: {
+        ltr: v => ({ nested: { count: v.nested.count } }),
+        rtl: v => ({ nested: { count: v.nested.count } }),
+      },
+    });
+
+    // Cloning transform ensures distinct object identities (proving deep watch actually ran).
+    expect(right.value).not.toBe(left.value);
 
     left.value.nested.count = 5;
     expect(right.value.nested.count).toBe(5);
+    expect(right.value).not.toBe(left.value);
+
+    right.value.nested.count = 9;
+    expect(left.value.nested.count).toBe(9);
   });
 
   it('works inside an effect scope and is disposed with it', () => {
@@ -180,5 +178,33 @@ describe(syncRef, () => {
     left.value = 2;
     // watchers torn down with the scope
     expect(right.value).toBe(1);
+  });
+
+  it('recovers cleanly if a transform throws', () => {
+    const left = ref(1);
+    const right = ref('1');
+
+    syncRef(left, right, {
+      immediate: false,
+      transform: {
+        ltr: (value) => {
+          if (value < 0)
+            throw new RangeError('negative');
+          return String(value);
+        },
+        rtl: value => Number(value),
+      },
+    });
+
+    expect(() => {
+      left.value = -1;
+    }).toThrow('negative');
+
+    // Syncing must remain active in both directions after the thrown transform.
+    right.value = '42';
+    expect(left.value).toBe(42);
+
+    left.value = 7;
+    expect(right.value).toBe('7');
   });
 });

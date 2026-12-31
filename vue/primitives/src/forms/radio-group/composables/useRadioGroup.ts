@@ -152,6 +152,8 @@ export function useRadioGroup<V = unknown>(options: UseRadioGroupOptions<V> = {}
     actions: { setValue: (next: V | undefined) => setValue(next, { reason: 'press', source: 'agent' }) },
   });
 
+  const hasValueRef = computed(() => selection.values.value.length > 0);
+
   return {
     /** The checked radio's value, or `undefined`. */
     value: computed(() => selection.value.value as V | undefined),
@@ -166,7 +168,7 @@ export function useRadioGroup<V = unknown>(options: UseRadioGroupOptions<V> = {}
     element: element.el,
     roving,
     isChecked,
-    hasValue: () => selection.values.value.length > 0,
+    hasValue: () => hasValueRef.value,
     setValue,
     setChecked,
     register,

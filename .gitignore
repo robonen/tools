@@ -21,11 +21,15 @@ cache
 out
 build
 dist
+storybook-static
+**/storybook.lock
+**/*.tsbuildinfo
 
 # test
 coverage
 **/.vitest-attachments
 **/.vitest/
+**/__screenshots__
 
 # env
 .env*

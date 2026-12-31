@@ -1,6 +1,7 @@
 import type { WritableComputedRef } from 'vue';
 import { computed, shallowRef, toRef, watch } from 'vue';
 import type { VoidFunction } from '@robonen/stdlib';
+import { isIOS } from '@robonen/platform/browsers';
 import type { ConfigurableNavigator, ConfigurableWindow } from '@/types';
 import { defaultNavigator, defaultWindow } from '@/types';
 import type { MaybeComputedElementRef } from '@/composables/component/unrefElement';
@@ -21,17 +22,6 @@ export type UseScrollLockReturn = WritableComputedRef<boolean>;
  * detached elements in memory.
  */
 const elementInitialOverflow = /* #__PURE__ */ new WeakMap<LockableElement, string>();
-
-function isIOS(navigator: Navigator | undefined): boolean {
-  if (!navigator)
-    return false;
-
-  const ua = navigator.userAgent;
-  // iPhone / iPod / legacy iPad, plus iPadOS 13+ which masquerades as MacIntel
-  // while reporting a touch screen.
-  return /iP(?:ad|hone|od)/.test(ua)
-    || (navigator.platform === 'MacIntel' && (navigator.maxTouchPoints ?? 0) > 1);
-}
 
 /**
  * Walks up from the touched node looking for an ancestor that can actually

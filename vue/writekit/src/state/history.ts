@@ -67,27 +67,33 @@ function typingBlockOf(steps: readonly Step[]): string | null {
   return block;
 }
 
+interface MutableHistoryEntry {
+  steps: Step[];
+  inverted: Step[];
+  selectionBefore: Selection;
+  selectionAfter: Selection;
+}
+
 export function createHistory(options: HistoryOptions = {}): History {
   const maxSize = options.maxSize ?? 200;
   const coalesceMs = options.coalesceMs ?? 500;
-  const undoStack: HistoryEntry[] = [];
-  const redoStack: HistoryEntry[] = [];
+  const undoStack: MutableHistoryEntry[] = [];
+  const redoStack: MutableHistoryEntry[] = [];
 
   let lastRecordAt = 0;
   let lastTypingBlock: string | null = null;
 
   /**
-   * Concatenation preserves the replay invariant: `inverted` is stored in
-   * application order and replayed reversed, so a merged entry undoes the
-   * later keystrokes first — exactly as separate entries would, in one press.
+   * Append in place to avoid O(K²) array spread-copying during typing bursts.
+   * Replay order is preserved: `inverted` is stored in application order and
+   * replayed reversed, so later keystrokes undo first.
    */
-  function coalesce(top: HistoryEntry, entry: HistoryEntry): HistoryEntry {
-    return {
-      steps: [...top.steps, ...entry.steps],
-      inverted: [...top.inverted, ...entry.inverted],
-      selectionBefore: top.selectionBefore,
-      selectionAfter: entry.selectionAfter,
-    };
+  function coalesceInto(top: MutableHistoryEntry, entry: HistoryEntry): void {
+    for (let i = 0; i < entry.steps.length; i++)
+      top.steps.push(entry.steps[i]!);
+    for (let i = 0; i < entry.inverted.length; i++)
+      top.inverted.push(entry.inverted[i]!);
+    top.selectionAfter = entry.selectionAfter;
   }
 
   return {
@@ -104,10 +110,15 @@ export function createHistory(options: HistoryOptions = {}): History {
           && now - lastRecordAt <= coalesceMs;
 
       if (mergeable) {
-        undoStack[undoStack.length - 1] = coalesce(top, entry);
+        coalesceInto(top, entry);
       }
       else {
-        undoStack.push(entry);
+        undoStack.push({
+          steps: entry.steps.slice(),
+          inverted: entry.inverted.slice(),
+          selectionBefore: entry.selectionBefore,
+          selectionAfter: entry.selectionAfter,
+        });
         if (undoStack.length > maxSize)
           undoStack.shift();
       }

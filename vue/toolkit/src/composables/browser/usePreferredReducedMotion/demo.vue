@@ -32,13 +32,13 @@ const duration = computed(() => (reduced.value ? 0 : 1.2));
       <div class="relative size-24">
         <div class="absolute inset-0 rounded-full border-2 border-dashed border-border-strong" />
         <div
-          class="orbit absolute left-1/2 top-1/2 size-24"
+          class="orbit absolute inset-0"
           :style="{ animationDuration: `${duration}s`, animationPlayState: reduced ? 'paused' : 'running' }"
         >
-          <span class="absolute -left-2 -top-2 size-4 rounded-full bg-accent shadow-lg" />
+          <span class="absolute left-1/2 -top-2 size-4 -translate-x-1/2 rounded-full bg-accent shadow-sm" />
         </div>
         <div class="absolute inset-0 flex items-center justify-center">
-          <span class="text-2xl">{{ reduced ? '⏸' : '🎞️' }}</span>
+          <span class="font-mono text-xs font-medium text-fg-muted">{{ reduced ? 'paused' : '1.2s' }}</span>
         </div>
       </div>
     </div>

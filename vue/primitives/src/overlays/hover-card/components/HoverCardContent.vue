@@ -32,6 +32,7 @@ import { mergeProps, useAttrs } from 'vue';
 import type { PartBindings } from '../../../core/parts';
 import { TemplateMerge } from '../../../core/parts';
 import { providePopperContentContext } from '../../popper/composables/context';
+import { forwardPopperOptions } from '../../popper/composables/forward';
 import { injectHoverCardContext } from '../composables/context';
 import { useHoverCardContent } from '../composables/useHoverCardContent';
 
@@ -54,24 +55,7 @@ const attrs: Record<string, unknown> = useAttrs();
 const api = useHoverCardContent({
   hoverCard: injectHoverCardContext(),
   forceMount: () => props.forceMount,
-  side: () => props.side,
-  sideOffset: () => props.sideOffset,
-  sideFlip: () => props.sideFlip,
-  align: () => props.align,
-  alignOffset: () => props.alignOffset,
-  alignFlip: () => props.alignFlip,
-  avoidCollisions: () => props.avoidCollisions,
-  collisionBoundary: () => props.collisionBoundary,
-  collisionPadding: () => props.collisionPadding,
-  arrowPadding: () => props.arrowPadding,
-  hideShiftedArrow: () => props.hideShiftedArrow,
-  sticky: () => props.sticky,
-  hideWhenDetached: () => props.hideWhenDetached,
-  positionStrategy: () => props.positionStrategy,
-  updatePositionStrategy: () => props.updatePositionStrategy,
-  disableUpdateOnLayoutShift: () => props.disableUpdateOnLayoutShift,
-  prioritizePosition: () => props.prioritizePosition,
-  reference: () => props.reference,
+  ...forwardPopperOptions(props),
   onPlaced: () => emit('placed'),
   onEscapeKeyDown: event => emit('escapeKeyDown', event),
   onPointerDownOutside: event => emit('pointerDownOutside', event),

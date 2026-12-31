@@ -1,6 +1,7 @@
-import { computed, ref, toValue, watch } from 'vue';
-import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
+import { computed, effectScope, shallowRef, toValue, watch } from 'vue';
+import type { ComputedRef, EffectScope, MaybeRefOrGetter, Ref, ShallowRef } from 'vue';
 import { insert as insertAt, move as moveItem, remove as removeAt, swap as swapItems } from '@robonen/stdlib';
+import { tryOnScopeDispose } from '@/composables/lifecycle/tryOnScopeDispose';
 import { injectFormContext } from '../useForm/context';
 import type {
   FieldArrayEntry,
@@ -48,7 +49,57 @@ export function useFieldArray<T = unknown>(
 
   // Stable keys parallel to the values array — one per item, preserved on reorder.
   let keyCounter = 0;
-  const keys = ref<number[]>(currentArray().map(() => keyCounter++));
+  const keys = shallowRef<number[]>(currentArray().map(() => keyCounter++));
+
+  // Cached per-key value refs in isolated scopes so mutating the array never leaks
+  // orphaned `computed()` instances into the enclosing component's effect scope.
+  interface CachedEntry {
+    index: ShallowRef<number>;
+    value: Ref<T>;
+    scope: EffectScope;
+  }
+  const entryCache = new Map<number, CachedEntry>();
+
+  function syncEntryIndices(keyList: readonly number[]): void {
+    for (let index = 0; index < keyList.length; index++) {
+      const cached = entryCache.get(keyList[index]!);
+      if (cached && cached.index.value !== index)
+        cached.index.value = index;
+    }
+  }
+
+  function getEntryValueRef(key: number, index: number): Ref<T> {
+    const cached = entryCache.get(key);
+    if (cached)
+      return cached.value;
+
+    const indexRef = shallowRef(index);
+    const scope = effectScope(true);
+    const valueRef = scope.run(() => computed<T>({
+      get: () => (form!.getFieldValue(`${resolvePath()}.${indexRef.value}` as never) as T),
+      set: value => form!.setFieldValue(`${resolvePath()}.${indexRef.value}` as never, value as never, { shouldValidate: false }),
+    })) as unknown as Ref<T>;
+    entryCache.set(key, { index: indexRef, value: valueRef, scope });
+    return valueRef;
+  }
+
+  function pruneCache(activeKeys: readonly number[]): void {
+    if (entryCache.size <= activeKeys.length)
+      return;
+    const active = new Set(activeKeys);
+    for (const [key, entry] of entryCache) {
+      if (!active.has(key)) {
+        entry.scope.stop();
+        entryCache.delete(key);
+      }
+    }
+  }
+
+  tryOnScopeDispose(() => {
+    for (const entry of entryCache.values())
+      entry.scope.stop();
+    entryCache.clear();
+  });
 
   // Reconcile keys if the array length changes from outside our own ops.
   watch(() => currentArray().length, (length) => {
@@ -58,34 +109,66 @@ export function useFieldArray<T = unknown>(
       while (next.length < length)
         next.push(keyCounter++);
       keys.value = next;
+      syncEntryIndices(next);
     }
     else if (length < current.length) {
-      keys.value = current.slice(0, length);
+      const next = current.slice(0, length);
+      keys.value = next;
+      syncEntryIndices(next);
+      pruneCache(next);
     }
   });
 
-  function indexRef(index: number): Ref<T> {
-    return computed<T>({
-      get: () => (form!.getFieldValue(`${resolvePath()}.${index}` as never) as T),
-      set: value => form!.setFieldValue(`${resolvePath()}.${index}` as never, value as never, { shouldValidate: false }),
-    }) as unknown as Ref<T>;
-  }
-
-  const fields = computed<Array<FieldArrayEntry<T>>>(() => {
+  const fields = computed<Array<FieldArrayEntry<T>>>((prev) => {
     const length = currentArray().length;
     const keyList = keys.value;
+    if (length === 0)
+      return prev && prev.length === 0 ? prev : [];
 
-    return Array.from({ length }, (_unused, index) => ({
-      key: keyList[index] ?? index,
-      value: indexRef(index),
-      isFirst: index === 0,
-      isLast: index === length - 1,
-    }));
+    let prevByKey: Map<number, FieldArrayEntry<T>> | undefined;
+    if (prev && prev.length > 0) {
+      prevByKey = new Map();
+      for (let i = 0; i < prev.length; i++) {
+        const entry = prev[i]!;
+        prevByKey.set(entry.key, entry);
+      }
+    }
+
+    const result: Array<FieldArrayEntry<T>> = [];
+    let allSame = prev !== undefined && prev.length === length;
+
+    for (let index = 0; index < length; index++) {
+      const key = keyList[index] ?? index;
+      const value = getEntryValueRef(key, index);
+      const isFirst = index === 0;
+      const isLast = index === length - 1;
+      const existing = prevByKey?.get(key);
+      if (
+        existing
+        && existing.value === value
+        && existing.isFirst === isFirst
+        && existing.isLast === isLast
+      ) {
+        result.push(existing);
+        if (allSame && prev![index] !== existing)
+          allSame = false;
+      }
+      else {
+        allSame = false;
+        result.push({ key, value, isFirst, isLast });
+      }
+    }
+
+    return allSame ? prev! : result;
   });
 
-  function writeArray(nextValues: T[], nextKeys: number[]): void {
+  function writeArray(nextValues: T[], nextKeys?: number[]): void {
     form!.setFieldValue(resolvePath() as never, nextValues as never, { shouldValidate: false });
-    keys.value = nextKeys;
+    if (nextKeys !== undefined) {
+      syncEntryIndices(nextKeys);
+      keys.value = nextKeys;
+      pruneCache(nextKeys);
+    }
   }
 
   function push(value: T): void {
@@ -109,9 +192,20 @@ export function useFieldArray<T = unknown>(
   }
 
   function move(from: number, to: number): void {
-    writeArray(moveItem(currentArray(), from, to), moveItem(keys.value, from, to));
-    const order = moveItem(Array.from({ length: currentArray().length }, (_unused, index) => index), from, to);
-    form!._remapFieldPaths(resolvePath(), current => order.indexOf(current));
+    const arr = currentArray();
+    const len = arr.length;
+    if (from === to || from < 0 || to < 0 || from >= len || to >= len)
+      return;
+    writeArray(moveItem(arr, from, to), moveItem(keys.value, from, to));
+    form!._remapFieldPaths(resolvePath(), (current) => {
+      if (current === from)
+        return to;
+      if (from < to && current > from && current <= to)
+        return current - 1;
+      if (to < from && current >= to && current < from)
+        return current + 1;
+      return current;
+    });
   }
 
   function swap(indexA: number, indexB: number): void {
@@ -129,7 +223,7 @@ export function useFieldArray<T = unknown>(
     if (index < 0 || index >= next.length)
       return;
     next[index] = value;
-    writeArray(next, keys.value.slice());
+    writeArray(next);
   }
 
   return {

@@ -2,10 +2,11 @@ import type { ChangeDetails, ChangeSource, KeymapOverrides } from '@robonen/vue'
 import type { MaybeRefOrGetter, ShallowRef } from 'vue';
 import type { DateAdapter, Direction } from '../../../utilities/config-provider';
 import type { CalendarMonth, WeekDayFormat } from './utils';
+import { toArray } from '@robonen/stdlib';
 import { useControllable, useKeymap } from '@robonen/vue';
 import { computed, nextTick, onMounted, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
-import { HIDDEN_STYLE } from '../../../core/behaviors/useFormControl';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, useElement } from '../../../core/parts';
 import { useDateAdapter, useDirection, useLocale } from '../../../utilities/config-provider';
 import { formatDayNumber, parseIsoDate } from './utils';
@@ -190,12 +191,22 @@ export function useCalendar(options: UseCalendarOptions = {}) {
   const placeholder = computed(() => placeholderModel.value.value);
   const focusedDate = shallowRef<Date | undefined>(undefined);
 
-  const grid = computed<CalendarMonth[]>(() => adapter.value.createMonths({
-    date: placeholder.value,
-    numberOfMonths: numberOfMonths.value,
-    weekStartsOn: weekStartsOn.value,
-    fixedWeeks: fixedWeeks.value,
-  }));
+  // Key grid rebuilds strictly on visible year-month so same-month focus moves
+  // (`setPlaceholder(day, 'focus')`) never rebuild all 42–84 day cells.
+  const gridMonthKey = computed<string>(() => {
+    const p = adapter.value.getParts(placeholder.value);
+    return `${p.year}-${p.month}`;
+  });
+
+  const grid = computed<CalendarMonth[]>(() => {
+    const [y, m] = gridMonthKey.value.split('-');
+    return adapter.value.createMonths({
+      date: adapter.value.fromParts({ year: Number(y), month: Number(m), day: 1, hour: 0, minute: 0, second: 0 }),
+      numberOfMonths: numberOfMonths.value,
+      weekStartsOn: weekStartsOn.value,
+      fixedWeeks: fixedWeeks.value,
+    });
+  });
 
   const weekDays = computed<string[]>(() =>
     adapter.value.getWeekdayLabels(weekStartsOn.value, locale.value, weekdayFormat.value));
@@ -310,11 +321,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       return;
     }
 
-    const current = Array.isArray(modelValue.value)
-      ? modelValue.value
-      : modelValue.value
-        ? [modelValue.value]
-        : [];
+    const current = toArray(modelValue.value);
     if (!date) {
       model.set([], { reason: 'clear', source, event });
       return;
@@ -510,8 +517,9 @@ export function useCalendar(options: UseCalendarOptions = {}) {
     const cellDisabled = isDateDisabled(day) || (disableDaysOutsideCurrentView.value && outside);
     if (outside || cellDisabled)
       return false;
-    if (focusedDate.value)
-      return adapter.value.isSameDay(day, focusedDate.value);
+    const focused = focusedDate.value;
+    if (focused && !isOutsideVisibleView(focused) && !isDateDisabled(focused))
+      return adapter.value.isSameDay(day, focused);
     const selected = selectionInMonth(month);
     if (selected && !isDateDisabled(selected))
       return adapter.value.isSameDay(day, selected);
@@ -520,6 +528,25 @@ export function useCalendar(options: UseCalendarOptions = {}) {
       return adapter.value.isSameDay(day, today);
     const first = firstFocusableDate.value;
     return first ? adapter.value.isSameDay(day, first) : false;
+  }
+
+  function getCellMeta(day: Date, month: Date) {
+    const a = adapter.value;
+    const outsideView = !a.isSameMonth(day, month);
+    const cellDisabled = isDateDisabled(day) || (disableDaysOutsideCurrentView.value && outsideView);
+    const unavailable = isDateUnavailable(day);
+    const today = a.isSameDay(day, a.now());
+    const outsideVisibleView = isOutsideVisibleView(day);
+    return {
+      iso: a.toIsoDate(day),
+      dayValue: formatDayNumber(a.getParts(day).day, locale.value),
+      ariaLabel: a.formatFullDate(day, locale.value),
+      disabled: cellDisabled,
+      unavailable,
+      today,
+      outsideView,
+      outsideVisibleView,
+    };
   }
 
   function getDaySlotProps(day: Date, month: Date): CalendarCellTriggerSlotProps {
@@ -720,7 +747,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
             return;
           }
           if (multiple.value) {
-            const list = Array.isArray(input) ? input : [input];
+            const list = toArray(input);
             const dates = list.map(parseAgentDate).filter((d): d is Date => d !== null && !isDateDisabled(d) && !isDateUnavailable(d));
             model.set(dates.length ? dates : undefined, { reason: 'select', source: 'agent' });
           }
@@ -787,6 +814,7 @@ export function useCalendar(options: UseCalendarOptions = {}) {
     isDateUnavailable,
     isDateSelected,
     isOutsideVisibleView,
+    isCellFocused,
     setDate,
     clear,
     setPlaceholder,
@@ -797,6 +825,9 @@ export function useCalendar(options: UseCalendarOptions = {}) {
     isNextButtonDisabled,
     isPrevButtonDisabled,
     focusInitialCell,
+    handleCellClick,
+    handleCellKeyDown,
+    getCellMeta,
     getDaySlotProps,
     getCellProps,
     getCellTriggerProps,

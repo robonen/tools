@@ -1,10 +1,10 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { FlowContext } from './context';
 import type { InternalNode, XYPosition } from './types';
+import { capturePointer, releasePointer } from '@robonen/platform/browsers';
 import { clamp } from '@robonen/stdlib';
-import { useEventListener } from '@robonen/vue';
-import { onScopeDispose, shallowRef, toValue } from 'vue';
-import { capturePointer, releasePointer } from './dom';
+import { useEventListener, useRafCoalesce } from '@robonen/vue';
+import { shallowRef, toValue } from 'vue';
 import { snapPoint } from './utils';
 
 /** Constrain a dragged position by a node's `extent` (parent box or explicit rect). */
@@ -64,7 +64,6 @@ export function useNodeDrag(
   let lastClickAt = 0;
   let lastX = 0;
   let lastY = 0;
-  let rafId: number | null = null;
   /** id → starting flow-space position, snapshot at pointerdown. */
   let snapshot = new Map<string, XYPosition>();
   /** Reused across RAF frames — only the container is pooled; entries are fresh. */
@@ -90,7 +89,6 @@ export function useNodeDrag(
   }
 
   function flush(): void {
-    rafId = null;
     const dx = (lastX - startX) / ctx.viewport.value.zoom;
     const dy = (lastY - startY) / ctx.viewport.value.zoom;
     const snap = ctx.snapToGrid.value;
@@ -109,15 +107,7 @@ export function useNodeDrag(
     ctx.updateNodePositions(next, true);
   }
 
-  function schedule(): void {
-    if (rafId === null)
-      rafId = requestAnimationFrame(flush);
-  }
-
-  onScopeDispose(() => {
-    if (rafId !== null)
-      cancelAnimationFrame(rafId);
-  });
+  const raf = useRafCoalesce<[]>(flush);
 
   useEventListener(target, 'pointerdown', (event: PointerEvent) => {
     if (event.button !== 0)
@@ -153,17 +143,14 @@ export function useNodeDrag(
       started = true;
       dragging.value = true;
     }
-    schedule();
+    raf.schedule();
   });
 
   function endDrag(event: PointerEvent): void {
     if (pointerId !== event.pointerId)
       return;
     releasePointer(target.value, event.pointerId);
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
+    raf.cancel();
     if (started) {
       flush();
       ctx.commitNodeDrag();

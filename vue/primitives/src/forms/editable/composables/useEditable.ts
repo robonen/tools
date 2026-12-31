@@ -1,7 +1,8 @@
 import type { ChangeDetails, ChangeInit, Keymap } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
-import { useControllable, useEventListener, useId, useKeymap } from '@robonen/vue';
-import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue';
+import { getActiveElement, getOwnerDocument } from '@robonen/platform/browsers';
+import { useControllable, useEventListener, useId, useKeymap, useTimeoutFn } from '@robonen/vue';
+import { computed, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { useFormControl } from '../../../core/behaviors/useFormControl';
 import { definePart, useElement } from '../../../core/parts';
@@ -182,12 +183,17 @@ export function useEditable(options: UseEditableOptions = {}) {
   // Focus leaving the root ends editing. Hiding the focused preview or trigger
   // reports focus going nowhere before the input takes it, so where focus
   // really went is checked a task later.
-  let focusTimer: ReturnType<typeof setTimeout> | undefined;
-  onScopeDispose(() => clearTimeout(focusTimer));
+  let pendingFocusEvent: FocusEvent | undefined;
+  const focusCheck = useTimeoutFn(() => {
+    const event = pendingFocusEvent;
+    pendingFocusEvent = undefined;
+    if (event && !contains(getActiveElement(getOwnerDocument(element.el.value) ?? undefined)))
+      dismiss(event);
+  }, 0, { immediate: false });
 
   // A press on something outside that takes no focus ends editing too.
   useEventListener<PointerEvent>(
-    () => (editing.value ? globalThis.document : undefined),
+    () => (editing.value ? getOwnerDocument(element.el.value) ?? undefined : undefined),
     'pointerdown',
     (event: PointerEvent) => {
       if (!contains(event.target))
@@ -215,11 +221,8 @@ export function useEditable(options: UseEditableOptions = {}) {
       if (!editing.value || contains(event.relatedTarget))
         return;
 
-      clearTimeout(focusTimer);
-      focusTimer = setTimeout(() => {
-        if (!contains(globalThis.document?.activeElement ?? null))
-          dismiss(event);
-      });
+      pendingFocusEvent = event;
+      focusCheck.start();
     },
   }), element.setRef);
 

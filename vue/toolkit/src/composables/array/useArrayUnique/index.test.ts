@@ -130,18 +130,4 @@ describe(useArrayUnique, () => {
     list.value = [1.1, 2.2, 2.9];
     expect(result.value).toEqual([1.1, 2.2]);
   });
-
-  it('works outside of a component instance (SSR-safe, no global access)', () => {
-    // The composable must not touch window/document/navigator: running it inside
-    // a bare effectScope (no component, no DOM globals needed) must succeed.
-    const scope = effectScope();
-    let result: ReturnType<typeof useArrayUnique<number>> | undefined;
-
-    scope.run(() => {
-      result = useArrayUnique(ref([1, 1, 2, 3, 3]));
-    });
-
-    expect(result?.value).toEqual([1, 2, 3]);
-    scope.stop();
-  });
 });

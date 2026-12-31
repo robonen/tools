@@ -2,6 +2,7 @@ import type { ChangeDetails, ChangeInit, KeymapOverrides } from '@robonen/vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { CanvasStageContext } from '../../canvas-stage';
 import type { CropBounds, CropHandlePosition, CropRect } from './utils';
+import { capturePointer, getOwnerWindow, releasePointer } from '@robonen/platform/browsers';
 import { useControllable, useKeymap } from '@robonen/vue';
 import {
   computed,
@@ -255,13 +256,8 @@ export function useCrop(options: UseCropOptions = {}) {
 
   function endGesture(shouldCommit: boolean): void {
     detachListeners();
-    try {
-      if (pointerId !== -1)
-        captureEl?.releasePointerCapture?.(pointerId);
-    }
-    catch {
-      // Synthetic event without active pointer capture.
-    }
+    if (pointerId !== -1)
+      releasePointer(captureEl, pointerId);
     pointerId = -1;
     isCropping.value = false;
     const wasCreate = mode === 'create';
@@ -330,13 +326,8 @@ export function useCrop(options: UseCropOptions = {}) {
     downClientY = event.clientY;
     isCropping.value = true;
     captureEl = (event.currentTarget as HTMLElement | null) ?? surface;
-    try {
-      captureEl?.setPointerCapture?.(event.pointerId);
-    }
-    catch {
-      // Synthetic event without active pointer capture.
-    }
-    const win = captureEl?.ownerDocument?.defaultView ?? (globalThis.window ?? null);
+    capturePointer(captureEl, event.pointerId);
+    const win = getOwnerWindow(captureEl);
     if (win) {
       win.addEventListener('pointermove', onPointerMove);
       win.addEventListener('pointerup', onPointerUp);

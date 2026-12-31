@@ -8,13 +8,19 @@ const uncontrolled = useControllable({ defaultValue: 0 });
 
 // Controlled by a ref, with a veto above 5
 const owned = ref(0);
+const vetoed = ref(false);
 const log = ref<string[]>([]);
 const controlled = useControllable<number, 'button'>({
   value: owned,
   defaultValue: 0,
   onBeforeChange: (next, details) => {
-    if (next > 5)
+    if (next > 5) {
+      vetoed.value = true;
       details.cancel();
+    }
+    else {
+      vetoed.value = false;
+    }
   },
   onChange: (next, details: ChangeDetails<'button'>) => {
     log.value = [`${next} (${details.reason}, ${details.source})`, ...log.value].slice(0, 4);
@@ -29,7 +35,7 @@ const controlled = useControllable<number, 'button'>({
         Uncontrolled
       </p>
       <div class="mt-3 flex items-center justify-between gap-3">
-        <span class="font-mono text-sm tabular-nums">{{ uncontrolled.value.value }}</span>
+        <span class="demo-stat text-2xl">{{ uncontrolled.value.value }}</span>
         <button type="button" class="demo-btn" @click="uncontrolled.set(uncontrolled.value.value + 1)">
           +1
         </button>
@@ -37,17 +43,25 @@ const controlled = useControllable<number, 'button'>({
     </div>
 
     <div class="demo-card p-4">
-      <p class="demo-label">
-        Controlled by a ref, changes above 5 are canceled
-      </p>
+      <div class="flex items-center justify-between gap-2">
+        <p class="demo-label">
+          Controlled (max 5 veto)
+        </p>
+        <span
+          v-if="vetoed"
+          class="inline-flex items-center rounded-md border border-amber-500/30 bg-amber-500/10 px-2 py-0.5 font-mono text-[11px] font-medium text-amber-600 dark:text-amber-400"
+        >
+          vetoed &gt; 5
+        </span>
+      </div>
       <div class="mt-3 flex items-center justify-between gap-3">
-        <span class="font-mono text-sm tabular-nums">ref: {{ owned }}</span>
+        <span class="demo-stat text-2xl">{{ owned }}</span>
         <div class="flex gap-2">
           <button type="button" class="demo-btn-primary" @click="controlled.set(owned + 1, { reason: 'button', source: 'user' })">
             +1
           </button>
-          <button type="button" class="demo-btn" @click="owned = 0">
-            Reset ref
+          <button type="button" class="demo-btn" @click="owned = 0; vetoed = false">
+            Reset
           </button>
         </div>
       </div>

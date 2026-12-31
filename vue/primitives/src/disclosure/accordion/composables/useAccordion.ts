@@ -2,6 +2,7 @@ import type { ChangeDetails, ChangeInit, Keymap } from '@robonen/vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { RovingAction } from '../../../core/behaviors/useRovingFocus';
 import type { CollapsibleChangeReason } from '../../collapsible/composables/useCollapsible';
+import { shallowEqualArray, toArray } from '@robonen/stdlib';
 import { useControllable } from '@robonen/vue';
 import { computed, isReadonly, isRef, toValue } from 'vue';
 import { useRovingFocus } from '../../../core/behaviors/useRovingFocus';
@@ -11,8 +12,6 @@ import { useDirection } from '../../../utilities/config-provider/useDirection';
 export type AccordionType = 'single' | 'multiple';
 export type AccordionValue = string | string[] | undefined;
 export type AccordionChangeReason = CollapsibleChangeReason;
-
-const asList = (value: AccordionValue): string[] => (value === undefined ? [] : (Array.isArray(value) ? value : [value]));
 
 export interface UseAccordionOptions {
   /** The controlled open item(s): a value (single) or a list (multiple); a writable ref is written back. */
@@ -62,11 +61,7 @@ export function useAccordion(options: UseAccordionOptions = {}) {
   const model = useControllable<AccordionValue, AccordionChangeReason>({
     value: source,
     defaultValue: options.defaultValue,
-    equals: (a, b) => {
-      const x = asList(a);
-      const y = asList(b);
-      return Array.isArray(a) === Array.isArray(b) && x.length === y.length && x.every((value, i) => value === y[i]);
-    },
+    equals: (a, b) => Array.isArray(a) === Array.isArray(b) && shallowEqualArray(toArray(a), toArray(b)),
     onBeforeChange: options.onBeforeChange,
     onChange: (value, details) => {
       if (writable)
@@ -82,7 +77,7 @@ export function useAccordion(options: UseAccordionOptions = {}) {
   const collapsible = computed(() => multiple.value || toValue(options.collapsible) === true);
 
   /** The open items' values. */
-  const values = computed(() => asList(model.value.value));
+  const values = computed(() => toArray(model.value.value));
   const isOpen = (value: string) => values.value.includes(value);
 
   /** Opens or closes the item `value`. Returns whether anything changed. */

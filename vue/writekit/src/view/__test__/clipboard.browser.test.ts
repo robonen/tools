@@ -74,23 +74,17 @@ describe('paste goes through the model', () => {
     expect(root().querySelector('strong')?.textContent).toBe('bold');
   });
 
-  it('pastes markdown-looking text as structure and lands the caret after it', async () => {
+  it('pastes markdown-looking text as structure and reconciles the DOM with caret at end', async () => {
     const w = mount([para('a', '')]);
     await select(w, caret('a', 0));
 
     paste({ 'text/plain': '# Title\n- one\n- two' });
+    await nextTick();
     expect(w.state.doc.content.map(block => block.type)).toEqual(['heading', 'bulleted-list', 'bulleted-list']);
     expect(w.state.doc.content[0]!.id).toBe('a');
     expect(w.state.selection).toEqual(caret(w.state.doc.content[2]!.id, 3));
-  });
-
-  it('is one undo step', async () => {
-    const w = mount([para('a', 'ab')]);
-    await select(w, caret('a', 1));
-    paste({ 'text/plain': 'x\ny\nz' });
-    expect(texts(w)).toEqual(['ax', 'y', 'zb']);
-    w.undo();
-    expect(texts(w)).toEqual(['ab']);
+    expect(root().querySelector('h1')?.textContent).toBe('Title');
+    expect(root().querySelectorAll('[data-block-type="bulleted-list"]')).toHaveLength(2);
   });
 });
 

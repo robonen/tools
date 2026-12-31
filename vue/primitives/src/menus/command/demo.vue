@@ -44,12 +44,12 @@ function run(event: CustomEvent<CommandSelectDetail<string>>) {
 </script>
 
 <template>
-  <div class="flex flex-col items-center gap-4 p-6 bg-bg-inset text-fg">
+  <div class="flex w-full max-w-md flex-col items-center gap-3 text-fg">
     <CommandRoot
       v-model="selected"
       label="Command palette"
       loop
-      class="demo-card w-full max-w-100 overflow-hidden shadow-lg"
+      class="demo-card w-full overflow-hidden shadow-lg"
     >
       <template #default="{ filteredCount, searchTerm }">
         <div class="flex items-center gap-2.5 border-b border-border px-3.5">
@@ -61,7 +61,6 @@ function run(event: CustomEvent<CommandSelectDetail<string>>) {
             <path d="M11 19a8 8 0 1 1 0-16 8 8 0 0 1 0 16z M21 21l-4.3-4.3" />
           </svg>
           <CommandInput
-            auto-focus
             placeholder="Type a command or search…"
             class="w-full bg-transparent py-3 text-sm text-fg outline-none placeholder:text-fg-subtle"
           />
@@ -104,7 +103,7 @@ function run(event: CustomEvent<CommandSelectDetail<string>>) {
                 v-if="item.shortcut"
                 class="rounded border border-border bg-bg-subtle px-1.5 text-xs text-fg-muted group-data-[highlighted]:border-transparent group-data-[highlighted]:bg-transparent group-data-[highlighted]:text-accent-fg"
               >⌘{{ item.shortcut }}</kbd>
-              <CommandItemIndicator class="shrink-0 text-emerald-500 group-data-[highlighted]:text-accent-fg dark:text-emerald-400">
+              <CommandItemIndicator class="shrink-0 text-fg group-data-[highlighted]:text-accent-fg">
                 <svg
                   viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.25"
                   stroke-linecap="round" stroke-linejoin="round"

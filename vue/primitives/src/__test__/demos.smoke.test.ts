@@ -3,48 +3,20 @@ import type { VueWrapper } from '@vue/test-utils';
 import { nextTick } from 'vue';
 import { afterEach, describe, expect, it } from 'vitest';
 
-// Smoke test: every new media-editor `demo.vue` must MOUNT without throwing
-// (catches context-consumed-outside-its-Root, null-ref api calls at setup, and
-// other runtime breakage that type-checking / SFC-parsing do not surface).
-import AlphaSliderDemo from '../color/alpha-slider/demo.vue';
-import AngleDialDemo from '../canvas/angle-dial/demo.vue';
-import CanvasStageDemo from '../canvas/canvas-stage/demo.vue';
-import ColorAreaDemo from '../color/color-area/demo.vue';
-import ColorFieldDemo from '../color/color-field/demo.vue';
-import CompareSliderDemo from '../canvas/compare-slider/demo.vue';
-import CropDemo from '../canvas/crop/demo.vue';
-import CurveEditorDemo from '../canvas/curve-editor/demo.vue';
-import GradientEditorDemo from '../canvas/gradient-editor/demo.vue';
-import HistogramDemo from '../canvas/histogram/demo.vue';
-import HueSliderDemo from '../color/hue-slider/demo.vue';
-import KeyframeTrackDemo from '../canvas/keyframe-track/demo.vue';
-import LevelsDemo from '../canvas/levels/demo.vue';
-import TimeRulerDemo from '../canvas/time-ruler/demo.vue';
-import TimelineDemo from '../canvas/timeline/demo.vue';
-import TransformBoxDemo from '../canvas/transform-box/demo.vue';
-import WaveformDemo from '../canvas/waveform/demo.vue';
-import ZoomPanDemo from '../canvas/zoom-pan/demo.vue';
+// Smoke test: every `demo.vue` across all primitive categories must MOUNT
+// without throwing or emitting Vue warnings (catches stale imports after L1–L3
+// migrations, context-consumed-outside-its-Root, null-ref calls at setup, and
+// other runtime breakage that type-checking alone does not surface).
+const demoModules = import.meta.glob<{ default: unknown }>('../*/*/demo.vue', { eager: true });
 
-const demos: Record<string, unknown> = {
-  'alpha-slider': AlphaSliderDemo,
-  'angle-dial': AngleDialDemo,
-  'canvas-stage': CanvasStageDemo,
-  'color-area': ColorAreaDemo,
-  'color-field': ColorFieldDemo,
-  'compare-slider': CompareSliderDemo,
-  crop: CropDemo,
-  'curve-editor': CurveEditorDemo,
-  'gradient-editor': GradientEditorDemo,
-  histogram: HistogramDemo,
-  'hue-slider': HueSliderDemo,
-  'keyframe-track': KeyframeTrackDemo,
-  levels: LevelsDemo,
-  'time-ruler': TimeRulerDemo,
-  timeline: TimelineDemo,
-  'transform-box': TransformBoxDemo,
-  waveform: WaveformDemo,
-  'zoom-pan': ZoomPanDemo,
-};
+const demos = Object.fromEntries(
+  Object.entries(demoModules)
+    .map(([path, mod]) => {
+      const match = path.match(/^\.\.\/([^/]+\/[^/]+)\/demo\.vue$/);
+      return [match ? match[1]! : path, mod.default] as const;
+    })
+    .sort(([a], [b]) => a.localeCompare(b)),
+);
 
 const wrappers: Array<VueWrapper<any>> = [];
 afterEach(() => {
@@ -52,7 +24,11 @@ afterEach(() => {
   document.body.innerHTML = '';
 });
 
-describe('media-editor demos mount without error or Vue warnings', () => {
+describe('all primitive demos mount without error or Vue warnings', () => {
+  it('discovers all primitive demos', () => {
+    expect(Object.keys(demos).length).toBeGreaterThanOrEqual(83);
+  });
+
   for (const [name, Comp] of Object.entries(demos)) {
     it(`${name}/demo.vue mounts cleanly`, async () => {
       // Collect Vue warnings (e.g. slot-prop-out-of-scope, missing context,

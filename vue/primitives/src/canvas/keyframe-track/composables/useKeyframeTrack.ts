@@ -426,7 +426,7 @@ export function useKeyframeTrack(options: UseKeyframeTrackOptions = {}): UseKeyf
         property: property.value ?? null,
         selectedId: selectedId.value,
         keyframeCount: keyframes.value.length,
-        duration: Math.round(duration.value * 1000) / 1000,
+        duration: round(duration.value, 3),
         valueAxis: valueAxis.value,
       }),
       actions: {
@@ -737,8 +737,7 @@ export interface UseKeyframeTrackSegmentReturn {
 
 function normalizeValue(value: number, a: number, b: number): number {
   if (a === b) return 0.5;
-  const t = (value - a) / (b - a);
-  return Math.min(Math.max(t, 0), 1);
+  return clamp((value - a) / (b - a), 0, 1);
 }
 
 /**

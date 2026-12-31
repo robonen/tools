@@ -78,7 +78,7 @@ export interface ComboboxRootEmits<V = ComboboxAcceptableValue, M extends boolea
 </script>
 
 <script setup lang="ts" generic="V = ComboboxAcceptableValue, M extends boolean = false">
-import { HIDDEN_STYLE } from '../../../core/behaviors/useFormControl';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { providePopperContext } from '../../../overlays/popper/composables/context';
 import { provideComboboxContext } from '../composables/context';
 import { useCombobox } from '../composables/useCombobox';

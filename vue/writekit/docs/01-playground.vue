@@ -2,25 +2,32 @@
 <!-- order: 1 -->
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue';
-import type { WritekitDocument, Inline, InlineNode, Node, RemoteCursor } from '../src';
+import type { Inline, InlineNode, Node, RemoteCursor, WritekitDocument } from '../src';
 import {
   bindCrdt,
+  blockById,
   createDefaultRegistry,
   createDoc,
-  createWritekit,
-  createWritekitState,
   createNativeProvider,
   createNode,
+  createTransaction,
+  createWritekit,
+  createWritekitState,
+  isBlockActive,
+  isMarkActive,
+  nodeText,
+  setBlockType,
+  toggleBlockType,
+  toggleChecked,
+  toggleMark,
+  WritekitBlockGutter,
+  WritekitBlockHandle,
+  WritekitBlockInserter,
   WritekitBubbleMenu,
   WritekitContent,
   WritekitRemoteCursors,
   WritekitRoot,
   WritekitSlashMenu,
-  isBlockActive,
-  isMarkActive,
-  setBlockType,
-  toggleBlockType,
-  toggleMark,
 } from '../src';
 
 // ── Content helpers ──────────────────────────────────────────────────────────
@@ -42,48 +49,44 @@ const divider = (): Node => createNode('divider');
 
 /** Visible text of a document (for word count / convergence check). */
 function docText(doc: WritekitDocument): string {
-  return doc.content
-    .map((block) => {
-      const c = block.content as unknown;
-      return Array.isArray(c) ? c.map(run => (run && typeof run === 'object' && 'text' in run ? String((run as InlineNode).text) : '')).join('') : '';
-    })
-    .join('\n');
+  return doc.content.map(nodeText).join('\n');
 }
 
 // ── Tabs ───────────────────────────────────────────────────────────────────
 const tabs = [
   { id: 'writekit', label: 'Rich text & blocks' },
-  { id: 'collab', label: 'Multiplayer' },
+  { id: 'collab', label: 'Multiplayer CRDT' },
 ] as const;
 const tab = ref<'writekit' | 'collab'>('writekit');
 
 const registry = createDefaultRegistry();
 
-// ── Tab 1: the rich writekit (drag-to-reorder + live output) ───────────────────
+// ── Tab 1: rich editor (gutter + drag-to-reorder + live output) ───────────────
 const writekit = createWritekit({
   state: createWritekitState({
     registry,
     doc: createDoc([
-      heading(1, 'Try the writekit'),
+      heading(1, 'Try @robonen/writekit'),
       p([
-        t('A headless, block-based rich-text writekit for Vue. This line mixes '),
+        t('A headless, block-based rich-text editor for Vue. This line mixes '),
         t('bold', 'bold'), t(', '), t('italic', 'italic'), t(', '), t('code', 'code'),
         t(' and '), t('highlight', 'highlight'), t('.'),
       ]),
-      p('Hover a block and drag the ⠿ handle on its left to reorder. Select text for the bubble menu, or type “/” on an empty line for the block menu.'),
+      p('Hover any block to use the + inserter or drag the ⠿ handle to reorder (click ⠿ for block actions). Select text for the bubble menu, or type “/” on a line for the slash menu.'),
       heading(2, 'Blocks'),
       bullet('Bulleted lists'),
       numbered('Numbered lists'),
-      todo('A checkable to-do item', false),
+      todo('Click the checkbox or press the To-do toolbar button', false),
       quote('Block quotes for asides and citations.'),
       callout('info', 'Callouts highlight tips and notes.'),
-      codeBlock('const writekit = createWritekit(createWritekitState({ registry, doc }))'),
+      codeBlock('const writekit = createWritekit({ state: createWritekitState({ registry, doc }) });'),
       divider(),
       p(''),
     ]),
   }),
 });
 
+const editable = ref(true);
 const rev = ref(0);
 const bump = (): void => void (rev.value += 1);
 writekit.on('transaction', bump);
@@ -96,8 +99,29 @@ const highlightActive = computed(() => (rev.value, isMarkActive(writekit.state, 
 const h1Active = computed(() => (rev.value, isBlockActive(writekit.state, 'heading', { level: 1 })));
 const h2Active = computed(() => (rev.value, isBlockActive(writekit.state, 'heading', { level: 2 })));
 const quoteActive = computed(() => (rev.value, isBlockActive(writekit.state, 'blockquote')));
+const todoActive = computed(() => (rev.value, isBlockActive(writekit.state, 'todo-list')));
 const canUndo = computed(() => (rev.value, writekit.canUndo()));
 const canRedo = computed(() => (rev.value, writekit.canRedo()));
+
+/** Clicking the checkbox pseudo-element on the left edge of a todo item toggles `checked`. */
+function onEditorMousedown(event: MouseEvent): void {
+  if (!editable.value)
+    return;
+  const host = (event.target as Element | null)?.closest<HTMLElement>('[data-list="todo"][data-block-id]');
+  if (!host)
+    return;
+  const rect = host.getBoundingClientRect();
+  if (event.clientX - rect.left <= 24) {
+    const id = host.dataset['blockId'];
+    const block = id ? blockById(writekit.state.doc, id) : null;
+    if (block) {
+      event.preventDefault();
+      writekit.dispatch(createTransaction(writekit.state)
+        .setAttrs(block.id, { checked: !block.attrs['checked'] })
+        .setSelection(writekit.state.selection));
+    }
+  }
+}
 
 // Live output
 const showJson = ref(false);
@@ -130,8 +154,6 @@ const bindingA = bindCrdt(writekitA, providerA);
 const bindingB = bindCrdt(writekitB, providerB);
 providerB.applyUpdate(providerA.encodeDelta());
 
-// In-memory transport with a "Connected" switch: while offline, ops queue and
-// the docs diverge; reconnecting flushes them and they converge.
 const connected = ref(true);
 let queueAB: Uint8Array[] = [];
 let queueBA: Uint8Array[] = [];
@@ -182,19 +204,20 @@ onBeforeUnmount(() => {
       <h1>Playground</h1>
       <p>
         Live <code>@robonen/writekit</code> instances built with the default registry — the real
-        headless controller, single-contenteditable view, and CRDT-backed model from the API
-        reference. Switch tabs to explore the capabilities.
+        headless controller, single-contenteditable view, block gutter, and CRDT-backed model.
       </p>
     </div>
 
     <!-- Tabs -->
-    <div class="ed-tabs" role="tablist">
+    <div class="ed-tabs" role="tablist" aria-label="Playground modes">
       <button
         v-for="tb in tabs"
+        :id="`ed-tab-${tb.id}`"
         :key="tb.id"
         type="button"
         role="tab"
         :aria-selected="tab === tb.id"
+        :aria-controls="`ed-panel-${tb.id}`"
         :class="['ed-tab', { 'ed-tab-active': tab === tb.id }]"
         @click="tab = tb.id"
       >
@@ -204,26 +227,162 @@ onBeforeUnmount(() => {
 
     <ClientOnly>
       <!-- ── Rich text & blocks ───────────────────────────────────────────── -->
-      <div v-show="tab === 'writekit'" class="writekit-demo">
-        <div class="writekit-demo-toolbar">
-          <button type="button" title="Bold" :data-active="boldActive || undefined" @mousedown.prevent="writekit.command(toggleMark('bold'))"><b>B</b></button>
-          <button type="button" title="Italic" :data-active="italicActive || undefined" @mousedown.prevent="writekit.command(toggleMark('italic'))"><i>I</i></button>
-          <button type="button" title="Inline code" :data-active="codeActive || undefined" @mousedown.prevent="writekit.command(toggleMark('code'))"><code>&lt;&gt;</code></button>
-          <button type="button" title="Highlight" :data-active="highlightActive || undefined" @mousedown.prevent="writekit.command(toggleMark('highlight'))">H</button>
+      <div
+        v-if="tab === 'writekit'"
+        id="ed-panel-writekit"
+        role="tabpanel"
+        aria-labelledby="ed-tab-writekit"
+        class="writekit-demo"
+      >
+        <div class="writekit-demo-toolbar" role="toolbar" aria-label="Formatting">
+          <button
+            type="button"
+            aria-label="Bold"
+            title="Bold (Mod-B)"
+            :aria-pressed="boldActive"
+            :data-active="boldActive || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(toggleMark('bold'))"
+          >
+            <b>B</b>
+          </button>
+          <button
+            type="button"
+            aria-label="Italic"
+            title="Italic (Mod-I)"
+            :aria-pressed="italicActive"
+            :data-active="italicActive || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(toggleMark('italic'))"
+          >
+            <i>I</i>
+          </button>
+          <button
+            type="button"
+            aria-label="Inline code"
+            title="Inline code (Mod-E)"
+            :aria-pressed="codeActive"
+            :data-active="codeActive || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(toggleMark('code'))"
+          >
+            <code>&lt;&gt;</code>
+          </button>
+          <button
+            type="button"
+            aria-label="Highlight"
+            title="Highlight"
+            :aria-pressed="highlightActive"
+            :data-active="highlightActive || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(toggleMark('highlight'))"
+          >
+            H
+          </button>
           <span class="sep" />
-          <button type="button" title="Heading 1" :data-active="h1Active || undefined" @mousedown.prevent="writekit.command(toggleBlockType('heading', { level: 1 }))">H1</button>
-          <button type="button" title="Heading 2" :data-active="h2Active || undefined" @mousedown.prevent="writekit.command(toggleBlockType('heading', { level: 2 }))">H2</button>
-          <button type="button" title="Quote" :data-active="quoteActive || undefined" @mousedown.prevent="writekit.command(toggleBlockType('blockquote'))">❝</button>
-          <button type="button" title="Paragraph" @mousedown.prevent="writekit.command(setBlockType('paragraph'))">¶</button>
+          <button
+            type="button"
+            aria-label="Heading 1"
+            title="Heading 1"
+            :aria-pressed="h1Active"
+            :data-active="h1Active || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(toggleBlockType('heading', { level: 1 }))"
+          >
+            H1
+          </button>
+          <button
+            type="button"
+            aria-label="Heading 2"
+            title="Heading 2"
+            :aria-pressed="h2Active"
+            :data-active="h2Active || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(toggleBlockType('heading', { level: 2 }))"
+          >
+            H2
+          </button>
+          <button
+            type="button"
+            aria-label="Blockquote"
+            title="Blockquote"
+            :aria-pressed="quoteActive"
+            :data-active="quoteActive || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(toggleBlockType('blockquote'))"
+          >
+            ❝
+          </button>
+          <button
+            type="button"
+            aria-label="Toggle to-do checkbox"
+            title="Toggle to-do item"
+            :aria-pressed="todoActive"
+            :data-active="todoActive || undefined"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="todoActive ? writekit.command(toggleChecked) : writekit.command(toggleBlockType('todo-list', { checked: false, indent: 0 }))"
+          >
+            ☑
+          </button>
+          <button
+            type="button"
+            aria-label="Paragraph"
+            title="Paragraph"
+            :disabled="!editable"
+            @mousedown.prevent
+            @click="writekit.command(setBlockType('paragraph'))"
+          >
+            ¶
+          </button>
           <span class="sep" />
-          <button type="button" title="Undo" :disabled="!canUndo" @mousedown.prevent="writekit.undo()">↺</button>
-          <button type="button" title="Redo" :disabled="!canRedo" @mousedown.prevent="writekit.redo()">↻</button>
+          <button
+            type="button"
+            aria-label="Undo"
+            title="Undo (Mod-Z)"
+            :disabled="!editable || !canUndo"
+            @mousedown.prevent
+            @click="writekit.undo()"
+          >
+            ↺
+          </button>
+          <button
+            type="button"
+            aria-label="Redo"
+            title="Redo (Mod-Shift-Z)"
+            :disabled="!editable || !canRedo"
+            @mousedown.prevent
+            @click="writekit.redo()"
+          >
+            ↻
+          </button>
+          <span class="ed-spacer" />
+          <button
+            type="button"
+            :aria-pressed="!editable"
+            :data-active="!editable || undefined"
+            class="ed-mode-btn"
+            @click="editable = !editable"
+          >
+            {{ editable ? 'Editable' : 'Read-only' }}
+          </button>
         </div>
 
-        <WritekitRoot :writekit="writekit" draggable class="writekit-demo-root">
+        <WritekitRoot :writekit="writekit" :editable="editable" class="writekit-demo-root" @mousedown="onEditorMousedown">
           <WritekitContent />
           <WritekitBubbleMenu />
           <WritekitSlashMenu />
+          <WritekitBlockGutter>
+            <WritekitBlockInserter />
+            <WritekitBlockHandle />
+          </WritekitBlockGutter>
         </WritekitRoot>
 
         <!-- Live output -->
@@ -241,7 +400,13 @@ onBeforeUnmount(() => {
       </div>
 
       <!-- ── Multiplayer ──────────────────────────────────────────────────── -->
-      <div v-show="tab === 'collab'" class="writekit-demo">
+      <div
+        v-else
+        id="ed-panel-collab"
+        role="tabpanel"
+        aria-labelledby="ed-tab-collab"
+        class="writekit-demo"
+      >
         <div class="ed-collab-bar">
           <span class="ed-peer"><span class="ed-dot" style="background:#2563eb" />Alice</span>
           <span class="ed-peer"><span class="ed-dot" style="background:#db2777" />Bob</span>
@@ -255,24 +420,32 @@ onBeforeUnmount(() => {
         </div>
 
         <div class="ed-collab-grid">
-          <WritekitRoot :writekit="writekitA" draggable class="writekit-demo-root collab">
+          <WritekitRoot :writekit="writekitA" class="writekit-demo-root collab">
             <WritekitContent />
             <WritekitRemoteCursors :cursors="cursorsA" />
             <WritekitBubbleMenu />
             <WritekitSlashMenu />
+            <WritekitBlockGutter>
+              <WritekitBlockInserter />
+              <WritekitBlockHandle />
+            </WritekitBlockGutter>
           </WritekitRoot>
-          <WritekitRoot :writekit="writekitB" draggable class="writekit-demo-root collab">
+          <WritekitRoot :writekit="writekitB" class="writekit-demo-root collab">
             <WritekitContent />
             <WritekitRemoteCursors :cursors="cursorsB" />
             <WritekitBubbleMenu />
             <WritekitSlashMenu />
+            <WritekitBlockGutter>
+              <WritekitBlockInserter />
+              <WritekitBlockHandle />
+            </WritekitBlockGutter>
           </WritekitRoot>
         </div>
 
         <p class="ed-hint">
           Each pane is a separate CRDT replica synced over an in-memory channel. Toggle
           <b>Offline</b>, edit both sides so they diverge, then reconnect — the replicas
-          converge automatically (no Yjs).
+          converge automatically on <code>@robonen/crdt</code>.
         </p>
       </div>
 
@@ -281,7 +454,7 @@ onBeforeUnmount(() => {
           <svg class="animate-spin" xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
             <path d="M21 12a9 9 0 1 1-6.219-8.56" />
           </svg>
-          Loading writekit…
+          Loading editor…
         </div>
       </template>
     </ClientOnly>
@@ -289,8 +462,8 @@ onBeforeUnmount(() => {
     <div class="prose-docs">
       <h2>How it's wired</h2>
       <p>
-        The writekit is created from a registry and a document, then rendered with a single
-        <code>WritekitRoot</code>. Multiplayer is just two writekits, each bound to its own CRDT
+        Create an editor from a registry and a document, then render it with a single
+        <code>WritekitRoot</code>. Multiplayer is just two editors, each bound to its own CRDT
         replica with <code>bindCrdt</code>, exchanging ops over any transport.
       </p>
     </div>
@@ -298,6 +471,7 @@ onBeforeUnmount(() => {
       lang="ts"
       :code="`import {
   WritekitRoot, WritekitContent, WritekitRemoteCursors,
+  WritekitBlockGutter, WritekitBlockInserter, WritekitBlockHandle,
   createDefaultRegistry, createDoc, createWritekit, createWritekitState,
   createNativeProvider, bindCrdt,
 } from '@robonen/writekit';
@@ -305,7 +479,7 @@ onBeforeUnmount(() => {
 const registry = createDefaultRegistry();
 const writekit = createWritekit({ state: createWritekitState({ registry, doc: createDoc(blocks) }) });
 
-// Collaboration: bind the writekit to a CRDT replica and pipe ops to peers.
+// Collaboration: bind the editor to a CRDT replica and pipe ops to peers.
 const provider = createNativeProvider({ schema: registry.schema, user: { name: 'Alice' } });
 bindCrdt(writekit, provider);
 provider.onLocalOps(bytes => socket.send(bytes));   // any transport
@@ -323,9 +497,8 @@ socket.onmessage = bytes => provider.applyUpdate(bytes);`"
 </template>
 
 <style>
-/* Unscoped on purpose: the writekit renders its own DOM (and teleports menus to
-   <body>), so scoped styles can't reach them. Selectors are namespaced under
-   `.writekit-demo*`, `.ed-*` and the writekit's own classes to avoid leaking. */
+/* Unscoped on purpose: writekit renders its own DOM and teleports floating menus
+   to <body>, so scoped styles can't reach them. */
 .writekit-demo { counter-reset: writekit-demo-ol; }
 
 /* tabs */
@@ -336,15 +509,17 @@ socket.onmessage = bytes => provider.applyUpdate(bytes);`"
 
 /* toolbar */
 .writekit-demo-toolbar { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; padding: 6px; border: 1px solid var(--border); border-bottom: 0; border-radius: 12px 12px 0 0; background: var(--bg-subtle); }
-.writekit-demo-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 30px; padding: 0 9px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--fg); border-radius: 7px; cursor: pointer; font-size: 13px; line-height: 1; transition: background 0.12s, border-color 0.12s; }
+.writekit-demo-toolbar button { display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 30px; padding: 0 9px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--fg); border-radius: 7px; cursor: pointer; font-size: 13px; line-height: 1; transition: background 0.12s, border-color 0.12s, transform 0.1s; }
+.writekit-demo-toolbar button:active:not(:disabled) { transform: scale(0.97); }
 .writekit-demo-toolbar button code { font-family: var(--font-mono, ui-monospace, monospace); font-size: 12px; }
-.writekit-demo-toolbar button:hover { border-color: var(--border-strong); background: var(--bg-inset); }
+.writekit-demo-toolbar button:hover:not(:disabled) { border-color: var(--border-strong); background: var(--bg-inset); }
 .writekit-demo-toolbar button:disabled { opacity: 0.4; cursor: not-allowed; }
 .writekit-demo-toolbar button[data-active] { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
 .writekit-demo-toolbar .sep { width: 1px; height: 18px; background: var(--border); margin: 0 4px; }
+.writekit-demo-toolbar .ed-mode-btn { font-family: var(--font-mono, ui-monospace, monospace); font-size: 11px; }
 
 /* editable surface */
-.writekit-demo-root { border: 1px solid var(--border); border-radius: 0 0 12px 12px; padding: 1rem 1.25rem 1rem 2rem; min-height: 280px; background: var(--bg); color: var(--fg); }
+.writekit-demo-root { border: 1px solid var(--border); border-radius: 0 0 12px 12px; padding: 1rem 1.25rem 1rem 2.75rem; min-height: 280px; background: var(--bg); color: var(--fg); }
 .writekit-demo-root, .writekit-demo-root [data-writekit-content] { outline: none; }
 .writekit-demo-root:focus-within { border-color: var(--accent); }
 
@@ -381,21 +556,24 @@ socket.onmessage = bytes => provider.applyUpdate(bytes);`"
 .writekit-demo-root [data-list='bullet']::before { content: '•'; }
 .writekit-demo-root [data-list='ordered'] { counter-increment: writekit-demo-ol; }
 .writekit-demo-root [data-list='ordered']::before { content: counter(writekit-demo-ol) '.'; }
-.writekit-demo-root [data-list='todo']::before { content: '☐'; }
-.writekit-demo-root [data-list='todo'][data-checked='true']::before { content: '☑'; }
+.writekit-demo-root [data-list='todo']::before { content: '☐'; cursor: pointer; }
+.writekit-demo-root [data-list='todo'][data-checked='true']::before { content: '☑'; color: var(--accent-text); }
 .writekit-demo-root [data-list='todo'][data-checked='true'] { color: var(--fg-subtle); text-decoration: line-through; }
 
 .writekit-demo-root [data-writekit-divider] { border: 0; border-top: 2px solid var(--border); margin: 1em 0; }
 
+/* image blocks */
+.writekit-demo-root [data-writekit-image] { margin: 0.9em 0; text-align: center; }
+.writekit-demo-root [data-writekit-image] img { max-width: 100%; border-radius: 10px; border: 1px solid var(--border); }
+.writekit-demo-root [data-writekit-image] figcaption { color: var(--fg-muted); font-size: 12.5px; margin-top: 6px; }
+.writekit-demo-root [data-writekit-image] .image-placeholder { background: var(--bg-subtle); border: 1px dashed var(--border-strong); border-radius: 10px; padding: 1.5rem; color: var(--fg-subtle); font-size: 13px; }
+.writekit-demo-root [data-writekit-image] .image-fields { display: flex; flex-direction: column; gap: 6px; margin: 8px auto 0; max-width: 360px; }
+.writekit-demo-root [data-writekit-image] .image-fields input { padding: 6px 10px; border: 1px solid var(--border); background: var(--bg-elevated); color: var(--fg); border-radius: 8px; font-size: 12.5px; outline: none; }
+.writekit-demo-root [data-writekit-image] .image-fields input:focus { border-color: var(--border-strong); }
+
 /* selection */
 .writekit-demo-root ::selection { background: var(--accent-subtle); }
 .writekit-demo-root [data-block-content][data-selected], .writekit-demo-root [data-block-id][data-selected] { background: var(--accent-subtle); border-radius: 4px; }
-
-/* drag-to-reorder handle */
-.writekit-demo-root .writekit-drag-handle { position: absolute; left: -1.4em; top: 0.2em; cursor: grab; color: var(--fg-subtle); user-select: none; opacity: 0; transition: opacity 0.1s; line-height: 1.4; }
-.writekit-demo-root [data-block-id]:hover > .writekit-drag-handle { opacity: 1; }
-.writekit-demo-root .writekit-drag-handle:hover { color: var(--fg-muted); }
-.writekit-demo-root .writekit-drag-handle:active { cursor: grabbing; }
 
 /* output panel */
 .ed-output { margin-top: 0.75rem; }
@@ -414,7 +592,8 @@ socket.onmessage = bytes => provider.applyUpdate(bytes);`"
 .ed-spacer { flex: 1; }
 .ed-sync { font-size: 12px; font-weight: 600; border-radius: 999px; padding: 2px 10px; }
 .ed-sync-ok { color: var(--accent-text); background: var(--accent-subtle); }
-.ed-sync-pending { color: #b45309; background: rgba(245, 158, 11, 0.15); }
+.ed-sync-pending { color: #b45309; background: rgba(245, 158, 11, 0.16); }
+.dark .ed-sync-pending { color: #fbbf24; }
 .ed-conn { border: 1px solid var(--border); border-radius: 8px; padding: 4px 12px; font-size: 12px; font-weight: 600; cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s; }
 .ed-conn-on { background: var(--accent); color: var(--accent-fg); border-color: transparent; }
 .ed-conn-off { background: var(--bg-elevated); color: var(--fg-muted); }
@@ -424,20 +603,48 @@ socket.onmessage = bytes => provider.applyUpdate(bytes);`"
 .writekit-demo-root.collab { position: relative; }
 .ed-hint { margin-top: 0.6rem; font-size: 13px; color: var(--fg-subtle); }
 
-/* remote cursors (component sets --cursor-color per peer) */
+/* remote cursors */
 .writekit-remote-cursors { position: absolute; inset: 0; pointer-events: none; overflow: visible; z-index: 4; }
 .writekit-remote-selection { position: absolute; background: var(--cursor-color); opacity: 0.22; border-radius: 2px; }
 .writekit-remote-caret { position: absolute; width: 2px; background: var(--cursor-color); }
 .writekit-remote-caret-label { position: absolute; top: -1.05em; left: -1px; font-size: 10px; line-height: 1; white-space: nowrap; color: #fff; background: var(--cursor-color); padding: 1px 4px; border-radius: 3px 3px 3px 0; }
 
-/* floating menus (teleported to <body>) */
+/* block gutter, menus & drag feedback (teleported to <body>) */
+.writekit-block-gutter { display: inline-flex; align-items: center; gap: 2px; z-index: 45; }
+.writekit-block-inserter,
+.writekit-block-handle { display: inline-flex; align-items: center; justify-content: center; width: 22px; height: 22px; border: 1px solid transparent; border-radius: 5px; background: transparent; color: var(--fg-subtle); font-size: 13px; line-height: 1; cursor: pointer; transition: background 0.12s, color 0.12s, border-color 0.12s; }
+.writekit-block-handle { cursor: grab; }
+.writekit-block-handle:active { cursor: grabbing; }
+.writekit-block-inserter:hover,
+.writekit-block-handle:hover,
+.writekit-block-inserter[aria-expanded='true'],
+.writekit-block-handle[aria-expanded='true'] { background: var(--bg-inset); border-color: var(--border); color: var(--fg); }
+
+.writekit-block-menu { min-width: 176px; max-height: 300px; overflow: auto; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); color: var(--fg); z-index: 60; }
+.writekit-block-menu [data-writekit-menu-label] { padding: 4px 8px 2px; font-family: var(--font-mono, ui-monospace, monospace); font-size: 10px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--fg-subtle); }
+.writekit-block-menu [data-writekit-menu-item] { display: flex; align-items: center; justify-content: space-between; width: 100%; padding: 6px 8px; border-radius: 6px; font-size: 13px; color: var(--fg); cursor: pointer; outline: none; user-select: none; }
+.writekit-block-menu [data-writekit-menu-item][data-highlighted] { background: var(--bg-inset); }
+.writekit-block-menu [data-writekit-menu-item][data-active] { color: var(--accent-text); font-weight: 600; }
+.writekit-block-menu [data-writekit-menu-item][data-danger] { color: #dc2626; }
+.dark .writekit-block-menu [data-writekit-menu-item][data-danger] { color: #f87171; }
+.writekit-block-menu [data-writekit-menu-item][data-disabled] { opacity: 0.4; pointer-events: none; }
+.writekit-block-menu [data-writekit-menu-separator] { height: 1px; background: var(--border); margin: 4px 2px; }
+
+.writekit-drop-indicator { height: 2px; background: var(--accent); border-radius: 999px; z-index: 65; }
+.writekit-drag-ghost { padding: 4px 10px; border-radius: 7px; border: 1px solid var(--border-strong); background: var(--bg-elevated); color: var(--fg); font-size: 12px; font-weight: 500; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); z-index: 70; }
+
+/* floating bubble & slash menus (teleported to <body>) */
 .writekit-bubble-menu { display: flex; gap: 2px; background: var(--bg-elevated); border: 1px solid var(--border-strong); border-radius: 8px; padding: 4px; box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18); z-index: 60; }
 .writekit-bubble-menu button { min-width: 30px; height: 28px; padding: 0 8px; border: 0; background: transparent; color: var(--fg-muted); border-radius: 5px; cursor: pointer; font-size: 13px; text-transform: capitalize; }
 .writekit-bubble-menu button:hover { background: var(--bg-inset); color: var(--fg); }
 .writekit-bubble-menu button[data-active] { background: var(--accent); color: var(--accent-fg); }
 
-.writekit-slash-menu { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); width: 240px; max-height: 300px; overflow: auto; z-index: 60; }
+.writekit-slash { display: flex; align-items: flex-start; gap: 6px; z-index: 60; }
+.writekit-slash-menu { background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; padding: 4px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.16); width: 240px; max-height: 300px; overflow: auto; }
 .writekit-slash-menu button { display: flex; justify-content: space-between; align-items: baseline; width: 100%; text-align: left; border: 0; background: transparent; padding: 7px 10px; border-radius: 7px; cursor: pointer; font-size: 14px; color: var(--fg); }
 .writekit-slash-menu button[data-highlighted] { background: var(--bg-inset); }
 .writekit-slash-menu .slash-group { font-size: 11px; color: var(--fg-subtle); text-transform: capitalize; }
+.writekit-slash-preview { display: flex; flex-direction: column; gap: 4px; width: 200px; padding: 10px 12px; background: var(--bg-elevated); border: 1px solid var(--border); border-radius: 10px; box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14); }
+.writekit-slash-preview .slash-preview-title { font-size: 13px; font-weight: 600; color: var(--fg); }
+.writekit-slash-preview .slash-preview-text { font-size: 12px; line-height: 1.5; color: var(--fg-muted); }
 </style>

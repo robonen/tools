@@ -1,5 +1,5 @@
 import type { Content, Node, WritekitDocument } from '../model';
-import { attrsEq, createDoc, isInlineContent, marksEq } from '../model';
+import { attrsEq, createDoc, inlineEq, isInlineContent } from '../model';
 
 function contentEq(a: Content, b: Content): boolean {
   if (a === b)
@@ -7,15 +7,8 @@ function contentEq(a: Content, b: Content): boolean {
   if (a === null || b === null)
     return false;
 
-  if (isInlineContent(a) && isInlineContent(b)) {
-    if (a.length !== b.length)
-      return false;
-    for (let i = 0; i < a.length; i++) {
-      if (a[i]!.text !== b[i]!.text || !marksEq(a[i]!.marks, b[i]!.marks))
-        return false;
-    }
-    return true;
-  }
+  if (isInlineContent(a) && isInlineContent(b))
+    return inlineEq(a, b);
 
   return false; // container Node[] — unused in the flat model; treat as changed
 }

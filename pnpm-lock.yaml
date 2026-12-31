@@ -6,9 +6,6 @@ importers:
   .:
     configDependencies: {}
     packageManagerDependencies:
-      '@pnpm/exe':
-        specifier: 12.30.1
-        version: 12.30.1
       pnpm:
         specifier: 12.30.1
         version: 12.30.1
@@ -103,11 +100,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@pnpm/exe@12.30.1':
-    resolution: {integrity: sha512-gg9TBmg64n7eoOKleUX1Rp2O9DahPYCuS7gSsWy5EYuhCvKBrXm4gjt4GY3MacRzsIoKosIBP/FGC1kOMN4f2g==}
-    engines: {node: '>=18'}
-    hasBin: true
-
   pnpm@12.30.1:
     resolution: {integrity: sha512-0JdxXTt7A5M0KP4GdNvOvY/rpz0IoF2eAoATiEa0rv7PVti/gJ/KDNfnNi8o4Wy1/dX82e/9W0QmnamJXUrHqQ==}
     engines: {node: '>=18'}
@@ -162,25 +154,6 @@ snapshots:
 
   '@pnpm/exe.win32-x64@12.30.1':
     optional: true
-
-  '@pnpm/exe@12.30.1':
-    optionalDependencies:
-      '@pnpm/exe.android-arm64': 12.30.1
-      '@pnpm/exe.android-x64': 12.30.1
-      '@pnpm/exe.darwin-arm64': 12.30.1
-      '@pnpm/exe.darwin-x64': 12.30.1
-      '@pnpm/exe.freebsd-x64': 12.30.1
-      '@pnpm/exe.linux-arm64': 12.30.1
-      '@pnpm/exe.linux-arm64-musl': 12.30.1
-      '@pnpm/exe.linux-loong64': 12.30.1
-      '@pnpm/exe.linux-ppc64': 12.30.1
-      '@pnpm/exe.linux-riscv64': 12.30.1
-      '@pnpm/exe.linux-s390x': 12.30.1
-      '@pnpm/exe.linux-x64': 12.30.1
-      '@pnpm/exe.linux-x64-musl': 12.30.1
-      '@pnpm/exe.netbsd-x64': 12.30.1
-      '@pnpm/exe.win32-arm64': 12.30.1
-      '@pnpm/exe.win32-x64': 12.30.1
 
   pnpm@12.30.1:
     optionalDependencies:
@@ -551,6 +524,9 @@ importers:
       '@robonen/tsdown':
         specifier: workspace:*
         version: link:../../configs/tsdown
+      '@robonen/vue-verify':
+        specifier: workspace:*
+        version: link:../verify
       '@vitest/browser':
         specifier: 'catalog:'
         version: 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vitest@5.1.2)
@@ -677,6 +653,9 @@ importers:
       '@robonen/tsdown':
         specifier: workspace:*
         version: link:../../configs/tsdown
+      '@robonen/vue-verify':
+        specifier: workspace:*
+        version: link:../verify
       '@vue/test-utils':
         specifier: 'catalog:'
         version: 2.6.0(@vue/compiler-dom@3.6.0-rc.21)(@vue/server-renderer@3.5.48)(vue@3.5.48(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2))
@@ -686,6 +665,34 @@ importers:
       tsdown:
         specifier: 'catalog:'
         version: 0.23.12(@volar/typescript@2.4.35(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2))(@vue/language-core@3.4.4)(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)(vue-tsc@3.4.4(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2))
+      vue:
+        specifier: 'catalog:'
+        version: 3.5.48(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)
+
+  vue/verify:
+    dependencies:
+      '@robonen/stdlib':
+        specifier: workspace:*
+        version: link:../../core/stdlib
+    devDependencies:
+      '@robonen/eslint':
+        specifier: workspace:*
+        version: link:../../configs/eslint
+      '@robonen/tsconfig':
+        specifier: workspace:*
+        version: link:../../configs/tsconfig
+      '@robonen/tsdown':
+        specifier: workspace:*
+        version: link:../../configs/tsdown
+      eslint:
+        specifier: 'catalog:'
+        version: 10.17.0(jiti@2.7.0)(supports-color@10.2.2)
+      tsdown:
+        specifier: 'catalog:'
+        version: 0.23.12(@volar/typescript@2.4.35(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2))(@vue/language-core@3.4.4)(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)(vue-tsc@3.4.4(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2))
+      vitest:
+        specifier: 'catalog:'
+        version: 5.1.2(@opentelemetry/api@1.10.0)(@types/node@26.6.12)(@vitest/browser-playwright@5.1.2)(@vitest/coverage-v8@5.1.2)(@vitest/ui@5.1.2)(jsdom@31.3.0)(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))
       vue:
         specifier: 'catalog:'
         version: 3.5.48(typescript-native-bridge@6.0.3-tsgo.7.1.2.bridge.2)
@@ -707,9 +714,6 @@ importers:
       '@robonen/vue':
         specifier: workspace:~
         version: link:../toolkit
-      '@vue/shared':
-        specifier: 'catalog:'
-        version: 3.5.48
     devDependencies:
       '@robonen/eslint':
         specifier: workspace:*
@@ -720,6 +724,9 @@ importers:
       '@robonen/tsdown':
         specifier: workspace:*
         version: link:../../configs/tsdown
+      '@robonen/vue-verify':
+        specifier: workspace:*
+        version: link:../verify
       '@vitest/browser':
         specifier: 'catalog:'
         version: 5.1.2(vite@8.4.6(@types/node@26.6.12)(esbuild@0.28.2)(jiti@2.7.0)(terser@5.51.4)(yaml@2.9.1))(vitest@5.1.2)

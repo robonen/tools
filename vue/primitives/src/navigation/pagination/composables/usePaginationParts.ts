@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { PaginationControlAction, UsePaginationReturn } from './usePagination';
 import { computed, toValue } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, useElement } from '../../../core/parts';
 import { DEFAULT_CONTROL_LABELS } from './usePagination';
 
@@ -69,12 +70,7 @@ export function usePaginationListItem(options: UsePaginationListItemOptions) {
   const selected = computed(() => pagination.page.value === pageValue.value);
   const disabled = computed(() => pagination.disabled.value || toValue(options.disabled) === true);
 
-  const isNativeButton = computed(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isNativeButton = useNativeButton(element.el, options.nativeButton);
 
   const label = computed(() => toValue(options.label) ?? `Page ${pageValue.value}`);
 
@@ -136,12 +132,7 @@ export function usePaginationControl(options: UsePaginationControlOptions) {
   const disabled = computed(() =>
     pagination.isControlDisabled(action, toValue(options.disabled) === true));
 
-  const isNativeButton = computed(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isNativeButton = useNativeButton(element.el, options.nativeButton);
 
   const label = computed(() => toValue(options.label) ?? DEFAULT_CONTROL_LABELS[action]);
 

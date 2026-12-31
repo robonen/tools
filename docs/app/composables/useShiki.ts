@@ -6,7 +6,7 @@ let highlighterPromise: Promise<Highlighter> | null = null;
 function getHighlighter(): Promise<Highlighter> {
   if (!highlighterPromise) {
     highlighterPromise = createHighlighter({
-      themes: ['github-light', 'github-dark'],
+      themes: ['vitesse-light', 'vesper'],
       langs: ['typescript', 'javascript', 'vue', 'json', 'bash'],
     });
   }
@@ -22,8 +22,8 @@ export function useShiki() {
     return highlighter.codeToHtml(code, {
       lang,
       themes: {
-        light: 'github-light',
-        dark: 'github-dark',
+        light: 'vitesse-light',
+        dark: 'vesper',
       },
     });
   }

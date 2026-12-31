@@ -77,27 +77,17 @@ describe(useFieldArray, () => {
     expect(arr.fields.value).toHaveLength(2);
   });
 
-  it('remaps errors when an item is removed', () => {
-    const { form, arr } = mountArray([{ name: 'a' }, { name: 'b' }]);
-
-    form.setFieldError('users.1.name', 'Bad');
-    expect(form.getError('users.1.name')).toBe('Bad');
-
-    arr.remove(0);
-
-    // The second item shifted into index 0 — its error follows.
-    expect(form.getError('users.0.name')).toBe('Bad');
-    expect(form.getErrors('users.1.name')).toEqual([]);
-  });
-
-  it('drops the error of a removed item', () => {
+  it('drops the removed item error and shifts subsequent errors down', () => {
     const { form, arr } = mountArray([{ name: 'a' }, { name: 'b' }]);
 
     form.setFieldError('users.0.name', 'Gone');
+    form.setFieldError('users.1.name', 'Bad');
+
     arr.remove(0);
 
-    expect(form.getErrors('users.0.name')).toEqual([]);
-    expect(form.getError('users.0.name')).toBeUndefined();
+    // Index 0's error was dropped; index 1 shifted into index 0.
+    expect(form.getError('users.0.name')).toBe('Bad');
+    expect(form.getErrors('users.1.name')).toEqual([]);
   });
 
   it('lets an entry value edit the underlying slot', () => {

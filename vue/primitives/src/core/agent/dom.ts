@@ -1,4 +1,6 @@
-import { getAccessibleName, getVisibleText } from '@robonen/platform/browsers';
+import { byDocumentOrder, getAccessibleName, getVisibleText } from '@robonen/platform/browsers';
+
+export { byDocumentOrder };
 
 // The marks an app puts on its markup to set what an agent may do.
 export const HIDDEN_MARK = 'data-agent-hidden';
@@ -128,12 +130,4 @@ export function setNativeValue(el: HTMLInputElement | HTMLTextAreaElement | HTML
 
   el.dispatchEvent(new Event('input', { bubbles: true }));
   el.dispatchEvent(new Event('change', { bubbles: true }));
-}
-
-/** Sorts elements into document order. */
-export function byDocumentOrder(a: Element | null | undefined, b: Element | null | undefined): number {
-  if (!a || !b || a === b)
-    return 0;
-
-  return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
 }

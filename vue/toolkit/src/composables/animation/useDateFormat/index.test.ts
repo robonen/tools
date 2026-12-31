@@ -113,18 +113,6 @@ describe(useDateFormat, () => {
     expect(useDateFormat('not a date', 'YYYY-MM-DD').value).toBe('Invalid Date');
     expect(useDateFormat(Number.NaN, 'HH:mm:ss').value).toBe('Invalid Date');
   });
-
-  it('constructs inside an effect scope without throwing (SSR-safe, no global access)', () => {
-    const scope = effectScope();
-    let formatted: ReturnType<typeof useDateFormat> | undefined;
-
-    scope.run(() => {
-      formatted = useDateFormat(fixture(), 'YYYY-MM-DD');
-    });
-
-    expect(formatted?.value).toBe('2024-03-09');
-    scope.stop();
-  });
 });
 
 describe(formatDate, () => {

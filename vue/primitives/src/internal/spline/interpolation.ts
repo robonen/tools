@@ -1,4 +1,5 @@
 import type { Point } from './types';
+import { clamp, lerp } from '@robonen/stdlib';
 
 /**
  * Evaluate a Catmull-Rom spline passing through `points` at `t ∈ [0,1]` spanning
@@ -18,7 +19,7 @@ export function catmullRom(points: Point[], t: number, options?: { tension?: num
   const alpha = (1 - tension) / 6;
 
   const segments = closed ? n : n - 1;
-  const u = Math.min(Math.max(t, 0), 1) * segments;
+  const u = clamp(t, 0, 1) * segments;
   let seg = Math.floor(u);
   if (seg >= segments)
     seg = segments - 1;
@@ -27,8 +28,7 @@ export function catmullRom(points: Point[], t: number, options?: { tension?: num
   const at = (i: number): Point => {
     if (closed)
       return points[((i % n) + n) % n]!;
-    const c = Math.min(Math.max(i, 0), n - 1);
-    return points[c]!;
+    return points[clamp(i, 0, n - 1)]!;
   };
 
   const p0 = at(seg - 1);
@@ -120,7 +120,7 @@ export function monotoneCubic(points: Point[]): (x: number) => number {
   return (x: number): number => {
     const x0 = xs[0]!;
     const xn = xs[n - 1]!;
-    const cx = Math.min(Math.max(x, x0), xn);
+    const cx = clamp(x, x0, xn);
 
     // Binary search for the segment containing `cx`.
     let lo = 0;
@@ -184,5 +184,5 @@ export function linearInterpolate(points: Point[], x: number): number {
   if (span === 0)
     return a.y;
   const t = (x - a.x) / span;
-  return a.y + t * (b.y - a.y);
+  return lerp(a.y, b.y, t);
 }

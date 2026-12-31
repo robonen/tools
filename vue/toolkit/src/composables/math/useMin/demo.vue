@@ -59,21 +59,24 @@ function removeAt(i: number) {
         <div
           v-for="(n, i) in samples"
           :key="i"
-          class="flex items-center gap-2"
+          class="flex items-center gap-2.5"
         >
-          <div class="relative h-7 flex-1 overflow-hidden rounded-md bg-bg-inset">
+          <span
+            class="w-7 shrink-0 text-right font-mono text-xs tabular-nums"
+            :class="i === minIndex ? 'font-bold text-emerald-600 dark:text-emerald-400' : 'text-fg-muted'"
+          >
+            {{ n }}
+          </span>
+          <div class="relative h-7 flex-1 overflow-hidden rounded-md border border-border bg-bg-inset">
             <div
-              class="h-full rounded-md transition-all"
-              :class="i === minIndex ? 'bg-emerald-500' : 'bg-accent-subtle'"
+              class="h-full rounded-r-sm transition-all duration-200"
+              :class="i === minIndex ? 'bg-emerald-500' : 'bg-fg/18'"
               :style="{ width: `${Math.max(4, n)}%` }"
             />
-            <span class="absolute inset-y-0 left-2 flex items-center font-mono text-xs font-medium tabular-nums text-fg">
-              {{ n }}
-            </span>
           </div>
           <button
             type="button"
-            class="inline-flex size-7 items-center justify-center rounded-md border border-border bg-bg-elevated text-fg-muted transition hover:bg-bg-inset hover:text-fg active:scale-[0.98] cursor-pointer"
+            class="inline-flex size-7 shrink-0 cursor-pointer items-center justify-center rounded-md border border-border bg-bg-elevated text-fg-muted transition hover:bg-bg-inset hover:text-fg active:scale-[0.98]"
             aria-label="Remove value"
             @click="removeAt(i)"
           >

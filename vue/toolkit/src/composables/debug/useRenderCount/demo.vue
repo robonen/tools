@@ -16,12 +16,15 @@ function nudgeTint() {
 
 <template>
   <div class="demo-stack max-w-sm">
-    <div class="demo-card p-4 flex flex-col items-center gap-2">
+    <div class="demo-card flex flex-col items-center gap-2 p-4">
       <span class="demo-label">Render count</span>
-      <span
-        class="demo-stat text-3xl transition-colors"
-        :style="{ color: `hsl(${tint} 70% 55%)` }"
-      >{{ renderCount }}</span>
+      <div class="flex items-center gap-2.5">
+        <span
+          class="size-3 rounded-full ring-2 ring-border transition-colors"
+          :style="{ backgroundColor: `oklch(0.64 0.16 ${tint})` }"
+        />
+        <span class="demo-stat text-3xl">{{ renderCount }}</span>
+      </div>
       <span class="text-xs text-fg-subtle">renders since mount</span>
     </div>
 

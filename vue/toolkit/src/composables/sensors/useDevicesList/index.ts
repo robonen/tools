@@ -1,6 +1,6 @@
 import { computed, shallowRef } from 'vue';
 import type { ComputedRef, Ref, ShallowRef } from 'vue';
-import { noop } from '@robonen/stdlib';
+import { noop, shallowEqualArray } from '@robonen/stdlib';
 import { defaultNavigator } from '@/types';
 import type { ConfigurableNavigator } from '@/types';
 import { useSupported } from '@/composables/utilities/useSupported';
@@ -101,8 +101,9 @@ export function useDevicesList(options: UseDevicesListOptions = {}): UseDevicesL
   } = options;
 
   const devices = shallowRef<MediaDeviceInfo[]>([]);
-  // Cache one pass over the list per dependency change rather than three.
-  const byKind = computed(() => {
+  // Cache one pass over the list per dependency change rather than three,
+  // preserving per-kind array references when a kind's devices did not change.
+  const byKind = computed<{ video: MediaDeviceInfo[]; audioIn: MediaDeviceInfo[]; audioOut: MediaDeviceInfo[] }>((prev) => {
     const video: MediaDeviceInfo[] = [];
     const audioIn: MediaDeviceInfo[] = [];
     const audioOut: MediaDeviceInfo[] = [];
@@ -113,7 +114,14 @@ export function useDevicesList(options: UseDevicesListOptions = {}): UseDevicesL
       else if (device.kind === 'audiooutput') audioOut.push(device);
     }
 
-    return { video, audioIn, audioOut };
+    const nextVideo = shallowEqualArray(prev?.video, video) ? prev!.video : video;
+    const nextAudioIn = shallowEqualArray(prev?.audioIn, audioIn) ? prev!.audioIn : audioIn;
+    const nextAudioOut = shallowEqualArray(prev?.audioOut, audioOut) ? prev!.audioOut : audioOut;
+
+    if (prev && nextVideo === prev.video && nextAudioIn === prev.audioIn && nextAudioOut === prev.audioOut)
+      return prev;
+
+    return { video: nextVideo, audioIn: nextAudioIn, audioOut: nextAudioOut };
   });
 
   const videoInputs = computed(() => byKind.value.video);

@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { TabsMembership, TabsValue } from './useTabs';
 import { computed, toValue } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart } from '../../../core/parts';
 
 export interface UseTabsTriggerOptions {
@@ -31,10 +32,29 @@ export function useTabsTrigger(options: UseTabsTriggerOptions) {
 
   const roving = tabs.roving.item({ key: value, disabled: () => disabled.value });
 
-  const native = computed(() => {
-    const el = roving.element.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
+  const native = useNativeButton(roving.element, options.nativeButton);
+
+  const controls = computed(() => {
+    const tab = value();
+    return tabs.hasPanel(tab) ? tabs.contentId(tab) : undefined;
   });
+
+  function onClick(event: Event): void {
+    if (!disabled.value)
+      tabs.select(value(), { reason: 'press', source: 'user', event });
+  }
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (roving.onKeydown(event) || native.value)
+      return;
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+
+      if (!disabled.value)
+        tabs.select(value(), { reason: 'keyboard', source: 'user', event });
+    }
+  }
 
   const trigger = definePart(() => {
     const tab = value();
@@ -46,7 +66,7 @@ export function useTabsTrigger(options: UseTabsTriggerOptions) {
       role: 'tab',
       'aria-selected': selected.value,
       // Only while the panel is in the page: an id reference must resolve.
-      'aria-controls': tabs.hasPanel(tab) ? tabs.contentId(tab) : undefined,
+      'aria-controls': controls.value,
       'aria-disabled': !isNative && disabled.value ? true : undefined,
       disabled: isNative ? (disabled.value || undefined) : undefined,
       tabindex: roving.tabindex.value,
@@ -54,21 +74,8 @@ export function useTabsTrigger(options: UseTabsTriggerOptions) {
       'data-disabled': disabled.value ? '' : undefined,
       'data-orientation': tabs.orientation.value,
       'data-value': String(tab),
-      onClick: (event: Event) => {
-        if (!disabled.value)
-          tabs.select(tab, { reason: 'press', source: 'user', event });
-      },
-      onKeydown: (event: KeyboardEvent) => {
-        if (roving.onKeydown(event) || isNative)
-          return;
-
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-
-          if (!disabled.value)
-            tabs.select(tab, { reason: 'keyboard', source: 'user', event });
-        }
-      },
+      onClick,
+      onKeydown,
       onFocus: roving.onFocus,
       onBlur: roving.onBlur,
     };

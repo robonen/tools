@@ -1,18 +1,6 @@
 // Part of the public API; implemented once in stdlib. `getStepDecimals` also
 // counts exponent notation now: `1e-7` has 7 decimals, not 0.
-export { decimalPlaces as getStepDecimals, roundToStep } from '@robonen/stdlib';
-
-/**
- * Linear projection of `value` from the input domain `[d0, d1]` onto the output
- * range `[r0, r1]`.
- *
- * Plain (non-curried) form — no per-call closure allocation. Returns `r0` when
- * the domain or range is degenerate (`d0 === d1` or `r0 === r1`).
- */
-export function scaleLinear(value: number, d0: number, d1: number, r0: number, r1: number): number {
-  if (d0 === d1 || r0 === r1) return r0;
-  return r0 + ((r1 - r0) / (d1 - d0)) * (value - d0);
-}
+export { decimalPlaces as getStepDecimals, roundToStep, scaleLinear } from '@robonen/stdlib';
 
 /**
  * Index of the value in `values` closest to `nextValue`.

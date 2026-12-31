@@ -29,21 +29,14 @@ describe(usePerformanceObserver, () => {
   });
   afterEach(() => vi.unstubAllGlobals());
 
-  it('reports support when PerformanceObserver exists', () => {
+  it('creates an observer and calls observe with the init options', () => {
     const scope = effectScope();
     let controls!: ReturnType<typeof usePerformanceObserver>;
     scope.run(() => {
-      controls = usePerformanceObserver(vi.fn());
+      controls = usePerformanceObserver(vi.fn(), { entryTypes: ['paint', 'measure'] });
     });
 
     expect(controls.isSupported.value).toBeTruthy();
-    scope.stop();
-  });
-
-  it('creates an observer and calls observe with the init options', () => {
-    const scope = effectScope();
-    scope.run(() => usePerformanceObserver(vi.fn(), { entryTypes: ['paint', 'measure'] }));
-
     expect(instances).toHaveLength(1);
     expect(instances[0]!.observe).toHaveBeenCalledWith({ entryTypes: ['paint', 'measure'] });
     scope.stop();
@@ -88,6 +81,7 @@ describe(usePerformanceObserver, () => {
     });
 
     expect(controls.isActive.value).toBeFalsy();
+    expect(controls.takeRecords()).toBeUndefined();
     expect(instances).toHaveLength(0);
 
     controls.resume();
@@ -133,17 +127,6 @@ describe(usePerformanceObserver, () => {
     instances[0]!.takeRecords.mockReturnValue(records);
     expect(controls.takeRecords()).toBe(records);
     expect(instances[0]!.takeRecords).toHaveBeenCalled();
-    scope.stop();
-  });
-
-  it('takeRecords returns undefined when no observer is active', () => {
-    const scope = effectScope();
-    let controls!: ReturnType<typeof usePerformanceObserver>;
-    scope.run(() => {
-      controls = usePerformanceObserver(vi.fn(), { immediate: false });
-    });
-
-    expect(controls.takeRecords()).toBeUndefined();
     scope.stop();
   });
 

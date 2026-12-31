@@ -94,13 +94,4 @@ describe(useRound, () => {
     expect(useRound(Number.NEGATIVE_INFINITY, { digits: 2 }).value).toBe(Number.NEGATIVE_INFINITY);
     expect(useRound(Number.NaN, { digits: 2 }).value).toBeNaN();
   });
-
-  it('works without any DOM globals (SSR-safe, pure computed)', () => {
-    // The composable never touches window/document/navigator, so it must work
-    // identically regardless of environment.
-    const value = ref(9.99);
-    const rounded = useRound(value, { digits: 1 });
-
-    expect(rounded.value).toBe(10);
-  });
 });

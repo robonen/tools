@@ -27,7 +27,7 @@ function withCss(css: string, run: (t: SpecContext) => Promise<void>) {
 async function closeAndCheckDelayed(t: SpecContext, longerThanMs: number) {
   await t.user.click(t.target);
   await t.settle();
-  await t.user.click(t.target);
+  t.target.click();
   await t.settle();
   expect(contentOf(t.el), 'content during its exit').not.toBeNull();
   expect(contentOf(t.el)!.dataset.state).toBe('closed');

@@ -1,7 +1,9 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { SelectMembership, UseSelectReturn } from './useSelect';
-import { findTypeaheadMatch } from '@robonen/stdlib';
-import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue';
+import { releasePointer } from '@robonen/platform/browsers';
+import { computed, onScopeDispose, toValue, watch } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
+import { useTypeahead } from '../../../core/behaviors/useTypeahead';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperAnchor } from '../../../overlays/popper/composables/usePopperAnchor';
 
@@ -27,27 +29,18 @@ export function useSelectTrigger<V = unknown>(options: UseSelectTriggerOptions<V
   const anchor = usePopperAnchor({ popper: select.popper });
   const disabled = computed(() => select.disabled.value || toValue(options.disabled) === true);
 
-  const isNativeButton = computed(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isNativeButton = useNativeButton(element.el, options.nativeButton);
 
   watch(element.el, (el) => {
     select.triggerElement.value = el;
   }, { immediate: true, flush: 'sync' });
 
-  const search = shallowRef('');
-  let searchTimer: ReturnType<typeof setTimeout> | undefined;
-
-  function resetSearch() {
-    clearTimeout(searchTimer);
-    search.value = '';
-  }
+  const typeahead = useTypeahead({
+    items: () => select.knownOptions.value.filter(opt => !opt.disabled && opt.label),
+    text: opt => opt.label,
+  });
 
   onScopeDispose(() => {
-    clearTimeout(searchTimer);
     if (select.triggerElement.value === element.el.value)
       select.triggerElement.value = null;
   });
@@ -55,7 +48,7 @@ export function useSelectTrigger<V = unknown>(options: UseSelectTriggerOptions<V
   function openFromPointer(event: PointerEvent) {
     if (disabled.value)
       return;
-    resetSearch();
+    typeahead.reset();
     if (select.setOpen(true, { reason: 'trigger', source: 'user', event })) {
       select.triggerPointerDownPos.value = {
         x: Math.round(event.pageX),
@@ -65,20 +58,13 @@ export function useSelectTrigger<V = unknown>(options: UseSelectTriggerOptions<V
   }
 
   function typeaheadSelect(char: string, event: KeyboardEvent) {
-    search.value += char;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(resetSearch, 1000);
-
     const enabled = select.knownOptions.value.filter(opt => !opt.disabled && opt.label);
-    if (enabled.length === 0)
-      return;
-
     const currentVal = select.values.value[0];
     const currentOpt = currentVal === undefined
       ? undefined
       : enabled.find(opt => select.same(opt.value, currentVal));
 
-    const match = findTypeaheadMatch(enabled, search.value, currentOpt, opt => opt.label);
+    const match = typeahead.type(char, currentOpt);
     if (match)
       select.select(match.value, { reason: 'keyboard', source: 'user', event }, { closeOnSelect: false, label: match.label });
   }
@@ -116,7 +102,7 @@ export function useSelectTrigger<V = unknown>(options: UseSelectTriggerOptions<V
 
       const target = event.target as HTMLElement | null;
       if (target?.hasPointerCapture?.(event.pointerId))
-        target.releasePointerCapture(event.pointerId);
+        releasePointer(target, event.pointerId);
 
       if (event.button === 0 && !event.ctrlKey) {
         openFromPointer(event);
@@ -143,11 +129,10 @@ export function useSelectTrigger<V = unknown>(options: UseSelectTriggerOptions<V
       if (disabled.value)
         return;
 
-      const isTypingAhead = search.value !== '';
       const hasModifier = event.ctrlKey || event.altKey || event.metaKey;
 
       if (!hasModifier && event.key.length === 1) {
-        if (isTypingAhead && event.key === ' ') {
+        if (typeahead.isTyping.value && event.key === ' ') {
           typeaheadSelect(' ', event);
           event.preventDefault();
           return;
@@ -159,7 +144,7 @@ export function useSelectTrigger<V = unknown>(options: UseSelectTriggerOptions<V
       }
 
       if (OPEN_KEYS.has(event.key)) {
-        resetSearch();
+        typeahead.reset();
         select.setOpen(true, { reason: 'keyboard', source: 'user', event });
         event.preventDefault();
       }

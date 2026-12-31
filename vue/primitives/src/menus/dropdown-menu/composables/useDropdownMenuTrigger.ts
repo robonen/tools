@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseDropdownMenuReturn } from './useDropdownMenu';
 import { computed, toValue } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, mergeParts } from '../../../core/parts';
 import { usePopperAnchor } from '../../../overlays/popper/composables/usePopperAnchor';
 
@@ -27,10 +28,7 @@ export function useDropdownMenuTrigger(options: UseDropdownMenuTriggerOptions) {
   const anchor = usePopperAnchor({ popper: menu.popper });
   const disabled = computed(() => toValue(options.disabled) === true);
 
-  const native = computed(() => {
-    const el = menu.triggerElement.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
-  });
+  const native = useNativeButton(menu.triggerElement, options.nativeButton);
 
   const anchorPart = anchor.parts.anchor;
   const anchorRef = anchorPart.value.ref;

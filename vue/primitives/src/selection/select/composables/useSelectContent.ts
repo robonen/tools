@@ -3,14 +3,16 @@ import type { MaybeRefOrGetter } from 'vue';
 import type { RovingAction } from '../../../core/behaviors/useRovingFocus';
 import type { UsePopperContentOptions } from '../../../overlays/popper/composables/usePopperContent';
 import type { UseSelectReturn } from './useSelect';
-import { getActiveElement, hideOthers } from '@robonen/platform/browsers';
-import { clamp, findTypeaheadMatch } from '@robonen/stdlib';
-import { acquireFocusGuard, useBodyScrollLock } from '@robonen/vue';
+import { getActiveElement, getOwnerWindow, hideOthers } from '@robonen/platform/browsers';
+import { isClient } from '@robonen/platform/multi';
+import { clamp } from '@robonen/stdlib';
+import { acquireFocusGuard, useBodyScrollLock, useEventListener, useResizeObserver } from '@robonen/vue';
 import { computed, nextTick, onScopeDispose, onWatcherCleanup, readonly, shallowRef, toValue, watch } from 'vue';
 import { useDismissable } from '../../../core/behaviors/useDismissable';
 import { useFocusScope } from '../../../core/behaviors/useFocusScope';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { useRovingFocus } from '../../../core/behaviors/useRovingFocus';
+import { useTypeahead } from '../../../core/behaviors/useTypeahead';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperContent } from '../../../overlays/popper/composables/usePopperContent';
 import { useNonce } from '../../../utilities/config-provider/useNonce';
@@ -27,7 +29,7 @@ let viewportStyleUsers = 0;
 let viewportStyleEl: HTMLStyleElement | null = null;
 
 function retainViewportStylesheet(nonce: string | undefined) {
-  if (typeof document === 'undefined')
+  if (!isClient)
     return () => {};
 
   viewportStyleUsers++;
@@ -224,7 +226,7 @@ export function useSelectContent<V = unknown>(options: UseSelectContentOptions<V
       return;
     }
 
-    const win = content.ownerDocument.defaultView ?? globalThis.window;
+    const win = getOwnerWindow(content);
     const winW = win?.innerWidth ?? 1024;
     const winH = win?.innerHeight ?? 768;
 
@@ -256,14 +258,14 @@ export function useSelectContent<V = unknown>(options: UseSelectContentOptions<V
     const selectedItemHeight = anchorItem.offsetHeight;
     const selectedItemOffsetTop = anchorItem.offsetTop;
 
-    const contentStyles = win.getComputedStyle(content);
+    const contentStyles = (win ?? globalThis).getComputedStyle(content);
     const contentBorderTop = Number.parseInt(contentStyles.borderTopWidth, 10) || 0;
     const contentPadTop = Number.parseInt(contentStyles.paddingTop, 10) || 0;
     const contentBorderBottom = Number.parseInt(contentStyles.borderBottomWidth, 10) || 0;
     const contentPadBottom = Number.parseInt(contentStyles.paddingBottom, 10) || 0;
     alignedZIndex.value = contentStyles.zIndex !== 'auto' ? contentStyles.zIndex : '';
 
-    const viewportStyles = win.getComputedStyle(viewport);
+    const viewportStyles = (win ?? globalThis).getComputedStyle(viewport);
     const viewportPadTop = Number.parseInt(viewportStyles.paddingTop, 10) || 0;
     const viewportPadBottom = Number.parseInt(viewportStyles.paddingBottom, 10) || 0;
 
@@ -342,29 +344,24 @@ export function useSelectContent<V = unknown>(options: UseSelectContentOptions<V
       shouldExpandOnScroll.value = true;
   }
 
+  const itemAlignedActive = computed(() =>
+    !isPopper.value && select.open.value && element.el.value !== null && wrapperElement.el.value !== null);
+
+  useResizeObserver(() => (itemAlignedActive.value ? select.triggerElement.value : null), placeItemAligned);
+  useEventListener(
+    () => (itemAlignedActive.value ? getOwnerWindow(element.el.value) ?? undefined : undefined),
+    'resize',
+    placeItemAligned,
+  );
+
   watch(
-    () => [isPopper.value, select.open.value, element.el.value, wrapperElement.el.value, select.triggerElement.value] as const,
-    ([popperOn, isOpen, contentEl, wrapperEl, triggerEl], _prev, onCleanup) => {
-      if (popperOn || !isOpen || !contentEl || !wrapperEl)
+    () => [itemAlignedActive.value, element.el.value, wrapperElement.el.value, select.triggerElement.value] as const,
+    ([isActive]) => {
+      if (!isActive)
         return;
 
       void nextTick(() => {
         placeItemAligned();
-      });
-
-      let ro: ResizeObserver | undefined;
-      if (triggerEl && typeof ResizeObserver !== 'undefined') {
-        ro = new ResizeObserver(() => placeItemAligned());
-        ro.observe(triggerEl);
-      }
-
-      const win = contentEl.ownerDocument.defaultView;
-      const onResize = () => placeItemAligned();
-      win?.addEventListener('resize', onResize);
-
-      onCleanup(() => {
-        ro?.disconnect();
-        win?.removeEventListener('resize', onResize);
       });
     },
     { immediate: true, flush: 'post' },
@@ -407,33 +404,20 @@ export function useSelectContent<V = unknown>(options: UseSelectContentOptions<V
     }
   }
 
-  const search = shallowRef('');
-  let searchTimer: ReturnType<typeof setTimeout> | undefined;
-  const isTypingAhead = computed(() => search.value !== '');
-
-  function resetSearch() {
-    clearTimeout(searchTimer);
-    search.value = '';
-  }
-
-  onScopeDispose(() => {
-    clearTimeout(searchTimer);
+  const typeahead = useTypeahead({
+    items: enabledItems,
+    text: item => item.dataset['primitivesSelectText'] ?? item.textContent?.trim() ?? '',
   });
+  const isTypingAhead = typeahead.isTyping;
 
-  function typeahead(char: string) {
-    search.value += char;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(resetSearch, 1000);
-
+  function typeaheadSearch(char: string) {
     const items = enabledItems();
     if (items.length === 0)
       return;
 
     const activeEl = getActiveElement() as HTMLElement | null;
     const current = activeEl && items.includes(activeEl) ? activeEl : items.find(item => item.hasAttribute('data-highlighted'));
-    const match = findTypeaheadMatch(items, search.value, current, item =>
-      item.dataset['primitivesSelectText'] ?? item.textContent?.trim() ?? '');
-    match?.focus({ preventScroll: true });
+    typeahead.type(char, current)?.focus({ preventScroll: true });
   }
 
   // Focus scope, dismissable & modal isolation -------------------------------
@@ -516,12 +500,12 @@ export function useSelectContent<V = unknown>(options: UseSelectContentOptions<V
 
     if (!hasModifier && event.key.length === 1) {
       if (isTypingAhead.value && event.key === ' ') {
-        typeahead(' ');
+        typeaheadSearch(' ');
         event.preventDefault();
         return;
       }
       if (event.key !== ' ') {
-        typeahead(event.key);
+        typeaheadSearch(event.key);
         return;
       }
     }
@@ -613,7 +597,7 @@ export function useSelectContent<V = unknown>(options: UseSelectContentOptions<V
       onKeydown,
       onBlur: (event: FocusEvent) => {
         if (!element.el.value?.contains(event.relatedTarget as Node | null))
-          resetSearch();
+          typeahead.reset();
       },
     };
 
@@ -693,7 +677,7 @@ export function useSelectViewport(options: UseSelectViewportOptions) {
       if (!content.isPopper.value && content.shouldExpandOnScroll.value && wrapper) {
         const scrolledBy = Math.abs(prevScrollTop - vp.scrollTop);
         if (scrolledBy > 0) {
-          const winH = vp.ownerDocument.defaultView?.innerHeight ?? 768;
+          const winH = getOwnerWindow(vp)?.innerHeight ?? 768;
           const availableHeight = Math.max(0, winH - CONTENT_MARGIN * 2);
           const cssMinH = Number.parseFloat(wrapper.style.minHeight) || 0;
           const cssH = Number.parseFloat(wrapper.style.height) || 0;
@@ -785,25 +769,12 @@ export function useSelectScrollButton(options: UseSelectScrollButtonOptions) {
     rafId = requestAnimationFrame(step);
   }
 
+  useEventListener(() => content.viewportElement.value ?? undefined, 'scroll', updateCanScroll, { passive: true });
+  useResizeObserver(() => content.viewportElement.value, updateCanScroll);
+
   watch(
     () => [content.viewportElement.value, content.isPositioned.value] as const,
-    ([vp], _prev, onCleanup) => {
-      updateCanScroll();
-      if (!vp)
-        return;
-
-      vp.addEventListener('scroll', updateCanScroll, { passive: true });
-      let ro: ResizeObserver | undefined;
-      if (typeof ResizeObserver !== 'undefined') {
-        ro = new ResizeObserver(updateCanScroll);
-        ro.observe(vp);
-      }
-
-      onCleanup(() => {
-        vp.removeEventListener('scroll', updateCanScroll);
-        ro?.disconnect();
-      });
-    },
+    updateCanScroll,
     { immediate: true, flush: 'post' },
   );
 

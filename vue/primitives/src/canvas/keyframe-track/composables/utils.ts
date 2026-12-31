@@ -1,6 +1,8 @@
-import { round } from '@robonen/stdlib';
-import { framesToSeconds, secondsToFrames } from '../../../internal/scale';
+import { lerp, round } from '@robonen/stdlib';
+import { snapToFrame } from '../../../internal/scale';
 import { solveBezierX } from '../../../internal/spline';
+
+export { snapToFrame as snapTimeToFrame };
 
 export type KeyframeTrackDirection = 'ltr' | 'rtl';
 
@@ -32,10 +34,6 @@ export function sortKeyframes(keyframes: readonly KeyframeTrackKeyframeData[]): 
   return keyframes
     .slice()
     .sort((a, b) => (a.time - b.time) || a.id.localeCompare(b.id));
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
 
 /**
@@ -97,14 +95,6 @@ export function clampKeyframeTime(
     if (next !== undefined) v = Math.min(v, next.time - minTimeBetween);
   }
   return v;
-}
-
-/**
- * Snap a `time` (seconds) to the nearest whole frame at `fps`.
- */
-export function snapTimeToFrame(time: number, fps: number): number {
-  if (fps <= 0) return time;
-  return framesToSeconds(secondsToFrames(time, fps), fps);
 }
 
 /**

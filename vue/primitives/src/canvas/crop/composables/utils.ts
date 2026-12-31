@@ -1,4 +1,5 @@
 import type { Point } from '@robonen/stdlib';
+import { clamp } from '@robonen/stdlib';
 
 export interface CropRect {
   x: number;
@@ -44,10 +45,6 @@ function movesLeft(h: CropHandlePosition): boolean {
 }
 function movesRight(h: CropHandlePosition): boolean {
   return h === 'top-right' || h === 'right' || h === 'bottom-right';
-}
-
-function clamp(n: number, lo: number, hi: number): number {
-  return n < lo ? lo : n > hi ? hi : n;
 }
 
 export function minBox(

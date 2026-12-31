@@ -31,7 +31,7 @@ import {
 } from '../../display/calendar/utils';
 
 /** First day of the week, `0` (Sunday) through `6` (Saturday). */
-export type WeekDay = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+export type { WeekDay } from '@robonen/stdlib';
 
 /**
  * A calendar date broken into numeric fields. `month` is **1-based** (January

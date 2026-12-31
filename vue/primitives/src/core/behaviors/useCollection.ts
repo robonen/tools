@@ -1,3 +1,4 @@
+import { byDocumentOrder as compareNodes } from '@robonen/platform/browsers';
 import { shallowReactive, shallowRef } from 'vue';
 
 export interface CollectionItem<Key, Data = undefined> {
@@ -21,7 +22,7 @@ function byDocumentOrder<Key, Data>(a: Entry<Key, Data>, b: Entry<Key, Data>): n
   if (!elA || !elB)
     return elA ? -1 : (elB ? 1 : 0);
 
-  return elA.compareDocumentPosition(elB) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+  return compareNodes(elA, elB);
 }
 
 /**

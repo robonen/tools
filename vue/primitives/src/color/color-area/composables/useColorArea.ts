@@ -2,7 +2,8 @@ import type { ChangeDetails, ChangeInit, KeymapOverrides } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { HSVA } from '../../../internal/color';
 import type { ColorChangeReason, ColorFieldContext } from '../../color-field/composables/context';
-import { clamp, decimalPlaces } from '@robonen/stdlib';
+import { capturePointer, releasePointer } from '@robonen/platform/browsers';
+import { clamp, decimalPlaces, round } from '@robonen/stdlib';
 import { useKeymap } from '@robonen/vue';
 import { computed, onScopeDispose, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -105,19 +106,15 @@ export function useColorArea(options: UseColorAreaOptions = {}) {
   }
 
   function setSaturation(next: number, details?: ChangeInit<ColorChangeReason>): boolean {
-    const normalized = Math.round(clampChannel(next, 1) * 1e6) / 1e6;
-    return colorState.setSaturation(normalized, details);
+    return colorState.setSaturation(round(clampChannel(next, 1), 6), details);
   }
 
   function setValue(next: number, details?: ChangeInit<ColorChangeReason>): boolean {
-    const normalized = Math.round(clampChannel(next, 1) * 1e6) / 1e6;
-    return colorState.setValue(normalized, details);
+    return colorState.setValue(round(clampChannel(next, 1), 6), details);
   }
 
   function setSaturationValue(s: number, v: number, details?: ChangeInit<ColorChangeReason>): boolean {
-    const ns = Math.round(clampChannel(s, 1) * 1e6) / 1e6;
-    const nv = Math.round(clampChannel(v, 1) * 1e6) / 1e6;
-    return colorState.setSaturationValue(ns, nv, details);
+    return colorState.setSaturationValue(round(clampChannel(s, 1), 6), round(clampChannel(v, 1), 6), details);
   }
 
   const { resolve: resolveKey } = useKeymap<ColorAreaAction>(DEFAULT_AREA_KEYMAP, () => toValue(options.keymap));
@@ -198,12 +195,7 @@ export function useColorArea(options: UseColorAreaOptions = {}) {
       return;
     dragging = false;
     gestureRect = undefined;
-    try {
-      (event.currentTarget as HTMLElement | null)?.releasePointerCapture?.(event.pointerId);
-    }
-    catch {
-      // Synthetic event without active pointer capture.
-    }
+    releasePointer(event.currentTarget as Element | null, event.pointerId);
     if (saturation.value !== startS || value.value !== startV)
       colorState.commit();
   }
@@ -222,12 +214,7 @@ export function useColorArea(options: UseColorAreaOptions = {}) {
       startS = saturation.value;
       startV = value.value;
       gestureRect = element.el.value?.getBoundingClientRect();
-      try {
-        (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-      }
-      catch {
-        // Synthetic event without active pointer capture.
-      }
+      capturePointer(event.currentTarget as Element | null, event.pointerId);
       applyPointer(event);
       getThumbElement?.()?.focus();
     },
@@ -379,9 +366,7 @@ export function useColorAreaThumb(options: UseColorAreaThumbOptions) {
       'data-disabled': area.disabled.value ? '' : undefined,
       'data-readonly': area.readonly.value ? '' : undefined,
       style: positionStyle.value,
-      onKeydown: (event: KeyboardEvent) => {
-        area.onThumbKeydown(event);
-      },
+      onKeydown: area.onThumbKeydown,
     };
   }, element.setRef);
 

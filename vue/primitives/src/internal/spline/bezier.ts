@@ -1,4 +1,5 @@
 import type { Point } from './types';
+import { clamp } from '@robonen/stdlib';
 
 /**
  * Evaluate a cubic bezier (control points `p0..p3`) at parameter `t ∈ [0,1]`
@@ -36,7 +37,7 @@ export function cubicBezier1D(a: number, b: number, c: number, d: number, t: num
  * iterations) and a binary-search fallback, matching the browser implementation.
  */
 export function solveBezierX(x1: number, y1: number, x2: number, y2: number, x: number, epsilon = 1e-6): number {
-  const cx = Math.min(Math.max(x, 0), 1);
+  const cx = clamp(x, 0, 1);
 
   // Identity easing: y === x.
   if (x1 === y1 && x2 === y2)

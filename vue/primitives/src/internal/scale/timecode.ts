@@ -20,6 +20,13 @@ export function framesToSeconds(frames: number, fps: number): number {
 }
 
 /**
+ * Snap a duration in seconds to the nearest frame boundary at `fps`.
+ */
+export function snapToFrame(seconds: number, fps: number): number {
+  return fps > 0 ? framesToSeconds(secondsToFrames(seconds, fps), fps) : seconds;
+}
+
+/**
  * Format an integer frame count as an SMPTE timecode string.
  *
  * Returns `"HH:MM:SS:FF"` for non-drop-frame timecode and `"HH:MM:SS;FF"`

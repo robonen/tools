@@ -35,30 +35,43 @@ function onKeydown(event: KeyboardEvent) {
 <template>
   <div class="demo-stack max-w-sm">
     <div class="demo-card p-4">
-      <label class="flex items-center gap-2 text-sm text-fg-muted">
-        <input v-model="vimKeys" type="checkbox">
-        Use j / k instead of the arrow keys
-      </label>
+      <div class="flex items-center justify-between gap-2">
+        <label class="flex cursor-pointer items-center gap-2 text-sm text-fg">
+          <input v-model="vimKeys" type="checkbox" class="size-4 cursor-pointer rounded accent-accent">
+          <span>Vim bindings (<code class="font-mono text-xs">j</code> / <code class="font-mono text-xs">k</code>)</span>
+        </label>
+        <span class="demo-badge font-mono">
+          {{ vimKeys ? 'j / k' : '↑ / ↓' }}
+        </span>
+      </div>
 
       <ul
         tabindex="0"
-        class="mt-3 rounded-lg border border-border p-1 focus:outline-none focus:ring-2 focus:ring-ring"
+        role="listbox"
+        class="mt-3 flex flex-col gap-0.5 rounded-lg border border-border bg-bg-inset p-1 focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
         aria-label="Folders"
         @keydown="onKeydown"
       >
         <li
           v-for="(item, i) in items"
           :key="item"
-          class="rounded px-2 py-1 text-sm"
-          :class="i === index ? 'bg-accent text-fg-on-accent' : ''"
+          role="option"
+          :aria-selected="i === index"
+          class="flex cursor-pointer items-center justify-between rounded-md px-2.5 py-1.5 text-sm transition-colors"
+          :class="i === index
+            ? 'bg-accent font-medium text-accent-fg'
+            : 'text-fg hover:bg-bg-elevated'"
+          @click="index = i"
         >
-          {{ item }}
+          <span>{{ item }}</span>
+          <span v-if="i === index" class="font-mono text-[11px] opacity-75">active</span>
         </li>
       </ul>
 
-      <p class="mt-3 font-mono text-xs text-fg-subtle">
-        Focus the list and press keys. Last action: {{ lastAction }}
-      </p>
+      <div class="mt-3 flex items-center justify-between text-xs text-fg-subtle">
+        <span>Click list, then press {{ vimKeys ? 'j / k / Home / End' : '↑ / ↓ / Home / End' }}</span>
+        <span class="font-mono text-fg-muted">last: {{ lastAction }}</span>
+      </div>
     </div>
   </div>
 </template>

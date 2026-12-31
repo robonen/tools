@@ -1,6 +1,6 @@
 import { clamp } from '@robonen/stdlib';
 import type { Attrs, Inline, Mark, Marks, Node, Position, Selection, WritekitDocument } from '../model';
-import { blockById, caret, createId, firstBlock, inlineEq, inlineLength, nodeInline } from '../model';
+import { blockById, blockIndex, caret, createId, diffInline, firstBlock, inlineEq, inlineLength, nodeInline, nodeSelection } from '../model';
 import type { Schema } from '../schema';
 import { filterInlineMarks } from '../schema';
 import type { WritekitState } from './writekit-state';
@@ -62,11 +62,25 @@ export class Transaction {
     return this.step({ type: 'replaceInline', blockId, from, to, content });
   }
 
-  /** Replace a block's entire inline content (used by the input flush path). */
+  /**
+   * Sync a block's inline content via minimal diff steps (used by the input
+   * flush path). Emits `insertInline` / `deleteText` / `replaceInline` over only
+   * the changed span so undo history and CRDT ops stay O(Δ) instead of O(M).
+   */
   setBlockContent(blockId: string, content: Inline): this {
     const block = blockById(this.doc, blockId);
-    const length = block ? inlineLength(nodeInline(block)) : 0;
-    return this.step({ type: 'replaceInline', blockId, from: 0, to: length, content });
+    if (!block)
+      return this;
+
+    const diff = diffInline(nodeInline(block), content);
+    if (!diff)
+      return this;
+
+    if (diff.from === diff.to)
+      return this.step({ type: 'insertInline', blockId, offset: diff.from, content: diff.content });
+    if (diff.content.length === 0)
+      return this.step({ type: 'deleteText', blockId, from: diff.from, to: diff.to });
+    return this.step({ type: 'replaceInline', blockId, from: diff.from, to: diff.to, content: diff.content });
   }
 
   addMark(blockId: string, from: number, to: number, mark: Mark): this {
@@ -165,17 +179,39 @@ function clampPoint(point: Position, doc: WritekitDocument): Position | null {
   return { blockId: point.blockId, offset: clamp(point.offset, 0, length) };
 }
 
-function clampSelection(selection: Selection, doc: WritekitDocument): Selection {
-  if (selection.kind === 'node')
-    return selection;
+function defaultSelectionFor(doc: WritekitDocument, schema: Schema, fallback: Selection): Selection {
+  const first = firstBlock(doc);
+  if (!first)
+    return fallback;
+  return schema.nodeSpec(first.type)?.content.kind === 'text' ? caret(first.id, 0) : nodeSelection([first.id]);
+}
 
-  const anchor = clampPoint(selection.anchor, doc);
-  const focus = clampPoint(selection.focus, doc);
-
-  if (!anchor || !focus) {
-    const first = firstBlock(doc);
-    return first ? caret(first.id, 0) : selection;
+function clampSelection(selection: Selection, doc: WritekitDocument, schema: Schema): Selection {
+  if (selection.kind === 'node') {
+    if (selection.ids.length === 0)
+      return selection;
+    let allPresent = true;
+    for (let i = 0; i < selection.ids.length; i++) {
+      if (blockIndex(doc, selection.ids[i]!) === -1) {
+        allPresent = false;
+        break;
+      }
+    }
+    if (allPresent)
+      return selection;
+    const surviving = selection.ids.filter(id => blockIndex(doc, id) !== -1);
+    return surviving.length > 0 ? nodeSelection(surviving) : defaultSelectionFor(doc, schema, nodeSelection([]));
   }
+
+  const collapsed = selection.anchor.blockId === selection.focus.blockId && selection.anchor.offset === selection.focus.offset;
+  const anchor = clampPoint(selection.anchor, doc);
+  const focus = collapsed ? anchor : clampPoint(selection.focus, doc);
+
+  if (!anchor || !focus)
+    return defaultSelectionFor(doc, schema, selection);
+
+  if (anchor.offset === selection.anchor.offset && focus.offset === selection.focus.offset)
+    return selection;
 
   return { kind: 'text', anchor, focus };
 }
@@ -192,7 +228,7 @@ export function applyTransaction(state: WritekitState, tr: Transaction): Writeki
   return {
     ...state,
     doc: tr.doc,
-    selection: clampSelection(tr.selection, tr.doc),
+    selection: clampSelection(tr.selection, tr.doc, state.schema),
     storedMarks,
   };
 }

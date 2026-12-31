@@ -101,19 +101,19 @@ useEventListener('keydown', (e) => {
       <p>The same <code>useCounter</code> running live:</p>
     </div>
     <ClientOnly>
-      <div class="flex items-center gap-3 rounded-lg border border-border bg-bg-subtle p-4">
+      <div class="flex items-center gap-3 rounded-xl border border-border bg-bg-subtle p-4">
         <button
           type="button"
-          class="size-9 rounded-md border border-border bg-bg-elevated text-fg hover:bg-bg-inset focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-40"
+          class="demo-btn size-9 p-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
           :disabled="count <= 0"
           @click="decrement()"
         >
           −
         </button>
-        <span class="min-w-12 text-center text-lg font-medium tabular-nums text-fg">{{ count }}</span>
+        <span class="demo-stat min-w-12 text-center text-xl">{{ count }}</span>
         <button
           type="button"
-          class="size-9 rounded-md border border-border bg-bg-elevated text-fg hover:bg-bg-inset focus:outline-none focus:ring-2 focus:ring-ring disabled:opacity-40"
+          class="demo-btn size-9 p-0 disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
           :disabled="count >= 10"
           @click="increment()"
         >
@@ -121,7 +121,7 @@ useEventListener('keydown', (e) => {
         </button>
         <button
           type="button"
-          class="ml-auto rounded-md px-3 py-1.5 text-sm text-fg-muted hover:text-fg hover:bg-bg-inset focus:outline-none focus:ring-2 focus:ring-ring"
+          class="demo-btn ml-auto"
           @click="reset()"
         >
           Reset

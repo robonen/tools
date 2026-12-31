@@ -1,4 +1,6 @@
 import { findTypeaheadMatch } from '@robonen/stdlib';
+import { useTimeoutFn } from '@robonen/vue';
+import { computed, shallowRef } from 'vue';
 
 export interface UseTypeaheadOptions<Item> {
   /** The items to search, in order. */
@@ -15,23 +17,31 @@ export interface UseTypeaheadOptions<Item> {
  * items starting with it).
  */
 export function useTypeahead<Item>(options: UseTypeaheadOptions<Item>) {
-  let buffer = '';
-  let timer: ReturnType<typeof setTimeout> | undefined;
+  const search = shallowRef('');
+  const isTyping = computed(() => search.value !== '');
+  const clearTimer = useTimeoutFn(() => {
+    search.value = '';
+  }, () => options.timeout ?? 1000, { immediate: false });
 
   /** Adds a typed character and returns the item to move to, if any. */
   function type(char: string, current: Item | undefined): Item | undefined {
-    buffer += char;
-    clearTimeout(timer);
-    timer = setTimeout(() => {
-      buffer = '';
-    }, options.timeout ?? 1000);
+    search.value += char;
+    clearTimer.start();
 
-    return findTypeaheadMatch([...options.items()], buffer, current, options.text);
+    return findTypeaheadMatch([...options.items()], search.value, current, options.text);
   }
 
   /** Whether a key event is a printable character for typeahead (no Ctrl, Alt or Meta). */
   const isTypeaheadKey = (event: KeyboardEvent) =>
     event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey;
 
-  return { type, isTypeaheadKey, reset: () => (buffer = '') };
+  return {
+    isTyping,
+    type,
+    isTypeaheadKey,
+    reset: () => {
+      clearTimer.stop();
+      search.value = '';
+    },
+  };
 }

@@ -37,6 +37,26 @@ export function useListboxOption<V>(options: UseListboxOptionOptions<V>) {
   const selected = computed(() => listbox.isSelected(value()));
   const highlighted = computed(() => listbox.highlighted.value !== undefined && listbox.same(listbox.highlighted.value, value()));
 
+  function onClick(event: MouseEvent): void {
+    if (disabled.value)
+      return;
+
+    options.onSelect?.(event);
+
+    if (!event.defaultPrevented)
+      listbox.select(value(), { reason: 'press', source: 'user', event }, { shift: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
+  }
+
+  function onPointermove(): void {
+    if (!disabled.value && listbox.highlightOnHover() && !highlighted.value)
+      listbox.highlight(value(), false);
+  }
+
+  function setOptionRef(el: unknown): void {
+    element = el instanceof HTMLElement ? el : null;
+    item.bind(element);
+  }
+
   const option = definePart(() => ({
     id: id.value,
     role: 'option',
@@ -45,23 +65,9 @@ export function useListboxOption<V>(options: UseListboxOptionOptions<V>) {
     'data-state': selected.value ? 'checked' : 'unchecked',
     'data-highlighted': highlighted.value ? '' : undefined,
     'data-disabled': disabled.value ? '' : undefined,
-    onClick: (event: MouseEvent) => {
-      if (disabled.value)
-        return;
-
-      options.onSelect?.(event);
-
-      if (!event.defaultPrevented)
-        listbox.select(value(), { reason: 'press', source: 'user', event }, { shift: event.shiftKey, toggle: event.ctrlKey || event.metaKey });
-    },
-    onPointermove: () => {
-      if (!disabled.value && listbox.highlightOnHover() && !highlighted.value)
-        listbox.highlight(value(), false);
-    },
-  }), (el) => {
-    element = el instanceof HTMLElement ? el : null;
-    item.bind(element);
-  });
+    onClick,
+    onPointermove,
+  }), setOptionRef);
 
   return { selected, highlighted, disabled, parts: { option } };
 }

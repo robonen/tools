@@ -1,18 +1,35 @@
 <script setup lang="ts">
-import { computed, onUnmounted, ref } from 'vue';
+import { computed, effectScope, onScopeDispose, ref, watch } from 'vue';
 import { refThrottled } from './index';
 
 const delay = ref(500);
 
 // A high-frequency source the throttled ref will rate-limit.
 const source = ref(0);
-const throttled = refThrottled(source, delay.value);
+const throttled = ref(0);
 
 // Track how often each side actually updates so the savings are visible.
 const sourceUpdates = ref(0);
 const throttledUpdates = ref(0);
 
-let lastThrottled = throttled.value;
+let scope: ReturnType<typeof effectScope> | undefined;
+
+function bindThrottle() {
+  scope?.stop();
+  scope = effectScope();
+  scope.run(() => {
+    const inner = refThrottled(source, delay.value);
+    throttled.value = inner.value;
+    watch(inner, (val) => {
+      throttled.value = val;
+      throttledUpdates.value++;
+    });
+  });
+}
+
+bindThrottle();
+watch(delay, bindThrottle);
+
 const lag = computed(() => source.value - throttled.value);
 
 let timer: ReturnType<typeof setInterval> | undefined;
@@ -21,10 +38,6 @@ const running = ref(false);
 function tick() {
   source.value++;
   sourceUpdates.value++;
-  if (throttled.value !== lastThrottled) {
-    lastThrottled = throttled.value;
-    throttledUpdates.value++;
-  }
 }
 
 function start() {
@@ -44,12 +57,16 @@ function stop() {
 function reset() {
   stop();
   source.value = 0;
+  throttled.value = 0;
   sourceUpdates.value = 0;
   throttledUpdates.value = 0;
-  lastThrottled = throttled.value;
+  bindThrottle();
 }
 
-onUnmounted(stop);
+onScopeDispose(() => {
+  stop();
+  scope?.stop();
+});
 </script>
 
 <template>
@@ -84,7 +101,7 @@ onUnmounted(stop);
         step="100"
         class="w-full accent-accent cursor-pointer"
       >
-      <span class="text-xs text-fg-subtle">Reset to apply a new window</span>
+      <span class="text-xs text-fg-subtle">Applies live — increase window while running to widen the update gap</span>
     </label>
 
     <div class="flex gap-2">

@@ -2,19 +2,19 @@ import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { Tick, TickKind } from '../../../internal/scale';
 import type { TimeRulerDirection, TimeRulerMode } from './utils';
-import { clamp } from '@robonen/stdlib';
-import { useControllable, useElementSize } from '@robonen/vue';
+import { clamp, round } from '@robonen/stdlib';
+import { useControllable, useElementSize, useTimeoutFn } from '@robonen/vue';
 import {
   computed,
   isReadonly as isReadonlyRef,
   isRef,
-  onScopeDispose,
   readonly,
   shallowRef,
   toValue,
   watch,
 } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, useElement } from '../../../core/parts';
 import { usePointerDrag } from '../../../internal/pointer-drag';
 import { useScale } from '../../../internal/scale';
@@ -22,19 +22,6 @@ import { useDirection } from '../../../utilities/config-provider/useDirection';
 import { formatTimeForMode, modeToTickKind, tickFormatFor } from './utils';
 
 export type TimeRulerChangeReason = 'pan' | 'zoom' | 'keyboard' | 'wheel' | 'bounds' | 'api' | 'reset';
-
-const VISUALLY_HIDDEN_STYLE = Object.freeze({
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  padding: '0',
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: '0',
-});
 
 export interface UseTimeRulerOptions {
   /** Controlled left-edge time in seconds (`v-model:offset`). */
@@ -385,8 +372,8 @@ export function useTimeRuler(options: UseTimeRulerOptions = {}) {
       element: () => element.el.value,
       disabled: () => disabled.value,
       state: () => ({
-        offset: Math.round(offset.value * 1000) / 1000,
-        zoom: Math.round(zoom.value * 100) / 100,
+        offset: round(offset.value, 3),
+        zoom: round(zoom.value, 2),
         duration: duration.value,
         fps: fps.value,
         mode: mode.value,
@@ -592,31 +579,21 @@ export function useTimeRulerScreenReaderSummary(options: UseTimeRulerScreenReade
     message.value = fmt(view);
   }
 
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  const summaryTimer = useTimeoutFn(announce, () => toValue(options.settleDelay) ?? 400, { immediate: false });
   watch(
     () => [ruler.offset.value, ruler.zoom.value, ruler.mode.value, ruler.fps.value] as const,
     () => {
-      if (timer !== null)
-        clearTimeout(timer);
-      const delay = toValue(options.settleDelay) ?? 400;
-      timer = setTimeout(() => {
-        timer = null;
-        announce();
-      }, delay);
+      summaryTimer.stop();
+      summaryTimer.start();
     },
     { immediate: true },
   );
-
-  onScopeDispose(() => {
-    if (timer !== null)
-      clearTimeout(timer);
-  });
 
   const summary = definePart(() => ({
     role: 'status' as const,
     'aria-live': 'polite' as const,
     'aria-atomic': 'true' as const,
-    style: VISUALLY_HIDDEN_STYLE,
+    style: HIDDEN_STYLE,
   }), element.setRef);
 
   return {

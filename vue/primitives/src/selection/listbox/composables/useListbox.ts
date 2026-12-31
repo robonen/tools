@@ -1,14 +1,16 @@
 import type { ChangeDetails, ChangeInit, Keymap } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
-import type { RovingAction } from '../../../core/behaviors/useRovingFocus';
+import type { RovingAction } from '../../../core/behaviors/rovingStep';
 import type { SelectionBehavior, SelectionBy } from '../../../core/behaviors/useListSelection';
 import { getAccessibleName } from '@robonen/platform/browsers';
+import { toArray } from '@robonen/stdlib';
 import { useId, useKeymap } from '@robonen/vue';
 import { computed, nextTick, shallowRef, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { toFormValue } from '../../../core/behaviors/useFormControl';
 import { useCollection } from '../../../core/behaviors/useCollection';
 import { useListSelection } from '../../../core/behaviors/useListSelection';
+import { resolveRovingStep } from '../../../core/behaviors/rovingStep';
 import { useTypeahead } from '../../../core/behaviors/useTypeahead';
 import { definePart, useElement } from '../../../core/parts';
 import { useDirection } from '../../../utilities/config-provider/useDirection';
@@ -163,22 +165,7 @@ export function useListbox<V = unknown>(options: UseListboxOptions<V> = {}) {
     return selection.select(value, details, modifiers.toggle);
   }
 
-  function stepOf(action: RovingAction): -1 | 1 | 'first' | 'last' | undefined {
-    if (action === 'first' || action === 'last')
-      return action;
-
-    const horizontal = action === 'left' || action === 'right';
-
-    if (horizontal !== (orientation.value === 'horizontal'))
-      return undefined;
-
-    if (horizontal) {
-      const forward = action === 'right';
-      return (dir.value === 'rtl' ? !forward : forward) ? 1 : -1;
-    }
-
-    return action === 'down' ? 1 : -1;
-  }
+  const stepOf = (action: RovingAction) => resolveRovingStep(action, orientation.value, dir.value);
 
   function move(step: -1 | 1 | 'first' | 'last'): V | undefined {
     const keys = collection.enabledKeys();
@@ -331,7 +318,7 @@ export function useListbox<V = unknown>(options: UseListboxOptions<V> = {}) {
     })),
     actions: {
       setValue: (value: V) => selection.multiple.value
-        ? selection.set(Array.isArray(value) ? value : [value], { reason: 'press', source: 'agent' })
+        ? selection.set(toArray(value), { reason: 'press', source: 'agent' })
         : selectOption(value, { reason: 'press', source: 'agent' }),
     },
   });

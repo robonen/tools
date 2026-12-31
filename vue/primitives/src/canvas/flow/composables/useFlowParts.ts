@@ -19,12 +19,13 @@ import type {
   XYPosition,
 } from './types';
 import type { MarqueeRect } from './useMarquee';
+import { capturePointer, releasePointer } from '@robonen/platform/browsers';
 import { clamp } from '@robonen/stdlib';
-import { useElementBounding, useEventListener, useResizeObserver } from '@robonen/vue';
+import { useElementBounding, useEventListener, useRafCoalesce, useResizeObserver } from '@robonen/vue';
 import { computed, nextTick, onBeforeUnmount, onMounted, onScopeDispose, toValue, watch, watchEffect } from 'vue';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, useElement } from '../../../core/parts';
 import { provideFlowNodeContext, useFlowContext, useFlowNodeContext } from './context';
-import { capturePointer, releasePointer } from './dom';
 import { getBezierPath, getMarkerId, getSmoothStepPath, getStepPath, getStraightPath } from './edge-paths';
 import { useConnection } from './useConnection';
 import { useFlow } from './useFlow';
@@ -41,19 +42,6 @@ import {
   getNodesBounds,
   visibleFlowRect,
 } from './utils';
-
-const VISUALLY_HIDDEN_STYLE: CSSProperties = {
-  position: 'absolute',
-  border: '0',
-  width: '1px',
-  height: '1px',
-  padding: '0',
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  whiteSpace: 'nowrap',
-  wordWrap: 'normal',
-};
 
 // ── FlowPane ─────────────────────────────────────────────────────────────────
 
@@ -151,7 +139,7 @@ export function useFlowPane(options: UseFlowPaneOptions = {}): UseFlowPaneReturn
     'data-flow-status': '',
     'aria-live': 'polite',
     'aria-atomic': 'true',
-    style: VISUALLY_HIDDEN_STYLE,
+    style: HIDDEN_STYLE,
   }));
 
   return {
@@ -1130,13 +1118,8 @@ export function useFlowNodeResizer(options: UseFlowNodeResizerOptions = {}): Use
   let startH = 0;
   let startX = 0;
   let startY = 0;
-  let lastEvent: PointerEvent | null = null;
-  let rafId: number | null = null;
 
-  function flush(): void {
-    rafId = null;
-    if (!lastEvent)
-      return;
+  const raf = useRafCoalesce<[PointerEvent]>((event) => {
     const node = nodeCtx.node.value;
     if (!node)
       return;
@@ -1148,8 +1131,8 @@ export function useFlowNodeResizer(options: UseFlowNodeResizerOptions = {}): Use
     const keepAspectRatio = toValue(options.keepAspectRatio) ?? false;
 
     const zoom = ctx.viewport.value.zoom || 1;
-    const dx = (lastEvent.clientX - startClientX) / zoom;
-    const dy = (lastEvent.clientY - startClientY) / zoom;
+    const dx = (event.clientX - startClientX) / zoom;
+    const dy = (event.clientY - startClientY) / zoom;
     const ratio = startH === 0 ? 1 : startW / startH;
 
     let w = startW;
@@ -1182,24 +1165,18 @@ export function useFlowNodeResizer(options: UseFlowNodeResizerOptions = {}): Use
       y = startY + (startH - h);
 
     ctx.updateNode(node.id, { width: w, height: h, position: { x, y } });
-  }
+  });
 
   function onMove(event: PointerEvent): void {
     if (event.pointerId !== pointerId)
       return;
-    lastEvent = event;
-    if (rafId === null)
-      rafId = requestAnimationFrame(flush);
+    raf.schedule(event);
   }
 
   function onUp(event: PointerEvent): void {
     if (event.pointerId !== pointerId)
       return;
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    flush();
+    raf.flush();
     releasePointer(activeEl, event.pointerId);
     globalThis.removeEventListener?.('pointermove', onMove);
     globalThis.removeEventListener?.('pointerup', onUp);
@@ -1232,8 +1209,6 @@ export function useFlowNodeResizer(options: UseFlowNodeResizerOptions = {}): Use
   }
 
   onScopeDispose(() => {
-    if (rafId !== null)
-      cancelAnimationFrame(rafId);
     globalThis.removeEventListener?.('pointermove', onMove);
     globalThis.removeEventListener?.('pointerup', onUp);
   });

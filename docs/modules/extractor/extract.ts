@@ -13,11 +13,13 @@
 import { basename, dirname, relative, resolve } from 'node:path';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import { Node, Project, SyntaxKind, ts } from 'ts-morph';
-import type { ClassDeclaration, FunctionDeclaration, InterfaceDeclaration, JSDoc, JSDocTag, MethodDeclaration, PropertyDeclaration, PropertySignature, SourceFile, TypeAliasDeclaration, VariableDeclaration } from 'ts-morph';
+import type { ClassDeclaration, FunctionDeclaration, InterfaceDeclaration, JSDoc, JSDocTag, MethodDeclaration, PropertyDeclaration, PropertySignature, SourceFile, Type, TypeAliasDeclaration, VariableDeclaration } from 'ts-morph';
 import type {
   CategoryMeta,
+  ComponentComposableMeta,
   ComponentMeta,
   ComponentPartMeta,
+  ComposablePartMeta,
   DocSection,
   DocsMetadata,
   EmitMeta,
@@ -90,6 +92,7 @@ const PACKAGES: PackageConfig[] = [
   { path: 'vue/toolkit', slug: 'vue', kind: 'api', group: 'vue' },
   { path: 'vue/writekit', slug: 'writekit', kind: 'api', group: 'vue' },
   { path: 'vue/primitives', slug: 'primitives', kind: 'components', group: 'vue' },
+  { path: 'vue/verify', slug: 'verify', kind: 'api', group: 'vue' },
   // ── configs ──
   { path: 'configs/eslint', slug: 'eslint', kind: 'guide', group: 'configs', guideSources: ['README.md', 'rules/*.md'] },
   { path: 'configs/tsconfig', slug: 'tsconfig', kind: 'guide', group: 'configs', guideSources: ['README.md'] },
@@ -773,14 +776,20 @@ function resolveEntryPoints(pkgDir: string, exportsField: Record<string, unknown
   return entryPoints;
 }
 
+function resolveTsConfig(pkgDir: string): string | undefined {
+  const srcConfig = resolve(pkgDir, 'tsconfig.src.json');
+  if (existsSync(srcConfig)) return srcConfig;
+  const rootConfig = resolve(pkgDir, 'tsconfig.json');
+  return existsSync(rootConfig) ? rootConfig : undefined;
+}
+
 function buildApiCategories(pkgDir: string): CategoryMeta[] {
   const pkgJson = JSON.parse(readFileSync(resolve(pkgDir, 'package.json'), 'utf-8'));
   const entryPoints = resolveEntryPoints(pkgDir, pkgJson.exports ?? {});
   if (entryPoints.length === 0) return [];
 
-  const tsconfigPath = resolve(pkgDir, 'tsconfig.json');
   const project = new Project({
-    tsConfigFilePath: existsSync(tsconfigPath) ? tsconfigPath : undefined,
+    tsConfigFilePath: resolveTsConfig(pkgDir),
     skipAddingFilesFromTsConfig: true,
   });
 
@@ -872,9 +881,8 @@ function extractScriptBlock(sfc: string, setup: boolean): string {
  */
 function buildSfcProject(pkgDir: string): Project {
   const srcDir = resolve(pkgDir, 'src');
-  const tsconfigPath = resolve(pkgDir, 'tsconfig.json');
   const project = new Project({
-    tsConfigFilePath: existsSync(tsconfigPath) ? tsconfigPath : undefined,
+    tsConfigFilePath: resolveTsConfig(pkgDir),
     skipAddingFilesFromTsConfig: true,
   });
 
@@ -1101,12 +1109,229 @@ function roleFromName(componentName: string, base: string): string {
   return role || 'Root';
 }
 
+const SKIP_COMPOSABLE_RE = /(?:Context|InteractionState|IsUsingKeyboard|CommandStates)$/;
+
+/** Read the set of Vapor-ready relative folders (`forms/switch`, …) from `vapor.config.ts`, if present. */
+function loadVaporFolders(pkgDir: string): Set<string> {
+  const cfgPath = resolve(pkgDir, 'vapor.config.ts');
+  if (!existsSync(cfgPath)) return new Set();
+  const src = readFileSync(cfgPath, 'utf-8');
+  const block = src.match(/VAPOR_COMPONENTS[^=]*=\s*\[([\s\S]*?)\]/);
+  if (!block) return new Set();
+  const folders = new Set<string>();
+  for (const m of block[1]!.matchAll(/['"]([^'"]+)['"]/g))
+    folders.add(m[1]!);
+  return folders;
+}
+
+/** Expand an object type's own/inherited properties (skipping built-in node_modules members). */
+function expandObjectProperties(type: Type, location: Node): PropertyMeta[] {
+  if (
+    type.isUnion()
+    || type.isIntersection()
+    || type.isArray()
+    || type.isTuple()
+    || type.getCallSignatures().length > 0
+    || !type.isObject()
+  ) {
+    return [];
+  }
+
+  const symbol = type.getAliasSymbol() ?? type.getSymbol();
+  const decl = symbol?.getDeclarations()?.[0];
+  if (decl && decl.getSourceFile().isInNodeModules())
+    return [];
+
+  const props: PropertyMeta[] = [];
+  for (const prop of type.getProperties()) {
+    const propDecl = prop.getDeclarations()?.[0];
+    if (propDecl && propDecl.getSourceFile().isInNodeModules())
+      continue;
+
+    const typeNode = propDecl && Node.isTyped(propDecl) ? propDecl.getTypeNode() : undefined;
+    const holder = propDecl && Node.isVariableDeclaration(propDecl) ? propDecl.getVariableStatement() ?? propDecl : propDecl;
+    const jsdocs = holder && Node.isJSDocable(holder) ? holder.getJsDocs() : [];
+    const tags = getJsDocTags(jsdocs);
+
+    props.push({
+      name: prop.getName(),
+      type: cleanType(typeNode?.getText() ?? prop.getTypeAtLocation(location).getText(location, TYPE_TEXT_FLAGS)),
+      description: getDescription(jsdocs, tags),
+      optional: Boolean(propDecl && Node.isQuestionTokenable(propDecl) && propDecl.hasQuestionToken()),
+      defaultValue: getTagValue(tags, 'default') || null,
+      readonly: Boolean(propDecl && Node.isReadonlyable(propDecl) && propDecl.isReadonly()),
+    });
+  }
+
+  return props;
+}
+
+/**
+ * Extract public L2 composables (`use<Name>`, `use<Name><Part>`, …) exported
+ * from `<dir>/index.ts` using the typed `sfcProject`.
+ */
+function extractComponentComposables(dir: string, base: string, sfcProject?: Project): ComponentComposableMeta[] {
+  if (!sfcProject) return [];
+  const indexSf = sfcProject.getSourceFile(resolve(dir, 'index.ts'));
+  if (!indexSf) return [];
+
+  const out: ComponentComposableMeta[] = [];
+
+  for (const [exportName, decls] of indexSf.getExportedDeclarations()) {
+    if (!/^use[A-Z]/.test(exportName) || SKIP_COMPOSABLE_RE.test(exportName))
+      continue;
+
+    const decl = decls[0];
+    if (!decl) continue;
+
+    // Resolve function declaration or `const useX = (...) => ...`
+    let fnNode: FunctionDeclaration | VariableDeclaration | undefined;
+    if (Node.isFunctionDeclaration(decl)) {
+      fnNode = decl;
+    }
+    else if (Node.isVariableDeclaration(decl)) {
+      fnNode = decl;
+    }
+    if (!fnNode) continue;
+
+    const holder = Node.isVariableDeclaration(fnNode) ? fnNode.getVariableStatement() ?? fnNode : fnNode;
+    const jsdocs = Node.isJSDocable(holder) ? holder.getJsDocs() : [];
+    const tags = getJsDocTags(jsdocs);
+    const description = getDescription(jsdocs, tags);
+    const examples = getExamples(tags);
+
+    let signature: string;
+    let options: PropertyMeta[] = [];
+    let params: ParamMeta[] = [];
+    let returnType: Type | undefined;
+
+    if (Node.isFunctionDeclaration(fnNode)) {
+      returnType = fnNode.getReturnType();
+      signature = formatComposableSignature(fnNode, exportName, returnType);
+
+      const rawParams = fnNode.getParameters();
+      if (rawParams.length >= 1) {
+        const first = rawParams[0]!;
+        const firstTypeText = first.getTypeNode()?.getText() ?? '';
+        const isOptionsParam = first.getName() === 'options' || /Options\b/.test(firstTypeText);
+        const firstType = first.getType().getNonNullableType();
+        const expanded = isOptionsParam ? expandObjectProperties(firstType, first) : [];
+        if (expanded.length > 0) {
+          options = expanded;
+          if (rawParams.length > 1)
+            params = extractParams(tags, fnNode).slice(1);
+        }
+        else {
+          params = extractParams(tags, fnNode);
+        }
+      }
+    }
+    else {
+      const callSig = fnNode.getType().getCallSignatures()[0];
+      if (!callSig) continue;
+      returnType = callSig.getReturnType();
+      signature = `function ${exportName}${cleanType(fnNode.getType().getText(fnNode, TYPE_TEXT_FLAGS))}`;
+    }
+
+    if (!returnType) continue;
+
+    // Detect which local `definePart(build, setRef)` variables bind a DOM ref.
+    const refPartVars = new Set<string>(['input']);
+    for (const vd of fnNode.getDescendantsOfKind(SyntaxKind.VariableDeclaration)) {
+      const init = vd.getInitializer();
+      if (init && Node.isCallExpression(init) && init.getExpression().getText() === 'definePart' && init.getArguments().length >= 2)
+        refPartVars.add(vd.getName());
+    }
+
+    const allReturns = expandObjectProperties(returnType, fnNode);
+    const returns = allReturns.filter(p => p.name !== 'parts');
+    const parts: ComposablePartMeta[] = [];
+
+    const partsSymbol = returnType.getProperty('parts');
+    if (partsSymbol) {
+      const partsType = partsSymbol.getTypeAtLocation(fnNode).getNonNullableType();
+      for (const partProp of partsType.getProperties()) {
+        const partDecl = partProp.getDeclarations()?.[0];
+        const partName = partProp.getName();
+        let hasRef = refPartVars.has(partName);
+        if (!hasRef && partDecl && Node.isPropertyAssignment(partDecl)) {
+          const initText = partDecl.getInitializer()?.getText() ?? '';
+          if (refPartVars.has(initText) || initText.endsWith('.input'))
+            hasRef = true;
+        }
+        parts.push({
+          name: partName,
+          hasRef,
+          description: describeDecl(partDecl),
+        });
+      }
+    }
+
+    out.push({
+      name: exportName,
+      description,
+      signature,
+      examples,
+      options,
+      params,
+      returns,
+      parts,
+    });
+  }
+
+  // Order: exact `use${base}` first, then `use${base}Root`, then composables
+  // that expose `parts` or start with `use${base}`, then remaining helpers.
+  const rank = (c: ComponentComposableMeta): number => {
+    if (c.name === `use${base}`) return 0;
+    if (c.name === `use${base}Root`) return 1;
+    if (c.name.startsWith(`use${base}`) && c.parts.length > 0) return 2;
+    if (c.parts.length > 0) return 3;
+    if (c.name.startsWith(`use${base}`)) return 4;
+    return 5;
+  };
+
+  return out.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+function formatComposableSignature(fnNode: FunctionDeclaration, fnName: string, returnType: Type): string {
+  const tps = fnNode.getTypeParameters();
+  const tpStr = tps.length > 0 ? `<${tps.map(tp => cleanType(tp.getText())).join(', ')}>` : '';
+  const paramStr = fnNode.getParameters().map((p) => {
+    const optional = p.isOptional() || p.hasInitializer();
+    const typeText = cleanType(p.getTypeNode()?.getText() ?? p.getType().getText(p, TYPE_TEXT_FLAGS));
+    return `${p.getName()}${optional ? '?' : ''}: ${typeText}`;
+  }).join(', ');
+  const retText = cleanType(fnNode.getReturnTypeNode()?.getText() ?? UseReturnLabel(fnName, returnType, fnNode));
+  const typeArgNames = tps.length > 0 && !retText.includes('<') && fnNode.getSourceFile().getTypeAlias(retText)?.getTypeParameters().length === tps.length
+    ? `<${tps.map(tp => tp.getName()).join(', ')}>`
+    : '';
+  return `function ${fnName}${tpStr}(${paramStr}): ${retText}${typeArgNames}`;
+}
+
+function UseReturnLabel(fnName: string, returnType: Type, location: Node): string {
+  const alias = returnType.getAliasSymbol()?.getName();
+  if (alias) return alias;
+  const expectedAlias = `${fnName.charAt(0).toUpperCase()}${fnName.slice(1)}Return`;
+  const sf = location.getSourceFile();
+  if (sf.getTypeAlias(expectedAlias) || sf.getInterface(expectedAlias))
+    return expectedAlias;
+  const raw = cleanType(returnType.getText(location, TYPE_TEXT_FLAGS));
+  return raw.length > 90 ? `{ ${returnType.getProperties().map(p => p.getName()).join(', ')} }` : raw;
+}
+
 /**
  * Build a single component group from its directory, or `null` when the dir is
  * not a component group (no `.vue`). `category` is the display label; `entryPoint`
  * is the package subpath (e.g. `./forms/checkbox`).
  */
-function buildComponentAt(dir: string, slug: string, category: string, entryPoint: string, sfcProject?: Project): ComponentMeta | null {
+function buildComponentAt(
+  dir: string,
+  slug: string,
+  category: string,
+  entryPoint: string,
+  sfcProject?: Project,
+  vapor = false,
+): ComponentMeta | null {
   // A component group is any dir that ships at least one .vue file, either
   // next to its index.ts (legacy layout) or in `components/` (layered layout:
   // `composables/` + `components/`, with only index.ts and demo.vue at the top).
@@ -1161,13 +1386,22 @@ function buildComponentAt(dir: string, slug: string, category: string, entryPoin
     parts.push({ name, role, description, props, emits, exposes });
   }
 
+  // Keep `Root` at the top even when `index.ts` exports are alphabetized.
+  parts.sort((a, b) => (a.role === 'Root' ? -1 : b.role === 'Root' ? 1 : 0));
+
+  const composables = extractComponentComposables(dir, base, sfcProject);
+  if (!groupDescription && composables[0]?.description)
+    groupDescription = composables[0].description;
+
   return {
     name: base,
     slug,
     category,
     description: groupDescription,
     entryPoint,
+    vapor,
     parts,
+    composables,
     hasDemo: existsSync(resolve(dir, 'demo.vue')),
     demoSource: '', // loaded lazily client-side via #docs/demo-sources
     sourcePath: relative(ROOT, dir),
@@ -1179,6 +1413,7 @@ function buildComponents(pkgDir: string): ComponentMeta[] {
   if (!existsSync(srcDir)) return [];
 
   const sfcProject = buildSfcProject(pkgDir);
+  const vaporFolders = loadVaporFolders(pkgDir);
   const components: ComponentMeta[] = [];
 
   // Components live one level deep, in category folders: src/<category>/<component>/.
@@ -1192,19 +1427,21 @@ function buildComponents(pkgDir: string): ComponentMeta[] {
       // A known category folder — each child dir is a component group.
       for (const compEntry of readdirSync(catDir, { withFileTypes: true })) {
         if (!compEntry.isDirectory()) continue;
+        const relFolder = `${catEntry.name}/${compEntry.name}`;
         const c = buildComponentAt(
           resolve(catDir, compEntry.name),
           compEntry.name,
           label,
-          `./${catEntry.name}/${compEntry.name}`,
+          `./${relFolder}`,
           sfcProject,
+          vaporFolders.has(relFolder),
         );
         if (c) components.push(c);
       }
     }
     else {
       // Backward-compat: a flat component dir directly under src.
-      const c = buildComponentAt(catDir, catEntry.name, 'Other', `./${catEntry.name}`, sfcProject);
+      const c = buildComponentAt(catDir, catEntry.name, 'Other', `./${catEntry.name}`, sfcProject, vaporFolders.has(catEntry.name));
       if (c) components.push(c);
     }
   }
@@ -1292,6 +1529,125 @@ function humanizeTitle(slug: string): string {
  *    filename prefix (`02-concepts.vue`); titles come from `<!-- title: … -->`
  *    or the humanized filename.
  */
+/** Decode the handful of HTML entities commonly used inside Vue doc templates. */
+function decodeDocEntities(text: string): string {
+  return text
+    .replaceAll('&amp;', '&')
+    .replaceAll('&lt;', '<')
+    .replaceAll('&gt;', '>')
+    .replaceAll('&quot;', '"')
+    .replaceAll('&#39;', '\'')
+    .replaceAll('&nbsp;', ' ')
+    .replaceAll('&rarr;', '→')
+    .replaceAll('&larr;', '←')
+    .replaceAll('&mdash;', '—')
+    .replaceAll('&ndash;', '–');
+}
+
+/**
+ * Extract a concise, LLM-friendly Markdown digest from a hand-authored `.vue`
+ * doc page so MCP tools (`search_docs`, `get_doc`) and `/md/*` can index and
+ * return prose sections (like Agent Bridge, Flow Graphs, Writekit Playground).
+ */
+function extractVueDocDigest(src: string, fallbackTitle: string): { summary: string; markdown: string } {
+  // Collect named template-literal snippets declared in `<script setup>` (e.g. `const setupSnippet = \`...\`;`).
+  const snippets = new Map<string, string>();
+  const scriptMatch = src.match(/<script\b[^>]*>([\s\S]*?)<\/script>/);
+  if (scriptMatch) {
+    const snippetRe = /const\s+(\w+)\s*=\s*`([\s\S]*?)`/g;
+    for (const m of scriptMatch[1]!.matchAll(snippetRe)) {
+      const code = m[2]!.trim();
+      if (code.length > 0 && code.length < 4000)
+        snippets.set(m[1]!, code);
+    }
+  }
+
+  const tplMatch = src.match(/<template>([\s\S]*)<\/template>/);
+  if (!tplMatch)
+    return { summary: '', markdown: `# ${fallbackTitle}\n` };
+
+  let body = tplMatch[1]!
+    .replaceAll(/<!--[\s\S]*?-->/g, '')
+    .replaceAll(/<svg\b[\s\S]*?<\/svg>/gi, '')
+    .replaceAll(/<style\b[\s\S]*?<\/style>/gi, '');
+
+  // Replace `<DocsCode :code="fooSnippet" ... />` with fenced code blocks.
+  body = body.replaceAll(/<DocsCode\b([^>]*)\/>/g, (_all, attrs: string) => {
+    const langMatch = attrs.match(/\blang="([^"]+)"/);
+    const lang = langMatch?.[1] ?? 'ts';
+    const refMatch = attrs.match(/:code="(\w+)"/);
+    if (refMatch && snippets.has(refMatch[1]!))
+      return `\n\n\`\`\`${lang}\n${snippets.get(refMatch[1]!)}\n\`\`\`\n\n`;
+    const litMatch = attrs.match(/\bcode="([^"]+)"/);
+    if (litMatch)
+      return `\n\n\`\`\`${lang}\n${decodeDocEntities(litMatch[1]!)}\n\`\`\`\n\n`;
+    return '';
+  });
+
+  // Preserve structural headings, paragraphs, list items, and inline code.
+  body = body
+    .replaceAll(/<h1\b[^>]*>([\s\S]*?)<\/h1>/gi, '\n\n# $1\n\n')
+    .replaceAll(/<h2\b[^>]*>([\s\S]*?)<\/h2>/gi, '\n\n## $1\n\n')
+    .replaceAll(/<h3\b[^>]*>([\s\S]*?)<\/h3>/gi, '\n\n### $1\n\n')
+    .replaceAll(/<li\b[^>]*>([\s\S]*?)<\/li>/gi, '\n- $1')
+    .replaceAll(/<p\b[^>]*>([\s\S]*?)<\/p>/gi, '\n\n$1\n\n')
+    .replaceAll(/<code\b[^>]*>([\s\S]*?)<\/code>/gi, '`$1`')
+    .replaceAll(/<strong\b[^>]*>([\s\S]*?)<\/strong>/gi, '**$1**')
+    .replaceAll(/<br\s*\/?>/gi, '\n');
+
+  // Drop remaining HTML/Vue tags and mustache interpolations from interactive demos.
+  const lines = decodeDocEntities(
+    body
+      .replaceAll(/<[^>]+>/g, ' ')
+      .replaceAll(/\{\{[\s\S]*?\}\}/g, ''),
+  )
+    .split('\n')
+    .map(l => (l.startsWith('```') ? l : l.replaceAll(/[ \t]+/g, ' ').trim()));
+
+  // Collapse excessive blank lines while preserving fenced code blocks.
+  const out: string[] = [];
+  let inFence = false;
+  let prevBlank = true;
+  for (const line of lines) {
+    if (line.startsWith('```')) {
+      inFence = !inFence;
+      out.push(line);
+      prevBlank = false;
+      continue;
+    }
+    if (inFence) {
+      out.push(line);
+      continue;
+    }
+    if (line.length === 0) {
+      if (!prevBlank) {
+        out.push('');
+        prevBlank = true;
+      }
+      continue;
+    }
+    // Skip tiny UI-only button labels or stray punctuation fragments from interactive playgrounds.
+    if (line.length <= 2 && !line.startsWith('#'))
+      continue;
+    out.push(line);
+    prevBlank = false;
+  }
+
+  const markdown = out.join('\n').trim();
+  const isProseLine = (l: string) =>
+    l.length > 35
+    && !l.startsWith('#')
+    && !l.startsWith('```')
+    && !l.startsWith('-')
+    && !/^[@:v]/.test(l)
+    && !l.includes('="')
+    && !l.includes('=>');
+  const firstPara = out.find(isProseLine) ?? '';
+  const summary = firstPara.replaceAll(/[`*]/g, '').slice(0, 220);
+
+  return { summary, markdown };
+}
+
 function buildDocSections(pkgDir: string): DocSection[] {
   const docsDir = resolve(pkgDir, 'docs');
   if (!existsSync(docsDir)) return [];
@@ -1321,8 +1677,17 @@ function buildDocSections(pkgDir: string): DocSection[] {
     const slug = isIntro ? 'introduction' : slugify(rawName);
     const title = readDocDirective(src, 'title')
       ?? (isIntro ? 'Introduction' : humanizeTitle(rawName));
+    const { summary, markdown } = extractVueDocDigest(src, title);
 
-    sections.push({ title, slug, order, isIntro, sourcePath: relative(ROOT, full) });
+    sections.push({
+      title,
+      slug,
+      order,
+      isIntro,
+      sourcePath: relative(ROOT, full),
+      summary: summary || undefined,
+      markdown: markdown || undefined,
+    });
   }
 
   return sections.sort((a, b) => a.order - b.order || a.title.localeCompare(b.title));
@@ -1386,7 +1751,8 @@ export function extract(): DocsMetadata {
     }
     else if (pkg.kind === 'components') {
       const partCount = pkg.components.reduce((s, c) => s + c.parts.length, 0);
-      summary = `${pkg.components.length} components / ${partCount} parts`;
+      const compCount = pkg.components.reduce((s, c) => s + c.composables.length, 0);
+      summary = `${pkg.components.length} components / ${partCount} parts / ${compCount} composables`;
     }
     else {
       summary = `${pkg.sections.length} sections`;

@@ -15,12 +15,23 @@ function markAllowedAtFocus(state: WritekitState, type: string): boolean {
 }
 
 function excludedTypes(state: Parameters<Command>[0], type: string): readonly string[] {
-  const excludes = state.schema.markSpec(type)?.excludes;
+  const selfExcludes = state.schema.markSpec(type)?.excludes;
+  const result = new Set<string>();
 
-  if (excludes === '_all')
-    return state.registry.listMarks().map(def => def.type).filter(other => other !== type);
+  for (const def of state.registry.listMarks()) {
+    const other = def.type;
+    if (other === type)
+      continue;
+    if (selfExcludes === '_all' || (Array.isArray(selfExcludes) && selfExcludes.includes(other))) {
+      result.add(other);
+      continue;
+    }
+    const otherExcludes = def.spec.excludes;
+    if (otherExcludes === '_all' || (Array.isArray(otherExcludes) && otherExcludes.includes(type)))
+      result.add(other);
+  }
 
-  return excludes ?? [];
+  return [...result];
 }
 
 /**
@@ -93,9 +104,12 @@ export function addMark(type: string, attrs?: Attrs): Command {
 
     if (dispatch) {
       const { from, to } = orderedSelection(sel, state.doc);
-      dispatch(createTransaction(state)
-        .addMark(from.blockId, from.offset, to.offset, attrs ? { type, attrs } : { type })
-        .setSelection(sel));
+      const tr = createTransaction(state);
+      for (const ex of excludedTypes(state, type))
+        tr.removeMark(from.blockId, from.offset, to.offset, { type: ex });
+      tr.addMark(from.blockId, from.offset, to.offset, attrs ? { type, attrs } : { type })
+        .setSelection(sel);
+      dispatch(tr);
     }
 
     return true;

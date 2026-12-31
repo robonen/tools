@@ -8,20 +8,25 @@ export interface WritekitBlockGutterProps {
   hideDelay?: number;
   /** Characters of the dragged block's text shown in the default ghost. @default 40 */
   ghostLength?: number;
+  /** Accessible label for the gutter toolbar. @default 'Block actions' */
+  label?: string;
 }
+
+const DEFAULT_PIN_OWNER = Symbol('default-gutter-pin');
 </script>
 
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue';
-import { useTimeoutFn } from '@robonen/vue';
+import { shallowEqualArray } from '@robonen/stdlib';
+import { useEventListener, useTimeoutFn } from '@robonen/vue';
+import type { Measurable } from '@robonen/primitives';
 import { PopperContent, PopperRoot, Portal } from '@robonen/primitives';
 import { blockById, nodeText } from '../../../model';
 import { useWritekitContext } from '../../context';
-import { useEventListener } from '../../composables';
 import { useBlockDrag } from '../../dnd';
 import { provideBlockGutterContext } from './context';
 
-const { sideOffset = 8, hideDelay = 150, ghostLength = 40 } = defineProps<WritekitBlockGutterProps>();
+const { sideOffset = 8, hideDelay = 150, ghostLength = 40, label = 'Block actions' } = defineProps<WritekitBlockGutterProps>();
 
 defineSlots<{
   /** The gutter's controls: `WritekitBlockInserter`, `WritekitBlockHandle`, or your own. */
@@ -34,21 +39,24 @@ const ctx = useWritekitContext();
 const drag = useBlockDrag(ctx);
 
 const hoveredId = ref<string | null>(null);
+const pinOwners = new Set<symbol>();
 const pinned = ref(false);
 const overGutter = ref(false);
+let lastPointerTarget: EventTarget | null = null;
 
-const block = computed(() => (hoveredId.value ? blockById(ctx.state.value.doc, hoveredId.value) : null));
+// Subscribe to `docBlocks` (not `ctx.state`) so selection-only moves don't re-evaluate.
+const block = computed(() => {
+  const id = hoveredId.value;
+  if (!id)
+    return null;
+  void ctx.docBlocks.value;
+  return blockById(ctx.writekit.state.doc, id);
+});
 const visible = computed(() => block.value !== null && ctx.config.editable && drag.session.value === null);
 
 /** How much of an atom (image, divider) the controls line up with: its top band, not its middle. */
 const ATOM_BAND = 40;
 
-/**
- * The block's first line: the controls sit centred on it, whatever the
- * block's height — a one-line paragraph, a tall heading, a ten-line quote.
- * The line box is the host's content top plus its `line-height`; a
- * `line-height: normal` falls back to the font's own box.
- */
 function firstLineRect(id: string): DOMRect {
   const wrapper = ctx.blockViews.get(id);
   if (!wrapper)
@@ -65,19 +73,14 @@ function firstLineRect(id: string): DOMRect {
   return new DOMRect(box.left, top, box.width, firstLineHeight(host, style));
 }
 
-/**
- * A numeric `line-height` is the line box. `normal` means the font's own
- * box, which the first character's client rect reports exactly; an empty
- * line (a filler `<br>`) is as tall as the host itself.
- */
 function firstLineHeight(host: HTMLElement, style: CSSStyleDeclaration): number {
   const lineHeight = Number.parseFloat(style.lineHeight);
   if (Number.isFinite(lineHeight))
     return lineHeight;
 
-  const text = document.createTreeWalker(host, NodeFilter.SHOW_TEXT).nextNode();
+  const text = host.ownerDocument.createTreeWalker(host, NodeFilter.SHOW_TEXT).nextNode();
   if (text?.nodeValue) {
-    const range = document.createRange();
+    const range = host.ownerDocument.createRange();
     range.setStart(text, 0);
     range.setEnd(text, 1);
     const rect = range.getClientRects()[0];
@@ -88,9 +91,7 @@ function firstLineHeight(host: HTMLElement, style: CSSStyleDeclaration): number 
   return host.getBoundingClientRect().height;
 }
 
-// A virtual reference over the block's first line; reassigned per block so
-// PopperContent re-resolves. Measured on demand, so it follows layout shifts.
-const reference = shallowRef<{ getBoundingClientRect: () => DOMRect } | undefined>();
+const reference = shallowRef<Measurable | undefined>();
 
 watch(hoveredId, (id) => {
   reference.value = id ? { getBoundingClientRect: () => firstLineRect(id) } : undefined;
@@ -104,6 +105,7 @@ const hideLater = useTimeoutFn(() => {
 function hide(): void {
   hideLater.stop();
   hoveredId.value = null;
+  lastPointerTarget = null;
 }
 
 function show(id: string): void {
@@ -111,11 +113,13 @@ function show(id: string): void {
   hoveredId.value = id;
 }
 
-// One `closest` per pointer move over the editor is cheap; nothing is measured
-// until the gutter actually positions itself.
 function onPointerMove(event: PointerEvent): void {
   if (drag.session.value || pinned.value)
     return;
+
+  if (event.target === lastPointerTarget)
+    return;
+  lastPointerTarget = event.target;
 
   const wrapper = (event.target as Element | null)?.closest<HTMLElement>('[data-block-id]');
   const id = wrapper?.dataset['blockId'];
@@ -127,21 +131,22 @@ function onPointerMove(event: PointerEvent): void {
 }
 
 function onPointerLeave(): void {
+  lastPointerTarget = null;
   if (!pinned.value)
     hideLater.start();
 }
 
-// Typing means the pointer is out of the way; the gutter over the caret is noise.
-function onKeydown(): void {
-  if (!pinned.value)
-    hide();
+// Typing means the pointer is out of the way; Tab/navigation keys stay ignored.
+function onKeydown(event: KeyboardEvent): void {
+  if (pinned.value || event.key === 'Tab')
+    return;
+  hide();
 }
 
-useEventListener(ctx.contentRoot, 'pointermove', onPointerMove as (event: Event) => void, { passive: true });
+useEventListener(ctx.contentRoot, 'pointermove', onPointerMove, { passive: true });
 useEventListener(ctx.contentRoot, 'pointerleave', onPointerLeave);
 useEventListener(ctx.contentRoot, 'keydown', onKeydown);
 
-// The block can vanish under the gutter (deleted, undone, moved by a peer).
 function onTransaction(): void {
   if (hoveredId.value && !blockById(ctx.writekit.state.doc, hoveredId.value))
     hide();
@@ -153,19 +158,28 @@ onBeforeUnmount(() => ctx.writekit.off('transaction', onTransaction));
 provideBlockGutterContext({
   block,
   drag,
-  pin: (value) => {
-    pinned.value = value;
-    if (!value)
+  pin: (value, owner = DEFAULT_PIN_OWNER) => {
+    if (value)
+      pinOwners.add(owner);
+    else
+      pinOwners.delete(owner);
+
+    const nextPinned = pinOwners.size > 0;
+    pinned.value = nextPinned;
+    if (!nextPinned)
       hideLater.start();
   },
   hide,
 });
 
-const draggedBlocks = computed<Node[]>(() => {
+const EMPTY_NODES: Node[] = Object.freeze([]) as unknown as Node[];
+
+const draggedBlocks = computed<Node[]>((prev) => {
   const live = drag.session.value;
   if (!live)
-    return [];
-  return live.ids.map(id => blockById(ctx.writekit.state.doc, id)).filter((node): node is Node => node !== null);
+    return EMPTY_NODES;
+  const next = live.ids.map(id => blockById(ctx.writekit.state.doc, id)).filter((node): node is Node => node !== null);
+  return shallowEqualArray(prev, next) ? prev! : next;
 });
 
 const ghostLabel = computed(() => {
@@ -174,23 +188,31 @@ const ghostLabel = computed(() => {
     return '';
 
   const text = nodeText(first).trim();
-  const label = text || ctx.registry.getBlock(first.type)?.meta?.title || first.type;
+  const textLabel = text || ctx.registry.getBlock(first.type)?.meta?.title || first.type;
   const more = draggedBlocks.value.length > 1 ? ` +${draggedBlocks.value.length - 1}` : '';
-  return label.slice(0, ghostLength) + (text.length > ghostLength ? '…' : '') + more;
+  return textLabel.slice(0, ghostLength) + (text.length > ghostLength ? '…' : '') + more;
 });
 
-const ghostStyle = computed(() => {
+const ghostStyle = computed((prev) => {
   const live = drag.session.value;
-  return live
-    ? { position: 'fixed', left: '0', top: '0', transform: `translate(${live.pointer.x + 12}px, ${live.pointer.y + 12}px)`, pointerEvents: 'none' } as const
-    : undefined;
+  if (!live)
+    return undefined;
+  const transform = `translate(${live.pointer.x + 12}px, ${live.pointer.y + 12}px)`;
+  if (prev && prev.transform === transform)
+    return prev;
+  return { position: 'fixed', left: '0', top: '0', transform, pointerEvents: 'none' } as const;
 });
 
-const indicatorStyle = computed(() => {
+const indicatorStyle = computed((prev) => {
   const line = drag.session.value?.indicator;
-  return line
-    ? { position: 'fixed', left: `${line.x}px`, top: `${line.y}px`, width: `${line.width}px`, pointerEvents: 'none' } as const
-    : undefined;
+  if (!line)
+    return undefined;
+  const left = `${line.x}px`;
+  const top = `${line.y}px`;
+  const width = `${line.width}px`;
+  if (prev && prev.left === left && prev.top === top && prev.width === width)
+    return prev;
+  return { position: 'fixed', left, top, width, pointerEvents: 'none' } as const;
 });
 </script>
 
@@ -211,6 +233,7 @@ const indicatorStyle = computed(() => {
           class="writekit-block-gutter"
           data-writekit-block-gutter=""
           role="toolbar"
+          :aria-label="label"
           @mousedown.prevent
           @pointerenter="overGutter = true; hideLater.stop()"
           @pointerleave="overGutter = false; onPointerLeave()"

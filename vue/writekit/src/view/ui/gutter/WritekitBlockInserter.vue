@@ -1,14 +1,18 @@
 <script lang="ts">
+import type { Side } from '@robonen/primitives';
+
 export interface WritekitBlockInserterProps {
   /** Accessible name of the button. @default 'Add a block' */
   label?: string;
   /** Which side of the button the picker opens on. @default 'bottom' */
-  menuSide?: 'top' | 'right' | 'bottom' | 'left';
+  menuSide?: Side;
 }
 </script>
 
 <script setup lang="ts">
-import { computed, nextTick, ref, watch } from 'vue';
+import { computed, nextTick, onBeforeUnmount, ref, useTemplateRef, watch } from 'vue';
+import { groupBy } from '@robonen/stdlib';
+import { getOwnerDocument } from '@robonen/platform/browsers';
 import { MenuContent, MenuItem, MenuLabel, MenuPortal, MenuRoot, MenuSeparator } from '@robonen/primitives';
 import type { Node } from '../../../model';
 import { createNode } from '../../../model';
@@ -29,28 +33,21 @@ defineSlots<{
 
 const ctx = useWritekitContext();
 const gutter = useBlockGutterContext();
+const pinOwner = Symbol('block-inserter');
 const open = ref(false);
-const button = ref<HTMLButtonElement | null>(null);
+const button = useTemplateRef<HTMLButtonElement>('button');
 /** Alt while opening means "above"; remembered until the pick. */
 let above = false;
 
 /** Every pickable block (variants expanded), in registration order, grouped by `meta.group`. */
 const groups = computed(() => {
-  const byGroup = new Map<string, SlashItem[]>();
-  for (const item of listBlockItems(ctx.registry))
-    byGroup.set(item.group, [...(byGroup.get(item.group) ?? []), item]);
-  return [...byGroup.entries()].map(([name, items]) => ({ name, items }));
+  const grouped = groupBy(listBlockItems(ctx.registry), item => item.group);
+  return Object.entries(grouped).map(([name, items]) => ({ name, items }));
 });
 
-watch(open, value => gutter.pin(value));
+watch(open, value => gutter.pin(value, pinOwner));
+onBeforeUnmount(() => gutter.pin(false, pinOwner));
 
-/**
- * A click toggles. Opening waits a tick, after the gutter's own state has
- * settled, so the menu's auto-focus is the last word on focus. Closing is
- * immediate — and it is this handler's job alone: the picker's layer ignores
- * a press on the button (see `keepOpenOnOwnButton`), otherwise the press
- * would dismiss the picker and this click would open it again.
- */
 function togglePicker(event: MouseEvent | KeyboardEvent): void {
   if (!gutter.block.value)
     return;
@@ -68,7 +65,7 @@ function togglePicker(event: MouseEvent | KeyboardEvent): void {
 
 /** The button owns its own toggling; a press on it is not an outside press. */
 function keepOpenOnOwnButton(event: PointerEvent | MouseEvent): void {
-  const target = event.target as Node | null;
+  const target = event.target as globalThis.Node | null;
   if (target && button.value?.contains(target))
     event.preventDefault();
 }
@@ -86,28 +83,24 @@ function pick(item: SlashItem): void {
     : createNode(item.type, { attrs });
 
   const inserted = ctx.exec(insertBlockBeside(block.id, node, { above }));
-  if (inserted && def?.spec.content.kind === 'text')
-    ctx.focusBlock(node.id, 'start');
+  if (inserted && def?.spec.content.kind === 'text') {
+    void nextTick(() => {
+      ctx.focusBlock(node.id, 'start');
+    });
+  }
 }
 
 function onKeydown(event: KeyboardEvent): void {
-  if (event.key === 'Enter' || event.key === ' ') {
+  if (event.key === 'Enter' || event.key === ' ' || event.key === 'ArrowDown') {
     event.preventDefault();
     togglePicker(event);
   }
 }
 
-/**
- * Never send focus back to the button. On a real close the editor gets it —
- * after a pick the caret is already in the new block, after a dismiss the
- * author is back in the text. The menu's focus scope also fires this while
- * the menu is still open (its effect re-runs on the re-render a pointer
- * press causes); moving focus then would read as focus leaving the menu and
- * dismiss it under the pointer, before the click lands.
- */
 function onCloseAutoFocus(event: Event): void {
   event.preventDefault();
-  if (!open.value && !ctx.contentRoot.value?.contains(document.activeElement))
+  const doc = getOwnerDocument(ctx.contentRoot.value);
+  if (!open.value && (!doc || !ctx.contentRoot.value?.contains(doc.activeElement)))
     ctx.contentRoot.value?.focus({ preventScroll: true });
 }
 </script>

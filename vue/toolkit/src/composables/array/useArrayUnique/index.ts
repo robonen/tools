@@ -1,6 +1,6 @@
 import { computed, toValue } from 'vue';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
-import { isFunction, isNumber, isString, isSymbol, unique } from '@robonen/stdlib';
+import { isFunction, isNumber, isString, isSymbol, shallowEqualArray, unique } from '@robonen/stdlib';
 
 /**
  * Equality comparator deciding whether two array elements are duplicates.
@@ -68,7 +68,10 @@ export function useArrayUnique<T>(
   // Key of T (string | number | symbol) -> O(n) first-seen-wins key de-dup.
   if (isString(comparator) || isSymbol(comparator) || isNumber(comparator)) {
     const key = comparator as keyof T;
-    return computed<T[]>(() => uniqueByKey(resolve(list), element => element[key] as PropertyKey));
+    return computed<T[]>((prev) => {
+      const next = uniqueByKey(resolve(list), element => element[key] as PropertyKey);
+      return shallowEqualArray(prev, next) ? prev! : next;
+    });
   }
 
   if (isFunction(comparator)) {
@@ -76,11 +79,14 @@ export function useArrayUnique<T>(
     // pairwise comparison (unavoidable for arbitrary equality). Branch on arity.
     if (comparator.length <= 1) {
       const extractor = comparator as UseArrayUniqueKeyFn<T>;
-      return computed<T[]>(() => uniqueByKey(resolve(list), extractor));
+      return computed<T[]>((prev) => {
+        const next = uniqueByKey(resolve(list), extractor);
+        return shallowEqualArray(prev, next) ? prev! : next;
+      });
     }
 
     const compare = comparator as UseArrayUniqueComparatorFn<T>;
-    return computed<T[]>(() => {
+    return computed<T[]>((prev) => {
       const array = resolve(list);
       const result: T[] = [];
 
@@ -89,12 +95,15 @@ export function useArrayUnique<T>(
           result.push(value);
       }
 
-      return result;
+      return shallowEqualArray(prev, result) ? prev! : result;
     });
   }
 
   // Default: identity (`===`) de-dup via stdlib unique's Set fast path.
-  return computed<T[]>(() => unique(resolve(list)));
+  return computed<T[]>((prev) => {
+    const next = unique(resolve(list));
+    return shallowEqualArray(prev, next) ? prev! : next;
+  });
 }
 
 /**

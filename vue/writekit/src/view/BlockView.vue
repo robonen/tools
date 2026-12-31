@@ -1,32 +1,13 @@
 <script lang="ts">
-import type { Attrs, Node } from '../model';
-</script>
-
-<script setup lang="ts">
 import type { Component, IntrinsicElementAttributes } from 'vue';
-import type { BlockDefinition } from '../registry';
 import { computed, defineAsyncComponent, onBeforeUnmount } from 'vue';
-import { nodeSelection } from '../model';
-import { createTransaction } from '../state';
-import { Primitive } from './primitive';
-import { useWritekitContext } from './context';
-import { isInteractiveControl } from './interactive';
-import TextBlockHost from './TextBlockHost.vue';
+import type { Attrs, Node } from '../model';
+import type { BlockDefinition } from '../registry';
 
-export interface BlockViewProps {
-  block: Node;
-}
-
-const { block } = defineProps<BlockViewProps>();
-const ctx = useWritekitContext();
-
-const def = computed(() => ctx.registry.getBlock(block.type));
-const wrapperTag = computed<keyof IntrinsicElementAttributes>(() => (def.value?.as ?? 'div') as keyof IntrinsicElementAttributes);
-const isText = computed(() => def.value?.spec.content.kind === 'text');
 /**
- * A function-shaped `component` is a lazy loader; wrap it once per definition
- * so repeated renders reuse the same async component (and its resolved state)
- * instead of re-importing per block instance.
+ * Module-level cache: a function-shaped `component` is a lazy loader; wrap it
+ * once per definition so every BlockView instance reuses the same async
+ * component (and its resolved state) instead of re-importing per block.
  */
 const asyncCache = new WeakMap<() => Promise<unknown>, Component>();
 
@@ -45,17 +26,34 @@ function resolveComponent(raw: BlockDefinition['component']): Component | undefi
 
   return wrapped;
 }
+</script>
 
+<script setup lang="ts">
+import { Primitive } from '@robonen/primitives';
+import { unrefElement } from '@robonen/vue';
+import { nodeSelection } from '../model';
+import { createTransaction } from '../state';
+import { useWritekitContext } from './context';
+import { isInteractiveControl } from './interactive';
+import TextBlockHost from './TextBlockHost.vue';
+
+export interface BlockViewProps {
+  block: Node;
+}
+
+const { block } = defineProps<BlockViewProps>();
+const ctx = useWritekitContext();
+
+const def = computed(() => ctx.registry.getBlock(block.type));
+const wrapperTag = computed<keyof IntrinsicElementAttributes>(() => (def.value?.as ?? 'div') as keyof IntrinsicElementAttributes);
+const isText = computed(() => def.value?.spec.content.kind === 'text');
 const atomComponent = computed(() => resolveComponent(def.value?.component));
-const isSelected = computed(() => {
-  const sel = ctx.state.value.selection;
-  return sel.kind === 'node' && sel.ids.includes(block.id);
-});
+const isSelected = computed(() => ctx.selectedNodeIds.value?.has(block.id) === true);
 
 /** The wrapper is what the gutter, the drag sensor and node selection address. */
 function setWrapper(el: unknown): void {
-  const node = (el as HTMLElement | null) ?? null;
-  if (node)
+  const node = unrefElement(el as HTMLElement | null);
+  if (node instanceof HTMLElement)
     ctx.blockViews.set(block.id, node);
 }
 
@@ -89,6 +87,7 @@ function onMousedown(event: MouseEvent): void {
     :data-block-id="block.id"
     :data-block-type="block.type"
     :data-selected="isSelected ? '' : undefined"
+    :aria-selected="!isText ? isSelected : undefined"
     :contenteditable="isText ? undefined : 'false'"
     @mousedown="onMousedown"
   >

@@ -1,5 +1,6 @@
 import { computed, toValue } from 'vue';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
+import { shallowEqualArray } from '@robonen/stdlib';
 
 /**
  * @name useArrayMap
@@ -20,5 +21,8 @@ export function useArrayMap<T, U = T>(
   list: MaybeRefOrGetter<Array<MaybeRefOrGetter<T>>>,
   fn: (element: T, index: number, array: T[]) => U,
 ): ComputedRef<U[]> {
-  return computed(() => toValue(list).map(i => toValue(i)).map(fn));
+  return computed<U[]>((prev) => {
+    const next = toValue(list).map(i => toValue(i)).map(fn);
+    return shallowEqualArray(prev, next) ? prev! : next;
+  });
 }

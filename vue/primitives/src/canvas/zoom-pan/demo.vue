@@ -77,9 +77,10 @@ const tiles = Array.from({ length: 24 }, (_, i) => i);
   font-family: var(--font-mono);
   font-size: 1.25rem;
   font-weight: 600;
-  color: #fff;
-  background: linear-gradient(135deg, var(--accent) 0%, color-mix(in oklch, var(--accent) 30%, #6d28d9) 100%);
-  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.15);
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow-card);
 }
 
 .zp-btn {

@@ -1,7 +1,6 @@
 import type { FlowContext } from './context';
 import type { XYPosition } from './types';
-import { useEventListener } from '@robonen/vue';
-import { onScopeDispose } from 'vue';
+import { useEventListener, useRafCoalesce } from '@robonen/vue';
 
 /**
  * Drives an in-progress connection: while `connection.inProgress`, follows the
@@ -19,33 +18,20 @@ import { onScopeDispose } from 'vue';
  * committed connection reflects the final cursor position.
  */
 export function useConnection(ctx: FlowContext): void {
-  let rafId: number | null = null;
-  let pending: XYPosition | null = null;
-
-  function flush(): void {
-    rafId = null;
-    if (pending) {
-      ctx.updateConnection(pending);
-      pending = null;
-    }
-  }
+  const raf = useRafCoalesce<[XYPosition]>((point) => {
+    ctx.updateConnection(point);
+  });
 
   function onMove(event: PointerEvent): void {
     if (!ctx.connection.value.inProgress)
       return;
-    pending = ctx.screenToFlow({ x: event.clientX, y: event.clientY });
-    if (rafId === null)
-      rafId = requestAnimationFrame(flush);
+    raf.schedule(ctx.screenToFlow({ x: event.clientX, y: event.clientY }));
   }
 
   function onUp(): void {
     if (!ctx.connection.value.inProgress)
       return;
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-    flush();
+    raf.flush();
     ctx.endConnection();
   }
 
@@ -54,11 +40,4 @@ export function useConnection(ctx: FlowContext): void {
   // `window`. The handlers no-op unless a connection is active.
   useEventListener('pointermove', onMove);
   useEventListener('pointerup', onUp);
-
-  onScopeDispose(() => {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-  });
 }

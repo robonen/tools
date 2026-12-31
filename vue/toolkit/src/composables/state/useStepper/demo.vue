@@ -24,21 +24,22 @@ const {
 <template>
   <div class="flex w-full max-w-md flex-col gap-5">
     <!-- Step indicator -->
-    <ol class="flex items-center justify-between">
+    <ol class="flex items-center">
       <li
         v-for="(name, i) in stepNames"
         :key="name"
-        class="flex flex-1 items-center"
+        class="flex items-center"
+        :class="i < stepNames.length - 1 ? 'flex-1' : ''"
       >
         <button
           type="button"
-          class="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border text-sm font-semibold transition active:scale-[0.98] cursor-pointer"
+          class="flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-full border text-sm font-semibold transition active:scale-[0.98]"
           :class="[
             isCurrent(name)
               ? 'border-transparent bg-accent text-accent-fg'
               : isBefore(name)
-                ? 'border-transparent bg-bg-elevated text-fg-muted'
-                : 'border-transparent bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
+                ? 'border-border bg-bg-inset text-fg-muted hover:border-border-strong'
+                : 'border-emerald-500/30 bg-emerald-500/15 text-emerald-600 dark:text-emerald-400',
           ]"
           :aria-current="isCurrent(name) ? 'step' : undefined"
           @click="goTo(name)"
@@ -50,7 +51,7 @@ const {
         <span
           v-if="i < stepNames.length - 1"
           class="mx-2 h-px flex-1 transition-colors"
-          :class="isBefore(name) ? 'bg-border' : 'bg-accent'"
+          :class="i < index ? 'bg-accent' : 'bg-border'"
         />
       </li>
     </ol>

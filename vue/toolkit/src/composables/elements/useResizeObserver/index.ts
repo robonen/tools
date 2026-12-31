@@ -1,9 +1,9 @@
-import { computed, readonly, ref, watch } from 'vue';
-import type { Ref } from 'vue';
-import { toArray } from '@robonen/stdlib';
+import { computed, readonly, ref, shallowRef, toValue, watch } from 'vue';
+import type { MaybeRefOrGetter, Ref } from 'vue';
+import { shallowEqualArray, toArray } from '@robonen/stdlib';
 import type { ConfigurableWindow } from '@/types';
 import { defaultWindow } from '@/types';
-import type { MaybeComputedElementRef } from '@/composables/component/unrefElement';
+import type { MaybeComputedElementRef, MaybeElement } from '@/composables/component/unrefElement';
 import { unrefElement } from '@/composables/component/unrefElement';
 import { useSupported } from '@/composables/utilities/useSupported';
 import { tryOnScopeDispose } from '@/composables/lifecycle/tryOnScopeDispose';
@@ -82,7 +82,7 @@ export interface UseResizeObserverReturn {
  * @since 0.0.14
  */
 export function useResizeObserver(
-  target: MaybeComputedElementRef | MaybeComputedElementRef[],
+  target: MaybeComputedElementRef | MaybeComputedElementRef[] | MaybeRefOrGetter<MaybeElement[]>,
   callback: ResizeObserverCallback,
   options: UseResizeObserverOptions = {},
 ): UseResizeObserverReturn {
@@ -94,11 +94,19 @@ export function useResizeObserver(
   const observerOptions: ResizeObserverOptions | undefined = box ? { box } : undefined;
 
   const isActive = ref(immediate);
+  const resumeTick = shallowRef(0);
 
   let observer: ResizeObserver | undefined;
 
-  const targets = computed(() => {
-    return toArray(target).map(el => unrefElement(el)).filter((el): el is Element => Boolean(el));
+  const targets = computed<Element[]>((prev) => {
+    const value = toArray(toValue(target));
+    const next: Element[] = [];
+    for (let i = 0; i < value.length; i++) {
+      const el = unrefElement(value[i] as MaybeComputedElementRef);
+      if (el)
+        next.push(el);
+    }
+    return shallowEqualArray(prev, next) ? prev! : next;
   });
 
   const cleanup = () => {
@@ -109,11 +117,11 @@ export function useResizeObserver(
   };
 
   const stopWatch = watch(
-    () => [targets.value, isActive.value] as const,
-    ([els, active]) => {
+    [targets, isActive, isSupported, resumeTick],
+    ([els, active, supported]) => {
       cleanup();
 
-      if (!active || !isSupported.value || !window || !els.length)
+      if (!active || !supported || !window || !els.length)
         return;
 
       observer = new ResizeObserver(callback);
@@ -124,7 +132,10 @@ export function useResizeObserver(
   );
 
   const resume = () => {
-    isActive.value = true;
+    if (!isActive.value) {
+      isActive.value = true;
+      resumeTick.value++;
+    }
   };
 
   const pause = () => {

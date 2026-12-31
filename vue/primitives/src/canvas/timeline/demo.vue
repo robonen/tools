@@ -263,8 +263,9 @@ function splitSelected(): void {
               style="top: 0; bottom: 0"
             >
               <span
-                class="flex items-center gap-1 rounded-b-sm px-1.5 py-0.5 text-[10px] font-semibold text-white shadow-sm"
-                :style="{ backgroundColor: m?.color ?? 'var(--color-accent)' }"
+                class="flex items-center gap-1 rounded-b-sm px-1.5 py-0.5 text-[10px] font-semibold shadow-sm"
+                :class="m?.color ? 'text-white' : 'text-accent-fg'"
+                :style="{ backgroundColor: m?.color ?? 'var(--accent)' }"
               >{{ m?.label }}</span>
               <span class="w-px flex-1" :style="{ backgroundColor: m?.color ?? 'var(--color-accent)' }" />
             </TimelineMarker>
@@ -290,7 +291,7 @@ function splitSelected(): void {
       </div>
 
       <!-- ── status bar ─────────────────────────────────────────────────── -->
-      <div class="flex items-center gap-4 border-t border-border bg-bg-elevated px-3 py-1.5 text-[11px] text-fg-subtle">
+      <div class="flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-border bg-bg-elevated px-3 py-1.5 text-[11px] text-fg-subtle">
         <span>{{ tracks.length }} tracks</span>
         <span>{{ clips.length }} clips</span>
         <span class="flex items-center gap-1">
@@ -327,9 +328,9 @@ function splitSelected(): void {
   box-shadow: 0 0 0 2px var(--color-ring, #6366f1);
 }
 .track-flag-btn.is-active {
-  color: #fff;
-  background: var(--color-accent, #6366f1);
-  border-color: var(--color-accent, #6366f1);
+  color: var(--accent-fg);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .trim-handle {

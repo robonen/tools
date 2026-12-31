@@ -18,7 +18,7 @@ const hasLeft = usePageLeave({
     <div
       class="flex flex-col items-center gap-3 rounded-xl border p-8 transition-colors duration-300"
       :class="hasLeft
-        ? 'border-accent bg-accent/10'
+        ? 'border-border-strong bg-accent-subtle'
         : 'border-border bg-bg-inset'"
     >
       <span

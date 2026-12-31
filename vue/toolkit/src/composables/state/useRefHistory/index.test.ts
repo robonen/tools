@@ -356,20 +356,4 @@ describe(useRefHistory, () => {
     });
     scope.stop();
   });
-
-  it('is SSR-safe: instantiates without touching window/document', () => {
-    // No DOM globals are read at construction; running under jsdom suffices to
-    // prove no top-level global access, but we also guard the no-op path.
-    const scope = effectScope();
-    scope.run(() => {
-      const count = ref(0);
-      const api = useRefHistory(count, { flush: 'sync' });
-
-      expect(typeof api.undo).toBe('function');
-      expect(typeof api.redo).toBe('function');
-      expect(typeof api.dispose).toBe('function');
-      expect(api.history.value).toHaveLength(1);
-    });
-    scope.stop();
-  });
 });

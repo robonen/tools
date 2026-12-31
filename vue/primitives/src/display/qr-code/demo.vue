@@ -22,57 +22,59 @@ const balls: QrMarkerBall[] = ['square', 'rounded', 'circle', 'diamond'];
 </script>
 
 <template>
-  <div class="flex flex-col gap-6 text-fg">
+  <div class="flex w-full max-w-xl flex-col gap-4 text-fg">
     <!-- Interactive playground -->
-    <div class="demo-card flex flex-col items-center gap-5 p-6 sm:flex-row sm:items-start">
-      <QrCodeRoot
-        :value="value"
-        error-correction="H"
-        class="size-48 shrink-0 text-fg"
-      >
-        <QrCodeBackground fill="transparent" :radius="2" />
-        <QrCodeCells :pattern="pattern" :radius="0.6" class="fill-current" />
-        <QrCodeMarkers :frame="frame" :ball="ball" :radius="0.5" class="fill-accent" />
-        <QrCodeLogo v-slot="{ cx, cy, width }" :size="0.22" :padding="1.5">
-          <circle :cx="cx" :cy="cy" :r="width / 2" class="fill-bg-elevated" />
-          <text
-            :x="cx"
-            :y="cy"
-            text-anchor="middle"
-            dominant-baseline="central"
-            :font-size="width * 0.7"
-            class="fill-accent"
-            style="font-family: ui-sans-serif, system-ui; font-weight: 700"
-          >
-            R
-          </text>
-        </QrCodeLogo>
-      </QrCodeRoot>
+    <div class="demo-card flex flex-col items-center gap-5 p-5 sm:flex-row sm:items-start">
+      <div class="rounded-xl border border-border bg-bg-subtle p-3 shrink-0">
+        <QrCodeRoot
+          :value="value"
+          error-correction="H"
+          class="size-40 text-fg"
+        >
+          <QrCodeBackground fill="transparent" :radius="2" />
+          <QrCodeCells :pattern="pattern" :radius="0.6" class="fill-current" />
+          <QrCodeMarkers :frame="frame" :ball="ball" :radius="0.5" class="fill-accent" />
+          <QrCodeLogo v-slot="{ cx, cy, width }" :size="0.22" :padding="1.5">
+            <circle :cx="cx" :cy="cy" :r="width / 2" class="fill-bg-elevated" />
+            <text
+              :x="cx"
+              :y="cy"
+              text-anchor="middle"
+              dominant-baseline="central"
+              :font-size="width * 0.7"
+              class="fill-fg"
+              style="font-family: ui-sans-serif, system-ui; font-weight: 700"
+            >
+              R
+            </text>
+          </QrCodeLogo>
+        </QrCodeRoot>
+      </div>
 
       <div class="flex w-full flex-col gap-3 text-sm">
         <label class="flex flex-col gap-1">
-          <span class="text-fg-muted">Value</span>
+          <span class="demo-label">Value</span>
           <input
             v-model="value"
-            class="rounded-md border border-border bg-bg-inset px-2 py-1"
+            class="demo-input py-1.5 text-xs font-mono"
           >
         </label>
         <label class="flex flex-col gap-1">
-          <span class="text-fg-muted">Pattern</span>
-          <select v-model="pattern" class="rounded-md border border-border bg-bg-inset px-2 py-1">
+          <span class="demo-label">Cell pattern</span>
+          <select v-model="pattern" class="demo-input py-1.5 text-xs">
             <option v-for="p in patterns" :key="p" :value="p">{{ p }}</option>
           </select>
         </label>
-        <div class="flex gap-3">
-          <label class="flex flex-1 flex-col gap-1">
-            <span class="text-fg-muted">Frame</span>
-            <select v-model="frame" class="rounded-md border border-border bg-bg-inset px-2 py-1">
+        <div class="grid grid-cols-2 gap-2.5">
+          <label class="flex flex-col gap-1">
+            <span class="demo-label">Marker frame</span>
+            <select v-model="frame" class="demo-input py-1.5 text-xs">
               <option v-for="f in frames" :key="f" :value="f">{{ f }}</option>
             </select>
           </label>
-          <label class="flex flex-1 flex-col gap-1">
-            <span class="text-fg-muted">Ball</span>
-            <select v-model="ball" class="rounded-md border border-border bg-bg-inset px-2 py-1">
+          <label class="flex flex-col gap-1">
+            <span class="demo-label">Marker ball</span>
+            <select v-model="ball" class="demo-input py-1.5 text-xs">
               <option v-for="b in balls" :key="b" :value="b">{{ b }}</option>
             </select>
           </label>
@@ -80,24 +82,33 @@ const balls: QrMarkerBall[] = ['square', 'rounded', 'circle', 'diamond'];
       </div>
     </div>
 
-    <!-- A few canned styles showing per-corner control and gradients -->
-    <div class="grid grid-cols-2 gap-4 sm:grid-cols-3">
-      <QrCodeRoot value="dots" class="size-32 text-emerald-500">
-        <QrCodeCells pattern="dot" :gap="0.2" class="fill-current" />
-        <QrCodeMarkers frame="circle" ball="circle" class="fill-current" />
-      </QrCodeRoot>
+    <!-- Preset variations -->
+    <div class="grid grid-cols-3 gap-3">
+      <div class="demo-card flex flex-col items-center gap-2 p-3">
+        <QrCodeRoot value="dots" class="size-24 text-fg">
+          <QrCodeCells pattern="dot" :gap="0.2" class="fill-current" />
+          <QrCodeMarkers frame="circle" ball="circle" class="fill-current" />
+        </QrCodeRoot>
+        <span class="font-mono text-[11px] text-fg-subtle">dot · circle</span>
+      </div>
 
-      <QrCodeRoot value="fluid" class="size-32 text-indigo-500">
-        <QrCodeCells pattern="fluid" :radius="1" class="fill-current" />
-        <QrCodeMarkers frame="rounded" ball="rounded" :radius="0.6" class="fill-current" />
-      </QrCodeRoot>
+      <div class="demo-card flex flex-col items-center gap-2 p-3">
+        <QrCodeRoot value="fluid" class="size-24 text-fg">
+          <QrCodeCells pattern="fluid" :radius="1" class="fill-current" />
+          <QrCodeMarkers frame="rounded" ball="rounded" :radius="0.6" class="fill-current" />
+        </QrCodeRoot>
+        <span class="font-mono text-[11px] text-fg-subtle">fluid · rounded</span>
+      </div>
 
-      <QrCodeRoot value="per-corner" class="size-32">
-        <QrCodeCells pattern="rounded" :radius="0.4" class="fill-neutral-800 dark:fill-neutral-100" />
-        <QrCodeMarker corner="top-left" frame="circle" ball="circle" class="fill-rose-500" />
-        <QrCodeMarker corner="top-right" frame="rounded" ball="diamond" :radius="0.5" class="fill-amber-500" />
-        <QrCodeMarker corner="bottom-left" frame="square" ball="square" class="fill-sky-500" />
-      </QrCodeRoot>
+      <div class="demo-card flex flex-col items-center gap-2 p-3">
+        <QrCodeRoot value="per-corner" class="size-24 text-fg">
+          <QrCodeCells pattern="rounded" :radius="0.4" class="fill-current" />
+          <QrCodeMarker corner="top-left" frame="circle" ball="circle" class="fill-rose-500" />
+          <QrCodeMarker corner="top-right" frame="rounded" ball="diamond" :radius="0.5" class="fill-amber-500" />
+          <QrCodeMarker corner="bottom-left" frame="square" ball="square" class="fill-sky-500" />
+        </QrCodeRoot>
+        <span class="font-mono text-[11px] text-fg-subtle">per-corner</span>
+      </div>
     </div>
   </div>
 </template>

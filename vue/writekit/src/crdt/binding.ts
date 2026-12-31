@@ -1,3 +1,5 @@
+import type { Selection } from '../model';
+import { selectionEq } from '../model';
 import type { Transaction, Writekit } from '../state';
 import { createTransaction } from '../state';
 import { reconcileDoc } from './reconcile';
@@ -9,16 +11,22 @@ export interface CrdtBinding {
 }
 
 /**
- * Wire a {@link CrdtProvider} to an {@link Writekit}: local transactions flow into
+ * Wire a {@link CrdtProvider} to a {@link Writekit}: local transactions flow into
  * the CRDT, and remote ops are reflected back as a single history-bypassing
  * `setDoc` transaction. The provider's `onLocalOps`/`applyUpdate` are connected
  * to a transport by the caller.
  */
 export function bindCrdt(writekit: Writekit, provider: CrdtProvider): CrdtBinding {
+  let lastSentSelection: Selection = writekit.state.selection;
+
   function onTransaction(tr: Transaction): void {
     if (tr.getMeta('origin') !== REMOTE_ORIGIN)
       provider.applyLocal(tr); // never echo a remote-sourced change back into the CRDT
-    provider.setLocalSelection(writekit.state.selection); // presence (local edits + remapped remote)
+    const nextSel = writekit.state.selection;
+    if (!selectionEq(lastSentSelection, nextSel)) {
+      lastSentSelection = nextSel;
+      provider.setLocalSelection(nextSel); // presence (local edits + remapped remote)
+    }
   }
 
   writekit.on('transaction', onTransaction);

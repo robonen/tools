@@ -28,16 +28,16 @@ function toggle() {
     <div class="demo-card flex items-center justify-between p-4">
       <div class="flex items-center gap-3">
         <span
-          class="flex h-10 w-10 items-center justify-center rounded-lg text-lg transition-colors"
+          class="flex size-10 items-center justify-center rounded-lg border text-lg transition-colors"
           :class="isDark
-            ? 'bg-indigo-500/15 text-indigo-400'
-            : 'bg-amber-500/15 text-amber-600 dark:text-amber-400'"
+            ? 'border-transparent bg-accent text-accent-fg'
+            : 'border-border bg-bg-inset text-fg'"
         >
           {{ isDark ? '☾' : '☀' }}
         </span>
         <div>
           <p class="text-sm font-medium text-fg">{{ isDark ? 'Dark mode' : 'Light mode' }}</p>
-          <p class="text-xs text-fg-subtle">isDark = {{ isDark }}</p>
+          <p class="font-mono text-xs text-fg-subtle">isDark = {{ isDark }}</p>
         </div>
       </div>
 
@@ -45,13 +45,15 @@ function toggle() {
         type="button"
         role="switch"
         :aria-checked="isDark"
-        class="relative inline-flex h-7 w-12 items-center rounded-full border border-border transition focus:outline-none focus:ring-2 focus:ring-ring cursor-pointer"
-        :class="isDark ? 'bg-accent' : 'bg-bg-inset'"
+        class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full border transition focus:outline-none focus:ring-2 focus:ring-ring"
+        :class="isDark ? 'border-transparent bg-accent' : 'border-border-strong bg-bg-inset'"
         @click="toggle"
       >
         <span
-          class="inline-block h-5 w-5 transform rounded-full bg-bg shadow transition-transform"
-          :class="isDark ? 'translate-x-6' : 'translate-x-1'"
+          class="inline-block size-5 transform rounded-full shadow-xs transition-transform"
+          :class="isDark
+            ? 'translate-x-6 bg-accent-fg'
+            : 'translate-x-1 bg-white ring-1 ring-black/10 dark:bg-fg dark:ring-0'"
         />
       </button>
     </div>

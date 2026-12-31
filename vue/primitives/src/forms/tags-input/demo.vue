@@ -47,11 +47,11 @@ function onInvalid(tag: string, reason: 'duplicate' | 'max') {
           :key="tag"
           :value="tag"
           :index="i"
-          class="flex items-center gap-1 rounded-md bg-bg-subtle py-0.5 pl-2 pr-1 text-sm text-fg data-[state=active]:bg-accent data-[state=active]:text-accent-fg"
+          class="group/tag flex items-center gap-1 rounded-md bg-bg-subtle py-0.5 pl-2 pr-1 text-sm text-fg data-[state=active]:bg-accent data-[state=active]:text-accent-fg"
         >
           <TagsInputItemText class="leading-none" />
           <TagsInputItemDelete
-            class="grid h-4 w-4 place-items-center rounded text-fg-subtle transition-colors hover:bg-bg-inset hover:text-fg"
+            class="grid h-4 w-4 place-items-center rounded text-fg-subtle transition-colors hover:bg-bg-inset hover:text-fg group-data-[state=active]/tag:text-accent-fg/80 group-data-[state=active]/tag:hover:bg-accent-fg/15 group-data-[state=active]/tag:hover:text-accent-fg cursor-pointer"
           >
             <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
               <path d="M1 1l8 8M9 1l-8 8" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />
@@ -75,7 +75,7 @@ function onInvalid(tag: string, reason: 'duplicate' | 'max') {
         </p>
 
         <TagsInputClear
-          class="rounded-md px-2 py-1 text-accent transition-colors hover:bg-bg-inset disabled:cursor-not-allowed disabled:opacity-50"
+          class="rounded-md px-2 py-1 text-xs font-medium text-fg transition-colors hover:bg-bg-inset disabled:cursor-not-allowed disabled:opacity-50 cursor-pointer"
         >
           Clear all
         </TagsInputClear>

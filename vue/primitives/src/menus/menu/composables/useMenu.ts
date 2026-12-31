@@ -1,10 +1,11 @@
 import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { Direction } from '../../../utilities/config-provider';
-import { getAccessibleName } from '@robonen/platform/browsers';
+import { byDocumentOrder, getAccessibleName } from '@robonen/platform/browsers';
 import { useControllable, useId } from '@robonen/vue';
 import { computed, onScopeDispose, shallowReactive, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { usePresenceRegistry } from '../../../core/behaviors/usePresenceRegistry';
 import { useElement } from '../../../core/parts';
 import { useDirection } from '../../../utilities/config-provider/useDirection';
 import { usePopper } from '../../../overlays/popper/composables/usePopper';
@@ -94,16 +95,7 @@ export function useMenu(options: UseMenuOptions = {}) {
   const triggerElement = useElement<HTMLElement>();
   /** The content element, set by the content. */
   const contentElement = shallowRef<HTMLElement | null>(null);
-
-  /** The content while on screen (open, or animating out), registered by the content. */
-  const presences = shallowReactive(new Set<() => boolean>());
-  /** Whether the menu is on screen: render its portal while true. */
-  const rendered = computed(() => open.value || [...presences].some(present => present()));
-
-  function registerPresence(present: () => boolean): () => void {
-    presences.add(present);
-    return () => presences.delete(present);
-  }
+  const { rendered, registerPresence } = usePresenceRegistry(open);
 
   function setOpen(next: boolean, details?: ChangeInit<MenuChangeReason>): boolean {
     return model.set(next, details);
@@ -146,7 +138,7 @@ export function useMenu(options: UseMenuOptions = {}) {
 
   const listed = () => [...entries]
     .filter(entry => entry.element() !== null)
-    .sort((a, b) => (a.element()!.compareDocumentPosition(b.element()!) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1));
+    .sort((a, b) => byDocumentOrder(a.element()!, b.element()!));
 
   useAgentDescriptor({
     kind: options.kind ?? 'menu',

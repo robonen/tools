@@ -1,5 +1,6 @@
 import { onBeforeUpdate, onMounted, onUpdated, readonly, shallowRef } from 'vue';
 import type { DeepReadonly, ShallowRef } from 'vue';
+import { byDocumentOrder } from '@robonen/platform/browsers';
 import type { MaybeElement } from '../unrefElement';
 import { unrefElement } from '../unrefElement';
 
@@ -43,7 +44,7 @@ export function useTemplateRefsList<El extends Element = Element>(): UseTemplate
   };
 
   const flush = () => {
-    buffer.sort(documentPositionComparator);
+    buffer.sort(byDocumentOrder);
     refs.value = buffer;
   };
 
@@ -58,15 +59,4 @@ export function useTemplateRefsList<El extends Element = Element>(): UseTemplate
     refs: readonly(refs) as DeepReadonly<ShallowRef<El[]>>,
     set,
   };
-}
-
-function documentPositionComparator(a: Element, b: Element): number {
-  if (a === b) return 0;
-
-  const position = a.compareDocumentPosition(b);
-
-  if (position & Node.DOCUMENT_POSITION_FOLLOWING) return -1;
-  if (position & Node.DOCUMENT_POSITION_PRECEDING) return 1;
-
-  return 0;
 }

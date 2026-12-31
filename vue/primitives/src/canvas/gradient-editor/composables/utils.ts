@@ -1,5 +1,5 @@
 import type { RGB } from '../../../internal/color';
-import { clamp } from '@robonen/stdlib';
+import { clamp, lerp, round } from '@robonen/stdlib';
 import { hsvToRgb, parseColor } from '../../../internal/color';
 
 export type GradientEditorDirection = 'ltr' | 'rtl';
@@ -57,8 +57,7 @@ export function sortStops(stops: readonly GradientStop[]): GradientStop[] {
 
 function positionToPercent(position: number): string {
   const pct = clamp(position, 0, 1) * 100;
-  const rounded = Math.round(pct * 1000) / 1000;
-  return `${rounded}%`;
+  return `${round(pct, 3)}%`;
 }
 
 /**
@@ -86,10 +85,6 @@ function toRgb(color: string): (RGB & { a: number }) | null {
     return null;
   const rgb = hsvToRgb(hsva);
   return { r: rgb.r, g: rgb.g, b: rgb.b, a: hsva.a };
-}
-
-function lerp(a: number, b: number, t: number): number {
-  return a + (b - a) * t;
 }
 
 /**

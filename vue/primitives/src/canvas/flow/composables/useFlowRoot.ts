@@ -22,6 +22,7 @@ import type { FitViewParams, FlowApi } from './useViewportApi';
 import { useControllable, useElementBounding, useEventListener } from '@robonen/vue';
 import { computed, shallowRef, toRef, toValue, triggerRef, watch, watchEffect } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, useElement } from '../../../core/parts';
 import { useId } from '../../../utilities/config-provider/useId';
 import {
@@ -39,19 +40,6 @@ import { usePanZoom } from './usePanZoom';
 import { useViewportApi } from './useViewportApi';
 import { flowToScreen, getNodePositionAbsolute, screenToFlow, visibleFlowRect } from './utils';
 import { getVisibleEdgeIds, getVisibleNodeIds } from './virtualization';
-
-const VISUALLY_HIDDEN_STYLE = {
-  position: 'absolute',
-  border: '0',
-  width: '1px',
-  height: '1px',
-  padding: '0',
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  whiteSpace: 'nowrap',
-  wordWrap: 'normal',
-} as const;
 
 export interface UseFlowRootOptions {
   nodes?: MaybeRefOrGetter<FlowNode[] | undefined>;
@@ -706,7 +694,7 @@ export function useFlowRoot(options: UseFlowRootOptions = {}): UseFlowRootReturn
     'data-flow-status': '',
     'aria-live': 'polite',
     'aria-atomic': 'true',
-    style: VISUALLY_HIDDEN_STYLE,
+    style: HIDDEN_STYLE,
   }));
 
   if (options.agent !== false) {

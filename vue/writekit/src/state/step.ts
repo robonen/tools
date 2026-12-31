@@ -2,7 +2,6 @@ import { clamp, move } from '@robonen/stdlib';
 import type { Attrs, Inline, Mark, Node, WritekitDocument } from '../model';
 import {
   addMarkInline,
-  blockById,
   blockIndex,
   createNode,
   deleteTextInline,
@@ -48,8 +47,10 @@ export interface StepResult {
   readonly inverted: Step;
 }
 
-function mapBlock(doc: WritekitDocument, blockId: string, fn: (node: Node) => Node): WritekitDocument {
-  return replaceBlocks(doc, doc.content.map(block => (block.id === blockId ? fn(block) : block)));
+function replaceBlockAt(doc: WritekitDocument, index: number, node: Node): WritekitDocument {
+  const next = doc.content.slice();
+  next[index] = node;
+  return replaceBlocks(doc, next);
 }
 
 /**
@@ -61,80 +62,80 @@ function mapBlock(doc: WritekitDocument, blockId: string, fn: (node: Node) => No
 export function applyStep(doc: WritekitDocument, step: Step, schema: Schema): StepResult {
   switch (step.type) {
     case 'insertInline': {
-      const block = blockById(doc, step.blockId);
-      if (!block)
+      const found = findBlock(doc, step.blockId);
+      if (!found)
         return { doc, inverted: step };
 
-      const next = normalizeInline(insertInline(nodeInline(block), step.offset, step.content));
+      const next = insertInline(nodeInline(found.node), step.offset, step.content);
       return {
-        doc: mapBlock(doc, step.blockId, b => withContent(b, next)),
+        doc: replaceBlockAt(doc, found.index, withContent(found.node, next)),
         inverted: { type: 'deleteText', blockId: step.blockId, from: step.offset, to: step.offset + inlineLength(step.content) },
       };
     }
 
     case 'deleteText': {
-      const block = blockById(doc, step.blockId);
-      if (!block)
+      const found = findBlock(doc, step.blockId);
+      if (!found)
         return { doc, inverted: step };
 
-      const inline = nodeInline(block);
+      const inline = nodeInline(found.node);
       const removed = sliceInline(inline, step.from, step.to);
       return {
-        doc: mapBlock(doc, step.blockId, b => withContent(b, normalizeInline(deleteTextInline(inline, step.from, step.to)))),
+        doc: replaceBlockAt(doc, found.index, withContent(found.node, deleteTextInline(inline, step.from, step.to))),
         inverted: { type: 'insertInline', blockId: step.blockId, offset: step.from, content: removed },
       };
     }
 
     case 'replaceInline': {
-      const block = blockById(doc, step.blockId);
-      if (!block)
+      const found = findBlock(doc, step.blockId);
+      if (!found)
         return { doc, inverted: step };
 
-      const inline = nodeInline(block);
+      const inline = nodeInline(found.node);
       const removed = sliceInline(inline, step.from, step.to);
       return {
-        doc: mapBlock(doc, step.blockId, b => withContent(b, normalizeInline(replaceInline(inline, step.from, step.to, step.content)))),
+        doc: replaceBlockAt(doc, found.index, withContent(found.node, replaceInline(inline, step.from, step.to, step.content))),
         inverted: { type: 'replaceInline', blockId: step.blockId, from: step.from, to: step.from + inlineLength(step.content), content: removed },
       };
     }
 
     case 'addMark':
     case 'removeMark': {
-      const block = blockById(doc, step.blockId);
-      if (!block)
+      const found = findBlock(doc, step.blockId);
+      if (!found)
         return { doc, inverted: step };
 
-      const inline = nodeInline(block);
+      const inline = nodeInline(found.node);
       const removed = sliceInline(inline, step.from, step.to); // exact prior state of the range
       const next = step.type === 'addMark'
         ? addMarkInline(inline, step.from, step.to, step.mark)
         : removeMarkInline(inline, step.from, step.to, step.mark.type);
       return {
-        doc: mapBlock(doc, step.blockId, b => withContent(b, normalizeInline(next))),
+        doc: replaceBlockAt(doc, found.index, withContent(found.node, next)),
         // Length is unchanged, so restoring the saved slice over [from, to) is an exact inverse.
         inverted: { type: 'replaceInline', blockId: step.blockId, from: step.from, to: step.to, content: removed },
       };
     }
 
     case 'setAttrs': {
-      const block = blockById(doc, step.blockId);
-      if (!block)
+      const found = findBlock(doc, step.blockId);
+      if (!found)
         return { doc, inverted: step };
 
       return {
-        doc: mapBlock(doc, step.blockId, b => withAttrs(b, step.attrs)),
-        inverted: { type: 'setAttrs', blockId: step.blockId, attrs: block.attrs },
+        doc: replaceBlockAt(doc, found.index, withAttrs(found.node, step.attrs)),
+        inverted: { type: 'setAttrs', blockId: step.blockId, attrs: found.node.attrs },
       };
     }
 
     case 'setType': {
-      const block = blockById(doc, step.blockId);
-      if (!block)
+      const found = findBlock(doc, step.blockId);
+      if (!found)
         return { doc, inverted: step };
 
       return {
-        doc: mapBlock(doc, step.blockId, b => withType(b, step.blockType, step.attrs)),
-        inverted: { type: 'setType', blockId: step.blockId, blockType: block.type, attrs: block.attrs },
+        doc: replaceBlockAt(doc, found.index, withType(found.node, step.blockType, step.attrs)),
+        inverted: { type: 'setType', blockId: step.blockId, blockType: found.node.type, attrs: found.node.attrs },
       };
     }
 
@@ -145,8 +146,8 @@ export function applyStep(doc: WritekitDocument, step: Step, schema: Schema): St
 
       const { node, index } = found;
       const inline = nodeInline(node);
-      const head = normalizeInline(sliceInline(inline, 0, step.offset));
-      const tail = normalizeInline(sliceInline(inline, step.offset, inlineLength(inline)));
+      const head = sliceInline(inline, 0, step.offset);
+      const tail = sliceInline(inline, step.offset, inlineLength(inline));
       const newAttrs = step.newAttrs ?? (step.newType ? schema.defaultAttrs(step.newType) : node.attrs);
       const newNode = createNode(step.newType ?? node.type, { id: step.newId, attrs: newAttrs, content: tail });
       const content = [...doc.content.slice(0, index), withContent(node, head), newNode, ...doc.content.slice(index + 1)];

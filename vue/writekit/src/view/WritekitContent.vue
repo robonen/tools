@@ -1,12 +1,13 @@
 <script lang="ts">
-import type { PrimitiveProps } from './primitive';
+import type { PrimitiveProps } from '@robonen/primitives';
 </script>
 
 <script setup lang="ts">
+import { Primitive } from '@robonen/primitives';
+import { unrefElement } from '@robonen/vue';
 import { blockById, caret, createNode, inlineLength, inlineSlice, isCollapsed, nodeInline, sliceFromSelection } from '../model';
 import { applyInputRule, deleteSelection, exitAtom, joinBackward, joinForward, replaceSelection } from '../commands';
 import { createTransaction } from '../state';
-import { Primitive } from './primitive';
 import { useWritekitContext } from './context';
 import { isInteractiveTarget } from './interactive';
 import { parseRuns, renderRuns } from './inline-content';
@@ -26,7 +27,8 @@ const history = {
 };
 
 function setContentRoot(el: unknown): void {
-  ctx.contentRoot.value = (el as HTMLElement | null) ?? null;
+  const node = unrefElement(el as HTMLElement | null);
+  ctx.contentRoot.value = node instanceof HTMLElement ? node : null;
 }
 
 /**
@@ -129,7 +131,7 @@ function onInput(event?: Event): void {
   if (!host || !block || ctx.writekit.state.schema.nodeSpec(block.type)?.content.kind !== 'text')
     return;
 
-  const live = closestBlockHost(getSelection()?.anchorNode ?? null);
+  const live = closestBlockHost(host.ownerDocument.defaultView?.getSelection()?.anchorNode ?? null);
   if (!host.isConnected || live !== host) {
     if (__DEV__)
       console.warn('[writekit] The edited block host is not the one writekit painted; the edit was not synced.', block.id);
@@ -287,6 +289,11 @@ function onCompositionEnd(event: CompositionEvent): void {
     role="textbox"
     aria-multiline="true"
     :aria-readonly="!ctx.config.editable || undefined"
+    :aria-haspopup="ctx.slashAria.value.controls ? 'listbox' : undefined"
+    :aria-expanded="ctx.slashAria.value.controls ? ctx.slashAria.value.expanded : undefined"
+    :aria-controls="ctx.slashAria.value.controls"
+    :aria-activedescendant="ctx.slashAria.value.activeDescendant"
+    :tabindex="ctx.config.editable ? undefined : 0"
     data-writekit-content=""
     :contenteditable="ctx.config.editable ? 'true' : 'false'"
     :spellcheck="ctx.config.spellcheck"
@@ -303,7 +310,7 @@ function onCompositionEnd(event: CompositionEvent): void {
     @compositionend="onCompositionEnd"
   >
     <BlockView
-      v-for="block in ctx.state.value.doc.content"
+      v-for="block in ctx.docBlocks.value"
       :key="block.id"
       :block="block"
     />

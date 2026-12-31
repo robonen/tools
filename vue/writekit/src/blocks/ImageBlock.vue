@@ -17,14 +17,14 @@ function set(key: string, event: Event): void {
 <template>
   <figure data-writekit-image="" :data-selected="selected ? '' : undefined">
     <img v-if="src" :src="src" :alt="alt" draggable="false" />
-    <div v-else class="image-placeholder">No image — add a URL below</div>
+    <div v-else-if="editable" class="image-placeholder">No image — add a URL below</div>
 
     <figcaption v-if="caption && !editing">{{ caption }}</figcaption>
 
     <div v-if="editing" class="image-fields" contenteditable="false">
-      <input :value="src" placeholder="Image URL" @input="set('src', $event)" >
-      <input :value="alt" placeholder="Alt text" @input="set('alt', $event)" >
-      <input :value="caption" placeholder="Caption" @input="set('caption', $event)" >
+      <input type="url" :value="src" aria-label="Image URL" placeholder="Image URL" @input="set('src', $event)">
+      <input type="text" :value="alt" aria-label="Alt text" placeholder="Alt text" @input="set('alt', $event)">
+      <input type="text" :value="caption" aria-label="Caption" placeholder="Caption" @input="set('caption', $event)">
     </div>
   </figure>
 </template>

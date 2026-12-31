@@ -3,12 +3,14 @@ import type { MaybeRefOrGetter } from 'vue';
 import type { SelectionBehavior, SelectionBy } from '../../../core/behaviors/useListSelection';
 import type { Direction } from '../../../utilities/config-provider';
 import type { ComboboxFilterFunction, ComboboxFilterItem, ComboboxFilterState } from './filter';
-import { isObject } from '@robonen/stdlib';
+import { byDocumentOrder } from '@robonen/platform/browsers';
+import { clamp, isObject } from '@robonen/stdlib';
 import { useControllable, useEventListener, useId } from '@robonen/vue';
 import { computed, nextTick, shallowRef, toValue, triggerRef, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { HIDDEN_STYLE, toFormValue } from '../../../core/behaviors/useFormControl';
 import { useListSelection } from '../../../core/behaviors/useListSelection';
+import { usePresenceRegistry } from '../../../core/behaviors/usePresenceRegistry';
 import { definePart, useElement } from '../../../core/parts';
 import { usePopper } from '../../../overlays/popper/composables/usePopper';
 import { useDirection } from '../../../utilities/config-provider/useDirection';
@@ -154,12 +156,6 @@ function flattenOptions<V>(inputs: ReadonlyArray<ComboboxOptionInput<V>> | undef
   return out;
 }
 
-function byDomOrder(a: HTMLElement, b: HTMLElement): number {
-  if (a === b)
-    return 0;
-  return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-}
-
 /**
  * Root state of an accessible autocomplete / searchable combobox: coordinates
  * `open` state, `searchTerm` with accent-insensitive or custom `filterFunction`,
@@ -237,15 +233,7 @@ export function useCombobox<V = string>(options: UseComboboxOptions<V> = {}) {
   const validationElement = useElement<HTMLInputElement>();
 
   // Presence tracking so ComboboxPortal unmounts cleanly after exit animations and renders nothing while closed.
-  const presences = shallowRef<Array<() => boolean>>([]);
-  function registerPresence(getter: () => boolean) {
-    presences.value = [...presences.value, getter];
-    return () => {
-      presences.value = presences.value.filter(fn => fn !== getter);
-    };
-  }
-
-  const contentRendered = computed(() => open.value || presences.value.some(fn => fn()));
+  const { rendered: contentRendered, registerPresence } = usePresenceRegistry(open);
 
   // Item, group, and virtualizer registries ----------------------------------
 
@@ -516,7 +504,7 @@ export function useCombobox<V = string>(options: UseComboboxOptions<V> = {}) {
 
     const allMounted = entries.every(e => e.element() !== null);
     if (allMounted)
-      entries.sort((a, b) => byDomOrder(a.element()!, b.element()!));
+      entries.sort((a, b) => byDocumentOrder(a.element()!, b.element()!));
     return entries;
   }
 
@@ -604,7 +592,7 @@ export function useCombobox<V = string>(options: UseComboboxOptions<V> = {}) {
       nextIdx = step > 0 ? 0 : entries.length - 1;
     }
     else if (Math.abs(step) > 1) {
-      nextIdx = Math.max(0, Math.min(entries.length - 1, currentIdx + step));
+      nextIdx = clamp(currentIdx + step, 0, entries.length - 1);
     }
     else {
       nextIdx = currentIdx + step;

@@ -57,9 +57,11 @@ const dischargingTimeLabel = computed(() => formatDuration(dischargingTime.value
               :class="fillClass"
               :style="{ width: `${Math.max(percent, 2)}%` }"
             />
-            <span class="demo-stat absolute inset-0 flex items-center justify-center text-lg">
-              {{ percent }}%
-            </span>
+            <div class="pointer-events-none absolute inset-0 flex items-center justify-center">
+              <span class="demo-stat rounded-md border border-border bg-bg-elevated/90 px-2.5 py-0.5 text-base shadow-xs backdrop-blur-xs">
+                {{ percent }}%
+              </span>
+            </div>
           </div>
           <div class="h-6 w-1.5 rounded-r-sm bg-border-strong" />
         </div>

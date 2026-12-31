@@ -95,7 +95,7 @@ const channelLabel = computed(
         type="button"
         class="flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-medium outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
         :class="channel === opt.value
-          ? 'border-transparent bg-accent text-accent-text'
+          ? 'border-transparent bg-accent text-accent-fg'
           : 'border-border bg-bg text-fg-muted hover:bg-bg-elevated'"
         @click="channel = opt.value"
       >
@@ -118,7 +118,7 @@ const channelLabel = computed(
           type="button"
           class="rounded-[6px] px-3 py-1 text-xs font-medium capitalize outline-none transition focus-visible:ring-2 focus-visible:ring-ring"
           :class="scaleType === opt
-            ? 'bg-accent text-accent-text'
+            ? 'bg-accent text-accent-fg'
             : 'text-fg-muted hover:text-fg'"
           @click="scaleType = opt"
         >

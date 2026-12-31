@@ -1,4 +1,5 @@
 import type { DateAdapter } from '../../../utilities/config-provider';
+import { formatIntlDateParts } from '@robonen/platform/multi';
 
 /**
  * Parse text typed the way the field displays it — in the locale's own part
@@ -17,8 +18,7 @@ export function parseLocalizedDate<TDate>(
   if (!groups)
     return null;
 
-  const order = new Intl.DateTimeFormat(locale, format)
-    .formatToParts(new Date(2001, 1, 3))
+  const order = formatIntlDateParts(new Date(2001, 1, 3), format, locale)
     .map(part => part.type)
     .filter((type): type is 'day' | 'month' | 'year' => type === 'day' || type === 'month' || type === 'year');
 

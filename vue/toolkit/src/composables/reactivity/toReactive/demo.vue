@@ -61,7 +61,16 @@ function loadPreset(p: Profile) {
 
     <div class="flex flex-col gap-1.5">
       <span class="demo-label">source.value (the backing ref)</span>
-      <pre class="rounded-lg border border-border bg-bg-inset p-3 font-mono text-xs text-fg overflow-x-auto">{{ JSON.stringify(source, null, 2) }}</pre>
+      <dl class="divide-y divide-border rounded-lg border border-border bg-bg-inset px-3 font-mono text-xs">
+        <div
+          v-for="(val, key) in source"
+          :key="key"
+          class="flex items-center justify-between gap-3 py-1.5"
+        >
+          <dt class="text-fg-muted">{{ key }}</dt>
+          <dd class="truncate font-medium text-fg">{{ val }}</dd>
+        </div>
+      </dl>
     </div>
 
     <div class="flex flex-col gap-1.5">
@@ -71,7 +80,7 @@ function loadPreset(p: Profile) {
           v-for="preset in presets"
           :key="preset.name"
           type="button"
-          class="demo-btn"
+          :class="source.name === preset.name ? 'demo-btn-primary' : 'demo-btn'"
           @click="loadPreset(preset)"
         >
           {{ preset.name.split(' ')[0] }}

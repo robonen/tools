@@ -6,6 +6,7 @@ import type {
   TransformBoxPivot,
   TransformBoxValue,
 } from './utils';
+import { round } from '@robonen/stdlib';
 import { useControllable } from '@robonen/vue';
 import {
   computed,
@@ -17,6 +18,7 @@ import {
   watch,
 } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, useElement } from '../../../core/parts';
 import { usePointerDrag } from '../../../internal/pointer-drag';
 import { useSnapping } from '../../../internal/snapping';
@@ -57,19 +59,6 @@ const ROTATE_HANDLE_STYLE = Object.freeze({
   top: '0%',
   transform: 'translate(-50%, -50%)',
   touchAction: 'none',
-});
-
-const VISUALLY_HIDDEN_STYLE = Object.freeze({
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  padding: '0',
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: '0',
 });
 
 function isSameTransform(a: TransformBoxValue, b: TransformBoxValue): boolean {
@@ -462,11 +451,11 @@ export function useTransformBox(options: UseTransformBoxOptions = {}) {
       element: () => element.el.value,
       disabled: () => disabled.value,
       state: () => ({
-        x: Math.round(value.value.x * 100) / 100,
-        y: Math.round(value.value.y * 100) / 100,
-        width: Math.round(value.value.width * 100) / 100,
-        height: Math.round(value.value.height * 100) / 100,
-        rotation: Math.round(value.value.rotation * 100) / 100,
+        x: round(value.value.x, 2),
+        y: round(value.value.y, 2),
+        width: round(value.value.width, 2),
+        height: round(value.value.height, 2),
+        rotation: round(value.value.rotation, 2),
         selected: selected.value,
       }),
       actions: {
@@ -742,7 +731,7 @@ export function useTransformBoxStatus(options: UseTransformBoxStatusOptions) {
     role: 'status' as const,
     'aria-live': 'polite' as const,
     'aria-atomic': 'true' as const,
-    style: VISUALLY_HIDDEN_STYLE,
+    style: HIDDEN_STYLE,
   }), element.setRef);
 
   return {

@@ -74,7 +74,7 @@ const collected = computed(() => refs.value.length);
         <button
           type="button"
           aria-label="Remove track"
-          class="rounded-md px-1.5 py-0.5 text-xs text-fg-subtle opacity-0 transition hover:text-fg group-hover:opacity-100 cursor-pointer"
+          class="cursor-pointer rounded-md px-1.5 py-0.5 text-xs text-fg-subtle opacity-100 transition hover:bg-bg-elevated hover:text-fg focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
           @click="removeTrack(track.id)"
         >
           ✕

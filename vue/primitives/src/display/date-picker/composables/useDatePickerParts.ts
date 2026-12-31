@@ -3,7 +3,8 @@ import type { UsePopperAnchorOptions } from '../../../overlays/popper/composable
 import type { UsePopperContentOptions } from '../../../overlays/popper/composables/usePopperContent';
 import type { DayPeriod, SegmentContent, SegmentPart, SegmentValues, TypeAheadState } from './dateField';
 import type { UseDatePickerReturn } from './useDatePicker';
-import { acquireFocusGuard, useBodyScrollLock, useHideOthers } from '@robonen/vue';
+import { hideOthers } from '@robonen/platform/browsers';
+import { acquireFocusGuard, useBodyScrollLock } from '@robonen/vue';
 import {
   computed,
   markRaw,
@@ -16,6 +17,7 @@ import {
 } from 'vue';
 import { useDismissable } from '../../../core/behaviors/useDismissable';
 import { useFocusScope } from '../../../core/behaviors/useFocusScope';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperAnchor } from '../../../overlays/popper/composables/usePopperAnchor';
@@ -45,12 +47,7 @@ export function useDatePickerTrigger(options: UseDatePickerTriggerOptions) {
   const isDisabled = computed<boolean>(() =>
     picker.disabled.value || toValue(options.disabled) === true);
 
-  const isButtonHost = computed<boolean>(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isButtonHost = useNativeButton(element.el, options.nativeButton);
 
   watch([element.el, picker.hasCustomAnchor], ([el, customAnchor], _prev, onCleanup) => {
     picker.triggerElement.value = el;
@@ -230,7 +227,10 @@ export function useDatePickerContent(options: UseDatePickerContentOptions) {
     },
   });
 
-  useHideOthers(() => (picker.modal.value ? active.value : null));
+  watch(() => (picker.modal.value ? active.value : null), (el) => {
+    if (el)
+      onWatcherCleanup(hideOthers(el));
+  }, { immediate: true, flush: 'post' });
 
   watch(
     () => picker.modal.value && picker.open.value && active.value !== null,
@@ -296,12 +296,7 @@ export function useDatePickerClose(options: UseDatePickerCloseOptions) {
   const { picker } = options;
   const element = useElement<HTMLElement>();
 
-  const isButtonHost = computed<boolean>(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isButtonHost = useNativeButton(element.el, options.nativeButton);
 
   const close = definePart(() => ({
     type: isButtonHost.value ? ('button' as const) : undefined,

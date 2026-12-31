@@ -39,6 +39,7 @@ import { mergeProps, useAttrs } from 'vue';
 import type { PartBindings } from '../../../core/parts';
 import { TemplateMerge } from '../../../core/parts';
 import { providePopperContentContext } from '../../popper/composables/context';
+import { forwardPopperOptions } from '../../popper/composables/forward';
 import { injectPopoverContext } from '../composables/context';
 import { usePopoverContent } from '../composables/usePopoverContent';
 
@@ -61,24 +62,7 @@ const attrs: Record<string, unknown> = useAttrs();
 const api = usePopoverContent({
   popover: injectPopoverContext(),
   forceMount: () => props.forceMount,
-  side: () => props.side,
-  sideOffset: () => props.sideOffset,
-  sideFlip: () => props.sideFlip,
-  align: () => props.align,
-  alignOffset: () => props.alignOffset,
-  alignFlip: () => props.alignFlip,
-  avoidCollisions: () => props.avoidCollisions,
-  collisionBoundary: () => props.collisionBoundary,
-  collisionPadding: () => props.collisionPadding,
-  arrowPadding: () => props.arrowPadding,
-  hideShiftedArrow: () => props.hideShiftedArrow,
-  sticky: () => props.sticky,
-  hideWhenDetached: () => props.hideWhenDetached,
-  positionStrategy: () => props.positionStrategy,
-  updatePositionStrategy: () => props.updatePositionStrategy,
-  disableUpdateOnLayoutShift: () => props.disableUpdateOnLayoutShift,
-  prioritizePosition: () => props.prioritizePosition,
-  reference: () => props.reference,
+  ...forwardPopperOptions(props),
   onPlaced: () => emit('placed'),
   onOpenAutoFocus: event => emit('openAutoFocus', event),
   onCloseAutoFocus: event => emit('closeAutoFocus', event),

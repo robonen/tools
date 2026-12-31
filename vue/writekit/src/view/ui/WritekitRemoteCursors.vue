@@ -1,7 +1,13 @@
 <script setup lang="ts">
-import { nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue';
+import { onBeforeUnmount, onMounted, shallowRef, useTemplateRef, watch } from 'vue';
+import { getOwnerDocument } from '@robonen/platform/browsers';
+import { shallowEqualArray } from '@robonen/stdlib';
+import { useRafCoalesce, useResizeObserver } from '@robonen/vue';
 import type { RemoteCursor } from '../../crdt';
+import type { Transaction } from '../../state';
 import { useWritekitContext } from '../context';
+import type { RectBox } from './rect';
+import { sameBox } from './rect';
 
 export interface WritekitRemoteCursorsProps {
   cursors: readonly RemoteCursor[];
@@ -10,37 +16,40 @@ export interface WritekitRemoteCursorsProps {
 const props = defineProps<WritekitRemoteCursorsProps>();
 const ctx = useWritekitContext();
 
-interface Box {
-  top: number;
-  left: number;
-  width: number;
-  height: number;
-}
-
 interface RenderedCursor {
   clientId: string;
   name: string;
   color: string;
-  caret: Box | null;
-  highlights: Box[];
+  caret: RectBox | null;
+  highlights: RectBox[];
 }
 
-const container = ref<HTMLElement | null>(null);
-const rendered = ref<RenderedCursor[]>([]);
+const container = useTemplateRef<HTMLElement>('container');
+const rendered = shallowRef<RenderedCursor[]>([]);
 
 function domPoint(blockId: string, offset: number): { node: Node; offset: number } | null {
   const host = ctx.blockElements.get(blockId);
   return host ? ctx.selection.offsetToDomPoint(host, offset) : null;
 }
 
-function relativize(rect: DOMRect, base: DOMRect): Box {
+function sameRenderedCursor(ca: RenderedCursor, cb: RenderedCursor): boolean {
+  return ca.clientId === cb.clientId
+    && ca.name === cb.name
+    && ca.color === cb.color
+    && sameBox(ca.caret, cb.caret)
+    && shallowEqualArray(ca.highlights, cb.highlights, sameBox);
+}
+
+function relativize(rect: DOMRect, base: DOMRect): RectBox {
   return { top: rect.top - base.top, left: rect.left - base.left, width: rect.width, height: rect.height || 18 };
 }
 
 function recompute(): void {
   const root = container.value;
-  if (!root || typeof document === 'undefined') {
-    rendered.value = [];
+  const doc = getOwnerDocument(root);
+  if (!root || !doc || props.cursors.length === 0) {
+    if (rendered.value.length > 0)
+      rendered.value = [];
     return;
   }
 
@@ -49,7 +58,8 @@ function recompute(): void {
   const base = root.getBoundingClientRect();
   const next: RenderedCursor[] = [];
 
-  for (const cursor of props.cursors) {
+  for (let c = 0; c < props.cursors.length; c++) {
+    const cursor = props.cursors[c]!;
     const selection = cursor.selection;
     if (!selection || selection.kind !== 'text')
       continue;
@@ -58,27 +68,31 @@ function recompute(): void {
     if (!focusPoint)
       continue;
 
-    const caretRange = document.createRange();
+    const caretRange = doc.createRange();
     caretRange.setStart(focusPoint.node, focusPoint.offset);
     caretRange.collapse(true);
     const caret = relativize(caretRange.getBoundingClientRect(), base);
 
-    const highlights: Box[] = [];
-    const anchorPoint = domPoint(selection.anchor.blockId, selection.anchor.offset);
+    const highlights: RectBox[] = [];
     const collapsed = selection.anchor.blockId === selection.focus.blockId && selection.anchor.offset === selection.focus.offset;
 
-    if (anchorPoint && !collapsed) {
-      const range = document.createRange();
-      range.setStart(anchorPoint.node, anchorPoint.offset);
-      range.setEnd(focusPoint.node, focusPoint.offset);
-      if (range.collapsed) {
-        // Selection runs backwards (focus before anchor) — swap the ends.
-        range.setStart(focusPoint.node, focusPoint.offset);
-        range.setEnd(anchorPoint.node, anchorPoint.offset);
-      }
-      for (const rect of Array.from(range.getClientRects())) {
-        if (rect.width > 0)
-          highlights.push(relativize(rect, base));
+    if (!collapsed) {
+      const anchorPoint = domPoint(selection.anchor.blockId, selection.anchor.offset);
+      if (anchorPoint) {
+        const range = doc.createRange();
+        range.setStart(anchorPoint.node, anchorPoint.offset);
+        range.setEnd(focusPoint.node, focusPoint.offset);
+        if (range.collapsed) {
+          // Selection runs backwards (focus before anchor) — swap the ends.
+          range.setStart(focusPoint.node, focusPoint.offset);
+          range.setEnd(anchorPoint.node, anchorPoint.offset);
+        }
+        const rects = range.getClientRects();
+        for (let i = 0; i < rects.length; i++) {
+          const rect = rects[i]!;
+          if (rect.width > 0)
+            highlights.push(relativize(rect, base));
+        }
       }
     }
 
@@ -91,17 +105,23 @@ function recompute(): void {
     });
   }
 
-  rendered.value = next;
+  if (!shallowEqualArray(rendered.value, next, sameRenderedCursor))
+    rendered.value = next;
 }
 
-function schedule(): void {
-  void nextTick(recompute);
+const { schedule } = useRafCoalesce(recompute);
+
+function onTransaction(tr: Transaction): void {
+  if (tr.steps.length === 0 || props.cursors.length === 0)
+    return;
+  schedule();
 }
 
-watch(() => props.cursors, schedule, { deep: true });
-ctx.writekit.on('transaction', schedule);
+watch(() => props.cursors, () => schedule());
+useResizeObserver([container, ctx.contentRoot], () => schedule());
+ctx.writekit.on('transaction', onTransaction);
 onMounted(recompute);
-onBeforeUnmount(() => ctx.writekit.off('transaction', schedule));
+onBeforeUnmount(() => ctx.writekit.off('transaction', onTransaction));
 </script>
 
 <template>

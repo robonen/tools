@@ -1,22 +1,7 @@
+import type { Handler } from './mergeParts';
 import type { PartBindings } from './types';
 import { normalizeClass, normalizeStyle } from 'vue';
-
-type Handler = (event: Event) => void;
-
-function isHandlerKey(key: string): boolean {
-  return key.length > 2 && key.charCodeAt(0) === 111 /* o */ && key.charCodeAt(1) === 110 /* n */
-    && key.charCodeAt(2) >= 65 && key.charCodeAt(2) <= 90; // A-Z
-}
-
-// The element's handler first; the part's only if the event was not prevented.
-function chain(first: Handler, second: Handler): Handler {
-  return (event) => {
-    first(event);
-
-    if (!event.defaultPrevented)
-      second(event);
-  };
-}
+import { chain, isHandler } from './mergeParts';
 
 // `v-bind="props" @click="…"` reaches here as one array: the part's handler and the element's.
 // The part's copy is dropped (it is chained below), the rest run in order.
@@ -58,7 +43,7 @@ export function mergeOntoElement(part: PartBindings, own: Record<string, unknown
 
     if (fromPart === undefined || fromPart === value || value === undefined)
       out[key] = value === undefined ? fromPart : value;
-    else if (isHandlerKey(key))
+    else if (isHandler(key))
       out[key] = chain(ownHandler(value, fromPart), fromPart as Handler);
     // Normalized here: these props go onto a cloned vnode without Vue normalizing them again.
     else if (key === 'class')

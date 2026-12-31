@@ -1,14 +1,15 @@
 import type { Keymap } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { PartRef } from '../parts';
+import type { RovingAction, RovingOrientation } from './rovingStep';
+import { byDocumentOrder as compareNodes } from '@robonen/platform/browsers';
 import { useKeymap } from '@robonen/vue';
 import { computed, onScopeDispose, shallowReactive, shallowRef, toValue } from 'vue';
 import { useElement } from '../parts';
+import { resolveRovingStep } from './rovingStep';
 
-export type RovingOrientation = 'horizontal' | 'vertical' | 'both';
-
-/** Keys are bound to physical directions; orientation and reading direction turn them into next and previous. */
-export type RovingAction = 'left' | 'right' | 'up' | 'down' | 'first' | 'last';
+export type { RovingAction, RovingOrientation };
+export { resolveRovingStep };
 
 export interface UseRovingFocusOptions<Key = unknown> {
   /** Which arrow keys move focus. @default 'both' */
@@ -63,7 +64,7 @@ function byDocumentOrder<Key>(a: Item<Key>, b: Item<Key>): number {
   if (!elA || !elB)
     return elA ? -1 : (elB ? 1 : 0);
 
-  return elA.compareDocumentPosition(elB) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
+  return compareNodes(elA, elB);
 }
 
 /**
@@ -85,10 +86,24 @@ export function useRovingFocus<Key = unknown>(options: UseRovingFocusOptions<Key
 
   const { resolve } = useKeymap<RovingAction>(DEFAULT_KEYMAP, () => toValue(options.keymap));
 
-  const enabled = () => [...items].filter(item => !item.disabled()).sort(byDocumentOrder);
+  const enabled = (): Array<Item<Key>> => {
+    const out: Array<Item<Key>> = [];
+    for (const entry of items) {
+      if (!entry.disabled())
+        out.push(entry);
+    }
+    return out.sort(byDocumentOrder);
+  };
 
-  const findEnabled = (key: Key | undefined) =>
-    key === undefined ? undefined : [...items].find(item => !item.disabled() && Object.is(item.key(), key));
+  const findEnabled = (key: Key | undefined): Item<Key> | undefined => {
+    if (key === undefined)
+      return undefined;
+    for (const entry of items) {
+      if (!entry.disabled() && Object.is(entry.key(), key))
+        return entry;
+    }
+    return undefined;
+  };
 
   // Registration order, not page order: sorting every item by `compareDocumentPosition`
   // inside `tabStop` subscribed to every item's element ref and made mounting/unmounting
@@ -107,26 +122,8 @@ export function useRovingFocus<Key = unknown>(options: UseRovingFocusOptions<Key
     return current?.key();
   });
 
-  /** Turns a physical action into a step: -1, +1, or an end. */
-  function stepOf(action: RovingAction): -1 | 1 | 'first' | 'last' | undefined {
-    if (action === 'first' || action === 'last')
-      return action;
-
-    const orientation = toValue(options.orientation) ?? 'both';
-
-    if (action === 'left' || action === 'right') {
-      if (orientation === 'vertical')
-        return undefined;
-
-      const forward = action === 'right';
-      return (toValue(options.dir) === 'rtl' ? !forward : forward) ? 1 : -1;
-    }
-
-    if (orientation === 'horizontal')
-      return undefined;
-
-    return action === 'down' ? 1 : -1;
-  }
+  const stepOf = (action: RovingAction) =>
+    resolveRovingStep(action, toValue(options.orientation) ?? 'both', toValue(options.dir) ?? 'ltr');
 
   function focusItem(item: Item<Key> | undefined): Key | undefined {
     const el = item?.el();
@@ -208,10 +205,16 @@ export function useRovingFocus<Key = unknown>(options: UseRovingFocusOptions<Key
       },
       onBlur: (event: FocusEvent) => {
         const next = event.relatedTarget;
-
-        // Leaving the group: the tab stop goes back to the preferred item.
-        if (!(next instanceof Node) || ![...items].some(other => other.el()?.contains(next)))
+        if (!(next instanceof Node)) {
           focused.value = undefined;
+          return;
+        }
+        // Leaving the group: the tab stop goes back to the preferred item.
+        for (const other of items) {
+          if (other.el()?.contains(next))
+            return;
+        }
+        focused.value = undefined;
       },
       ref: element.setRef as PartRef,
       element: element.el,

@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import { moveBlocks } from '../commands';
+import { createDoc, createNode, moveBefore } from '../model';
+import { createDefaultRegistry } from '../preset';
+import { createWritekit, createWritekitState } from '../state';
 import { autoscrollSpeed, boundaryY, dropIndexAt } from '../view/dnd/geometry';
-import { createNode, moveBefore } from '../model';
 
 const rows = [
   { id: 'a', top: 0, bottom: 20 },
@@ -35,13 +38,27 @@ describe('drop geometry', () => {
     expect(autoscrollSpeed(600, 0, 600, 40, 20)).toBe(20);
   });
 
-  it('moveBefore agrees with moveBlocks on what a drop does', () => {
-    const content = ['a', 'b', 'c', 'd'].map(id => createNode('paragraph', { id }));
+  it('moveBefore agrees with moveBlocks command across drop positions', () => {
+    const registry = createDefaultRegistry();
+    const cases: Array<[string[], number, string[]]> = [
+      [['b'], 3, ['a', 'c', 'b', 'd']],
+      [['a', 'c'], 4, ['b', 'd', 'a', 'c']],
+      [['d'], 0, ['d', 'a', 'b', 'c']],
+      [['b'], 1, ['a', 'b', 'c', 'd']],
+      [['b'], 2, ['a', 'b', 'c', 'd']],
+    ];
     const order = (blocks: ReadonlyArray<{ id: string }>) => blocks.map(block => block.id);
-    expect(order(moveBefore(content, ['b'], 3))).toEqual(['a', 'c', 'b', 'd']);
-    expect(order(moveBefore(content, ['a', 'c'], 4))).toEqual(['b', 'd', 'a', 'c']);
-    expect(order(moveBefore(content, ['d'], 0))).toEqual(['d', 'a', 'b', 'c']);
-    expect(order(moveBefore(content, ['b'], 1))).toEqual(['a', 'b', 'c', 'd']);
-    expect(order(moveBefore(content, ['b'], 2))).toEqual(['a', 'b', 'c', 'd']);
+
+    for (const [ids, target, expected] of cases) {
+      const content = ['a', 'b', 'c', 'd'].map(id => createNode('paragraph', { id }));
+      const pure = order(moveBefore(content, ids, target));
+      const writekit = createWritekit({
+        state: createWritekitState({ registry, doc: createDoc(content) }),
+      });
+      writekit.command(moveBlocks(ids, target));
+      const fromCommand = order(writekit.state.doc.content);
+      expect(pure).toEqual(expected);
+      expect(fromCommand).toEqual(pure);
+    }
   });
 });

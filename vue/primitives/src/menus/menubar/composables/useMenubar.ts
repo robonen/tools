@@ -2,7 +2,7 @@ import type { ChangeDetails, ChangeInit, Keymap } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { RovingAction } from '../../../core/behaviors/useRovingFocus';
 import type { Direction } from '../../../utilities/config-provider';
-import { getAccessibleName } from '@robonen/platform/browsers';
+import { getAccessibleName, getActiveElement, getOwnerDocument } from '@robonen/platform/browsers';
 import { useControllable } from '@robonen/vue';
 import { computed, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -163,7 +163,7 @@ export function useMenubar(options: UseMenubarOptions = {}) {
       if (disabled.value || event.defaultPrevented || !typeahead.isTypeaheadKey(event))
         return;
 
-      const active = element.el.value?.ownerDocument.activeElement;
+      const active = getActiveElement(getOwnerDocument(element.el.value));
       const entries = roving.entries().filter(entry => !entry.disabled && entry.element);
       const current = entries.find(entry => entry.element === active);
 

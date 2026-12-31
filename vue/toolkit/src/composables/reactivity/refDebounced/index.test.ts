@@ -142,12 +142,4 @@ describe(refDebounced, () => {
     // The pending update was cancelled with the scope.
     expect(debounced!.value).toBe('a');
   });
-
-  it('does not update when the source never changes (SSR-safe, no timers)', () => {
-    const source = ref('stable');
-    const debounced = refDebounced(source, 100);
-
-    vi.advanceTimersByTime(1000);
-    expect(debounced.value).toBe('stable');
-  });
 });

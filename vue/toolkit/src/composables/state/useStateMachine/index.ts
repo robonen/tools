@@ -92,15 +92,36 @@ export function useStateMachine(config: {
   const epoch = shallowRef(0);
 
   function send(event: string): string {
+    const prevState = machine.current;
+    const transition = config.states[prevState]?.on?.[event];
+    if (transition === undefined)
+      return prevState;
+
     // Mirror the settled state (not send's return value — entry/exit hooks may
     // send follow-up events) even when a hook throws: the machine has already
     // advanced by the time hooks run.
+    let threw = false;
     try {
       machine.send(event);
     }
+    catch (err) {
+      threw = true;
+      throw err;
+    }
     finally {
-      state.value = machine.current;
-      epoch.value++;
+      const nextState = machine.current;
+      // Skip bumping `epoch` when a guarded transition to a different state
+      // was rejected (no action/exit/entry ran, so context could not change).
+      const guardRejected = !threw
+        && nextState === prevState
+        && typeof transition === 'object'
+        && Boolean(transition.guard)
+        && transition.target !== prevState
+        && !config.states[transition.target]?.entry;
+
+      state.value = nextState;
+      if (!guardRejected)
+        epoch.value++;
     }
 
     return machine.current;

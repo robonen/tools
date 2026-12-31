@@ -107,11 +107,14 @@ async function update<K extends keyof typeof prefs.value>(key: K, value: (typeof
       </div>
     </div>
 
-    <div class="rounded-lg border border-border bg-bg-inset p-3 font-mono text-sm text-fg flex items-center justify-between">
-      <span class="truncate">{{ JSON.stringify(prefs) }}</span>
+    <div class="flex items-center justify-between gap-2 rounded-lg border border-border bg-bg-inset p-3 font-mono text-xs text-fg">
+      <div class="flex flex-wrap items-center gap-1.5">
+        <span class="rounded border border-border bg-bg-elevated px-2 py-0.5">theme: {{ prefs.theme }}</span>
+        <span class="rounded border border-border bg-bg-elevated px-2 py-0.5">density: {{ prefs.density }}</span>
+      </div>
       <span
-        class="ml-2 shrink-0 text-xs transition"
-        :class="saving ? 'text-sky-600 dark:text-sky-400' : 'text-fg-subtle'"
+        class="shrink-0 transition"
+        :class="saving ? 'text-amber-600 dark:text-amber-400' : 'text-fg-subtle'"
       >
         {{ saving ? 'saving…' : 'saved' }}
       </span>

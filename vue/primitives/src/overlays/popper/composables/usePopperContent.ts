@@ -3,10 +3,13 @@ import type { MaybeRefOrGetter } from 'vue';
 import type { Align, Side } from './placement';
 import type { UsePopperReturn } from './usePopper';
 import { arrow as arrowMiddleware, autoUpdate, flip, hide, limitShift, offset, shift, size, useFloating } from '@floating-ui/vue';
+import { toArray } from '@robonen/stdlib';
 import { useResizeObserver } from '@robonen/vue';
 import { computed, shallowRef, toValue, watch, watchEffect } from 'vue';
 import { definePart, useElement } from '../../../core/parts';
 import { getSideAndAlignFromPlacement, isNotNull, transformOrigin } from './placement';
+
+const NO_ANIMATION_STYLE = Object.freeze({ animation: 'none' });
 
 export interface UsePopperContentOptions {
   /** The popper this content belongs to (`usePopper`). */
@@ -92,8 +95,7 @@ export function usePopperContent(options: UsePopperContentOptions) {
 
   const middleware = computed<Middleware[]>(() => {
     const padding = toValue(options.collisionPadding) ?? 0;
-    const boundaryValue = toValue(options.collisionBoundary) ?? [];
-    const boundary = Array.isArray(boundaryValue) ? boundaryValue : [boundaryValue];
+    const boundary = toArray(toValue(options.collisionBoundary));
     const overflow = {
       padding: typeof padding === 'number' ? padding : { top: 0, right: 0, bottom: 0, left: 0, ...padding },
       boundary: boundary.filter(isNotNull),
@@ -201,7 +203,7 @@ export function usePopperContent(options: UsePopperContentOptions) {
     'data-side': placedSide.value,
     'data-align': placedAlign.value,
     // The entry animation waits for the first position.
-    style: { animation: isPositioned.value ? undefined : 'none' },
+    style: isPositioned.value ? undefined : NO_ANIMATION_STYLE,
   }), contentElement.setRef);
 
   return {

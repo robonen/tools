@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { DragAxis } from '../../../internal/pointer-drag';
 import type { Viewport, ViewportContext, ZoomPanAxis, ZoomPanOptions } from './types';
-import { useEventListener } from '@robonen/vue';
+import { isFocusedElementEditable, useEventListener, useRafCoalesce } from '@robonen/vue';
 import { computed, onScopeDispose, shallowRef, toValue } from 'vue';
 import { usePointerDrag } from '../../../internal/pointer-drag';
 import { clampZoom, wheelToZoomFactor, zoomAtPointer } from './utils';
@@ -26,19 +26,12 @@ function activationHeld(event: WheelEvent, key: ZoomPanOptions['zoomActivationKe
   }
 }
 
-const EDITABLE = /^(?:input|textarea|select)$/i;
-
 const ARROW_UNITS: Record<string, readonly [number, number]> = {
   ArrowUp: [0, 1],
   ArrowDown: [0, -1],
   ArrowLeft: [1, 0],
   ArrowRight: [-1, 0],
 };
-
-function isTyping(): boolean {
-  const el = globalThis.document?.activeElement as HTMLElement | null | undefined;
-  return !!el && (EDITABLE.test(el.tagName) || el.isContentEditable);
-}
 
 /**
  * Wires wheel zoom-at-pointer, pinch, optional scroll-pan, drag-pan, double-click
@@ -84,21 +77,15 @@ export function useZoomPan(
     return ctx.clampViewport(locked);
   }
 
-  let rafId: number | null = null;
   let pending: Viewport | null = null;
-
-  function flush(): void {
-    rafId = null;
-    if (pending) {
-      ctx.viewport.value = pending;
-      pending = null;
-    }
-  }
+  const raf = useRafCoalesce<[Viewport]>((vp) => {
+    pending = null;
+    ctx.viewport.value = vp;
+  });
 
   function schedule(next: Viewport, base: Viewport): void {
     pending = constrain(next, base);
-    if (rafId === null)
-      rafId = requestAnimationFrame(flush);
+    raf.schedule(pending);
   }
 
   function current(): Viewport {
@@ -146,8 +133,7 @@ export function useZoomPan(
       event.preventDefault();
       isPanning.value = true;
       pending = next;
-      if (rafId === null)
-        rafId = requestAnimationFrame(flush);
+      raf.schedule(next);
     }
   }, { passive: false });
 
@@ -188,7 +174,7 @@ export function useZoomPan(
   });
 
   useEventListener(targetGetter, 'keydown', (event: KeyboardEvent) => {
-    if (!enabled() || opts.value.disableKeyboard || isTyping())
+    if (!enabled() || opts.value.disableKeyboard || isFocusedElementEditable())
       return;
     const step = event.shiftKey ? opts.value.keyboardPanStep * 4 : opts.value.keyboardPanStep;
 
@@ -238,8 +224,6 @@ export function useZoomPan(
   });
 
   onScopeDispose(() => {
-    if (rafId !== null)
-      cancelAnimationFrame(rafId);
     drag.cancel();
   });
 

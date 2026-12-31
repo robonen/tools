@@ -75,7 +75,7 @@ const visibleRange = computed(() => {
 </script>
 
 <template>
-  <div class="demo-stack max-w-sm">
+  <div class="demo-stack max-w-md">
     <div class="flex items-center justify-between">
       <span class="demo-label">Dynamic virtual list</span>
       <span class="demo-badge">
@@ -116,38 +116,42 @@ const visibleRange = computed(() => {
       <span>{{ list.length }} nodes · idx {{ visibleRange }}<span v-if="isScrolling"> · scrolling</span></span>
     </div>
 
-    <div class="flex items-end gap-2">
-      <label class="flex flex-1 flex-col gap-1">
-        <span class="demo-label">Scroll to index</span>
-        <input
-          v-model.number="jumpTo"
-          type="number"
-          :min="0"
-          :max="messages.length - 1"
-          class="demo-input"
+    <div class="flex flex-col gap-2">
+      <div class="flex items-end gap-2">
+        <label class="flex flex-1 flex-col gap-1">
+          <span class="demo-label">Scroll to index</span>
+          <input
+            v-model.number="jumpTo"
+            type="number"
+            :min="0"
+            :max="messages.length - 1"
+            class="demo-input"
+          >
+        </label>
+        <button
+          type="button"
+          class="demo-btn-primary py-2"
+          @click="go"
         >
-      </label>
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-transparent bg-accent px-3 py-2 text-sm font-medium text-accent-fg transition hover:bg-accent-hover active:scale-[0.98] cursor-pointer"
-        @click="go"
-      >
-        Jump
-      </button>
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-2 text-sm font-medium text-fg transition hover:bg-bg-inset active:scale-[0.98] cursor-pointer"
-        @click="prepend"
-      >
-        Prepend
-      </button>
-      <button
-        type="button"
-        class="inline-flex items-center justify-center gap-1.5 rounded-lg border border-border bg-bg px-3 py-2 text-sm font-medium text-fg transition hover:bg-bg-inset active:scale-[0.98] cursor-pointer"
-        @click="append"
-      >
-        Append
-      </button>
+          Jump
+        </button>
+      </div>
+      <div class="grid grid-cols-2 gap-2">
+        <button
+          type="button"
+          class="demo-btn"
+          @click="prepend"
+        >
+          + Prepend 20
+        </button>
+        <button
+          type="button"
+          class="demo-btn"
+          @click="append"
+        >
+          + Append 5
+        </button>
+      </div>
     </div>
   </div>
 </template>

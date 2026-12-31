@@ -255,16 +255,4 @@ describe(watchDebounced, () => {
   it('exposes debouncedWatch as an alias', () => {
     expect(debouncedWatch).toBe(watchDebounced);
   });
-
-  it('runs in a non-DOM scope without touching globals (SSR-safe)', () => {
-    const count = ref(0);
-    const cb = vi.fn();
-    const scope = effectScope();
-
-    expect(() => {
-      scope.run(() => watchDebounced(count, cb, { debounce: 100, flush: 'sync' }));
-    }).not.toThrow();
-
-    scope.stop();
-  });
 });

@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseNavigationMenuItemReturn } from './useNavigationMenuItem';
 import { computed, onScopeDispose, shallowRef, toValue } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart } from '../../../core/parts';
 
 export interface UseNavigationMenuTriggerOptions {
@@ -38,10 +39,7 @@ export function useNavigationMenuTrigger(options: UseNavigationMenuTriggerOption
   );
   onScopeDispose(unregister);
 
-  const native = computed(() => {
-    const el = rovingItem.element.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
-  });
+  const native = useNativeButton(rovingItem.element, options.nativeButton);
 
   const hasPointerMoveOpened = shallowRef(false);
   const wasClickClose = shallowRef(false);

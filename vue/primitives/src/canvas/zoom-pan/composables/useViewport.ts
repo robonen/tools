@@ -11,6 +11,7 @@ import type {
   ZoomPanAxis,
   ZoomPanOptions,
 } from './types';
+import { round } from '@robonen/stdlib';
 import { useControllable, useElementBounding } from '@robonen/vue';
 import {
   computed,
@@ -241,9 +242,9 @@ export function useViewportRoot(options: UseViewportRootOptions = {}) {
       element: () => getSurfaceElement?.() ?? element.el.value,
       disabled: () => disabled.value,
       state: () => ({
-        x: Math.round(viewport.value.x * 100) / 100,
-        y: Math.round(viewport.value.y * 100) / 100,
-        zoom: Math.round(viewport.value.zoom * 1000) / 1000,
+        x: round(viewport.value.x, 2),
+        y: round(viewport.value.y, 2),
+        zoom: round(viewport.value.zoom, 3),
         minZoom: minZoom.value,
         maxZoom: maxZoom.value,
         axis: axis.value,

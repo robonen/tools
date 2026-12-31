@@ -9,6 +9,15 @@ import type {
   PackageGroup,
   PackageMeta,
 } from '../../modules/extractor/types';
+import {
+  GROUP_LABELS,
+  GROUP_ORDER,
+  PACKAGE_ROLES,
+  buildLeaves,
+  countEntries as countPackageEntries,
+  search as searchLeaves,
+} from '../../modules/mcp/docs-index';
+import type { Leaf } from '../../modules/mcp/docs-index';
 
 /** A unified, normalised entry for any documented leaf, regardless of kind. */
 export type DocEntry =
@@ -18,22 +27,25 @@ export type DocEntry =
   | { kind: 'doc'; pkg: PackageMeta; section: DocSection };
 
 export interface SearchResult {
-  pkg: PackageMeta;
+  to: string;
+  pkg?: PackageMeta;
   slug: string;
   name: string;
   description: string;
   /** Display kind for the badge */
   badge: string;
+  /** Optional category/group subtitle */
+  category?: string;
+  /** When matched via a sub-symbol like `DialogRoot` or `useSwitch`. */
+  matchedVia?: string;
+  vapor?: boolean;
 }
 
-const GROUP_LABELS: Record<PackageGroup, string> = {
-  core: 'Core',
-  vue: 'Vue',
-  configs: 'Configs',
-  infra: 'Infra',
-};
-
-const GROUP_ORDER: PackageGroup[] = ['core', 'vue', 'configs', 'infra'];
+export interface AdjacentLink {
+  to: string;
+  title: string;
+  category?: string;
+}
 
 /** Display order for component categories (unlisted categories sort last, A–Z). */
 const COMPONENT_CATEGORY_ORDER: string[] = [
@@ -57,14 +69,17 @@ export interface ComponentGroup {
   components: ComponentMeta[];
 }
 
-export function useDocs() {
-  const data = metadata as unknown as DocsMetadata;
+// Build the shared MCP/UI leaf index once per app lifecycle.
+const data = metadata as unknown as DocsMetadata;
+const leaves: Leaf[] = buildLeaves(data);
+const pkgBySlug = new Map(data.packages.map(p => [p.slug, p]));
 
+export function useDocs() {
   function getPackages(): PackageMeta[] {
     return data.packages;
   }
 
-  /** Packages grouped & ordered for sidebar / landing. */
+  /** Packages grouped & ordered for sidebar / landing (Vue first, then Core, Configs, Infra). */
   function getGroupedPackages(): Array<{ group: PackageGroup; label: string; packages: PackageMeta[] }> {
     return GROUP_ORDER
       .map(group => ({
@@ -76,31 +91,25 @@ export function useDocs() {
   }
 
   function getPackage(slug: string): PackageMeta | undefined {
-    return data.packages.find(p => p.slug === slug);
+    return pkgBySlug.get(slug);
   }
 
-  /** Number of documented leaves in a package, whatever its kind. */
+  function getPackageRole(slug: string): string {
+    return PACKAGE_ROLES[slug] ?? pkgBySlug.get(slug)?.description ?? '';
+  }
+
   function countEntries(pkg: PackageMeta): number {
-    if (pkg.kind === 'api') return pkg.categories.reduce((s, c) => s + c.items.length, 0);
-    if (pkg.kind === 'components') return pkg.components.length;
-    return pkg.sections.length;
+    return countPackageEntries(pkg);
   }
 
-  /** The hand-authored intro section for a package, if any. */
   function getIntro(pkg: PackageMeta): DocSection | undefined {
     return pkg.docs.find(s => s.isIntro);
   }
 
-  /** Non-intro doc sections (the "Guide" list shown in the sidebar). */
   function getDocSections(pkg: PackageMeta): DocSection[] {
     return pkg.docs.filter(s => !s.isIntro);
   }
 
-  /**
-   * A `components`-kind package's components bucketed by `category`, ordered by
-   * {@link COMPONENT_CATEGORY_ORDER} (unlisted categories last, A–Z), with the
-   * components inside each bucket kept in their incoming (alphabetical) order.
-   */
   function getComponentGroups(pkg: PackageMeta): ComponentGroup[] {
     if (pkg.kind !== 'components') return [];
     const buckets = new Map<string, ComponentMeta[]>();
@@ -124,7 +133,6 @@ export function useDocs() {
     const pkg = getPackage(packageSlug);
     if (!pkg) return undefined;
 
-    // Hand-authored doc sections take precedence over auto-generated leaves.
     const docSection = pkg.docs.find(s => !s.isIntro && s.slug === slug);
     if (docSection) return { kind: 'doc', pkg, section: docSection };
 
@@ -146,50 +154,99 @@ export function useDocs() {
     return undefined;
   }
 
-  /** The default entry to open when landing on a package, if any. */
   function firstEntrySlug(pkg: PackageMeta): string | undefined {
     if (pkg.kind === 'api') return pkg.categories[0]?.items[0]?.slug;
     if (pkg.kind === 'components') return pkg.components[0]?.slug;
     return pkg.sections[0]?.slug;
   }
 
-  function search(query: string): SearchResult[] {
+  function getAdjacentEntries(packageSlug: string, slug: string): { prev: AdjacentLink | null; next: AdjacentLink | null } {
+    const pkg = getPackage(packageSlug);
+    if (!pkg) return { prev: null, next: null };
+
+    const flat: AdjacentLink[] = [];
+
+    for (const s of getDocSections(pkg)) {
+      flat.push({ to: `/${pkg.slug}/${s.slug}`, title: s.title, category: 'Guide' });
+    }
+
+    if (pkg.kind === 'api') {
+      for (const cat of pkg.categories) {
+        for (const item of cat.items) {
+          flat.push({ to: `/${pkg.slug}/${item.slug}`, title: item.name, category: cat.name });
+        }
+      }
+    }
+    else if (pkg.kind === 'components') {
+      for (const group of getComponentGroups(pkg)) {
+        for (const c of group.components) {
+          flat.push({ to: `/${pkg.slug}/${c.slug}`, title: c.name, category: group.name });
+        }
+      }
+    }
+    else {
+      for (const s of pkg.sections) {
+        flat.push({ to: `/${pkg.slug}/${s.slug}`, title: s.title });
+      }
+    }
+
+    const target = `/${pkg.slug}/${slug}`;
+    const idx = flat.findIndex(item => item.to === target);
+    if (idx === -1) return { prev: null, next: null };
+
+    return {
+      prev: idx > 0 ? flat[idx - 1]! : null,
+      next: idx < flat.length - 1 ? flat[idx + 1]! : null,
+    };
+  }
+
+  /**
+   * Unified search powered by the same synonym-, camelCase-, part- and
+   * composable-aware index used by the MCP server, plus built-in site pages
+   * like `/get-started/mcp`.
+   */
+  function search(query: string, packageFilter?: string): SearchResult[] {
     const q = query.trim().toLowerCase();
     if (!q) return [];
 
     const results: SearchResult[] = [];
 
-    for (const pkg of data.packages) {
-      if (pkg.kind === 'api') {
-        for (const category of pkg.categories) {
-          for (const item of category.items) {
-            if (item.name.toLowerCase().includes(q) || item.description.toLowerCase().includes(q)) {
-              results.push({ pkg, slug: item.slug, name: item.name, description: item.description, badge: item.kind });
-            }
-          }
-        }
-      }
-      else if (pkg.kind === 'components') {
-        for (const c of pkg.components) {
-          if (c.name.toLowerCase().includes(q) || c.description.toLowerCase().includes(q)) {
-            results.push({ pkg, slug: c.slug, name: c.name, description: c.description || `${c.parts.length} parts`, badge: 'component' });
-          }
-        }
-      }
-      else {
-        for (const s of pkg.sections) {
-          if (s.title.toLowerCase().includes(q) || s.markdown.toLowerCase().includes(q)) {
-            results.push({ pkg, slug: s.slug, name: s.title, description: pkg.name, badge: 'guide' });
-          }
-        }
-      }
+    if (!packageFilter && ('mcp server llm ai claude cursor antigravity codex llms.txt'.includes(q) || q.includes('mcp') || q.includes('llm'))) {
+      results.push({
+        to: '/get-started/mcp',
+        slug: 'mcp',
+        name: 'MCP Server & AI Setup',
+        description: 'Connect Antigravity, Claude Code, Codex, Cursor or VS Code to /mcp + live playground',
+        badge: 'guide',
+        category: 'Get Started',
+      });
+    }
+
+    const hits = searchLeaves(leaves, query, {
+      package: packageFilter || undefined,
+      limit: 30,
+    });
+
+    for (const hit of hits) {
+      const pkg = pkgBySlug.get(hit.packageSlug);
+      results.push({
+        to: `/${hit.packageSlug}/${hit.slug}`,
+        pkg,
+        slug: hit.slug,
+        name: hit.name,
+        description: hit.description,
+        badge: hit.badge,
+        category: hit.category,
+        matchedVia: hit.matchedVia,
+        vapor: hit.vapor,
+      });
     }
 
     return results;
   }
 
   function getTotalItems(): number {
-    return data.packages.reduce((sum, pkg) => sum + countEntries(pkg), 0);
+    return data.packages.reduce((sum, pkg) => sum + countPackageEntries(pkg), 0);
   }
 
   return {
@@ -197,9 +254,11 @@ export function useDocs() {
     getPackages,
     getGroupedPackages,
     getPackage,
+    getPackageRole,
     countEntries,
     resolveEntry,
     firstEntrySlug,
+    getAdjacentEntries,
     getIntro,
     getDocSections,
     getComponentGroups,

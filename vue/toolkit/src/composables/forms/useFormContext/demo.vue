@@ -77,11 +77,20 @@ const { values, meta, isDirty } = form;
       </span>
     </div>
 
-    <div class="rounded-lg border border-border bg-bg-inset p-3 font-mono text-xs text-fg">
-      <p class="mb-1 text-fg-subtle">
-        Shared form values:
+    <div class="rounded-lg border border-border bg-bg-inset p-3 text-xs">
+      <p class="demo-label mb-2">
+        Shared form values
       </p>
-      <pre class="whitespace-pre-wrap">{{ JSON.stringify(values, null, 2) }}</pre>
+      <dl class="divide-y divide-border font-mono">
+        <div class="flex items-center justify-between gap-3 py-1.5">
+          <dt class="text-fg-muted">username</dt>
+          <dd class="truncate font-medium text-fg">{{ values.username || '""' }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-3 py-1.5">
+          <dt class="text-fg-muted">bio</dt>
+          <dd class="truncate font-medium text-fg">{{ values.bio || '""' }}</dd>
+        </div>
+      </dl>
     </div>
 
     <p class="text-center text-xs text-fg-subtle">

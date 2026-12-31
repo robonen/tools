@@ -2,11 +2,13 @@ import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { SelectionBehavior, SelectionBy } from '../../../core/behaviors/useListSelection';
 import type { Direction } from '../../../utilities/config-provider';
+import { isObject } from '@robonen/stdlib';
 import { useControllable, useEventListener, useId } from '@robonen/vue';
 import { computed, shallowRef, toValue, triggerRef, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { HIDDEN_STYLE, toFormValue } from '../../../core/behaviors/useFormControl';
 import { useListSelection } from '../../../core/behaviors/useListSelection';
+import { usePresenceRegistry } from '../../../core/behaviors/usePresenceRegistry';
 import { definePart, useElement } from '../../../core/parts';
 import { usePopper } from '../../../overlays/popper/composables/usePopper';
 import { useDirection } from '../../../utilities/config-provider/useDirection';
@@ -95,11 +97,11 @@ export interface UseSelectOptions<V = string> {
 }
 
 function isOptionGroup<V>(entry: SelectOptionInput<V>): entry is SelectOptionGroup<V> {
-  return typeof entry === 'object' && entry !== null && 'items' in entry && Array.isArray((entry as SelectOptionGroup<V>).items);
+  return isObject(entry) && 'items' in entry && Array.isArray((entry as SelectOptionGroup<V>).items);
 }
 
 function isOptionItem<V>(entry: SelectOptionInput<V>): entry is SelectOptionItem<V> {
-  return typeof entry === 'object' && entry !== null && 'value' in entry && 'label' in entry;
+  return isObject(entry) && 'value' in entry && 'label' in entry;
 }
 
 function flattenOptionInputs<V>(inputs: ReadonlyArray<SelectOptionInput<V>> | undefined): Array<SelectOptionItem<V>> {
@@ -175,15 +177,7 @@ export function useSelect<V = string>(options: UseSelectOptions<V> = {}) {
   const triggerPointerDownPos = shallowRef<{ x: number; y: number } | null>(null);
 
   // Presence tracking so SelectPortal stays mounted during exit animations without rendering while closed.
-  const presences = shallowRef<Array<() => boolean>>([]);
-  function registerPresence(getter: () => boolean) {
-    presences.value = [...presences.value, getter];
-    return () => {
-      presences.value = presences.value.filter(fn => fn !== getter);
-    };
-  }
-
-  const contentRendered = computed(() => open.value || presences.value.some(fn => fn()));
+  const { rendered: contentRendered, registerPresence } = usePresenceRegistry(open);
 
   // Option & label knowledge: declarative `items`, live mounted items, and persisted history.
   const liveOptions = shallowRef(new Map<string, RegisteredSelectOption<V>>());

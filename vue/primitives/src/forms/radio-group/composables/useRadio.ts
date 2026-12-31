@@ -5,6 +5,7 @@ import { useControllable, useId, useKeymap } from '@robonen/vue';
 import { computed, onScopeDispose, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { toFormValue, useFormControl } from '../../../core/behaviors/useFormControl';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, useElement } from '../../../core/parts';
 
 export type RadioChangeReason = 'press' | 'keyboard' | 'reset';
@@ -112,10 +113,7 @@ export function useRadio(options: UseRadioOptions = {}) {
 
   // The bound element decides (a component or `as="template"` may render a
   // <button> or not); until it binds, including on the server, the hint does.
-  const native = computed(() => {
-    const el = element.el.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
-  });
+  const native = useNativeButton(element.el, options.nativeButton);
 
   if (group) {
     const unregister = group.register({ key, value: memberValue, disabled: () => disabled.value });
@@ -145,6 +143,49 @@ export function useRadio(options: UseRadioOptions = {}) {
 
   const state = (): RadioState => (checked.value ? 'checked' : 'unchecked');
 
+  function onClick(event: Event): void {
+    select({ reason: 'press', source: 'user', event });
+  }
+
+  // Safari does not focus a button on click: focus it here, so the
+  // group's tab stop follows the pointer like it does elsewhere.
+  const onMousedown = roving
+    ? (event: MouseEvent) => {
+        if (disabled.value)
+          event.preventDefault();
+        else
+          element.el.value?.focus();
+      }
+    : undefined;
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (roving?.onKeydown(event))
+      return;
+
+    const action = resolve(event);
+
+    if (native.value) {
+      // A <button> clicks itself on Space and Enter; a radio ignores
+      // Enter (WAI-ARIA, and it must not submit the form) unless the
+      // keymap binds it.
+      if (event.key !== 'Enter')
+        return;
+
+      event.preventDefault();
+
+      if (action === 'select')
+        select({ reason: 'keyboard', source: 'user', event });
+
+      return;
+    }
+
+    if (action !== 'select')
+      return;
+
+    event.preventDefault();
+    select({ reason: 'keyboard', source: 'user', event });
+  }
+
   const root = definePart(() => {
     const isNative = native.value;
 
@@ -158,48 +199,11 @@ export function useRadio(options: UseRadioOptions = {}) {
       disabled: isNative ? (disabled.value || undefined) : undefined,
       'data-state': state(),
       'data-disabled': disabled.value ? '' : undefined,
-      onClick: (event: Event) => {
-        select({ reason: 'press', source: 'user', event });
-      },
-      // Safari does not focus a button on click: focus it here, so the
-      // group's tab stop follows the pointer like it does elsewhere.
-      onMousedown: roving
-        ? (event: MouseEvent) => {
-            if (disabled.value)
-              event.preventDefault();
-            else
-              element.el.value?.focus();
-          }
-        : undefined,
+      onClick,
+      onMousedown,
       onFocus: roving?.onFocus,
       onBlur: roving?.onBlur,
-      onKeydown: (event: KeyboardEvent) => {
-        if (roving?.onKeydown(event))
-          return;
-
-        const action = resolve(event);
-
-        if (isNative) {
-          // A <button> clicks itself on Space and Enter; a radio ignores
-          // Enter (WAI-ARIA, and it must not submit the form) unless the
-          // keymap binds it.
-          if (event.key !== 'Enter')
-            return;
-
-          event.preventDefault();
-
-          if (action === 'select')
-            select({ reason: 'keyboard', source: 'user', event });
-
-          return;
-        }
-
-        if (action !== 'select')
-          return;
-
-        event.preventDefault();
-        select({ reason: 'keyboard', source: 'user', event });
-      },
+      onKeydown,
     };
   }, setRootRef);
 

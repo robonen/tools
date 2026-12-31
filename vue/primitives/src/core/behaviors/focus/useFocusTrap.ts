@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import { onWatcherCleanup, shallowRef, toValue, watchPostEffect } from 'vue';
 import type { FocusScopeAPI } from './focusScopeStack';
-import { focus } from '@robonen/platform/browsers';
+import { focus, getActiveElement, getOwnerDocument } from '@robonen/platform/browsers';
+import { onWatcherCleanup, shallowRef, toValue, watchPostEffect } from 'vue';
 
 export function useFocusTrap(
   container: Readonly<Ref<HTMLElement | null | undefined>>,
@@ -14,9 +14,12 @@ export function useFocusTrap(
     const el = container.value;
     if (!toValue(trapped) || !el) return;
 
-    const doc = el.ownerDocument;
-    if (el.contains(doc.activeElement))
-      lastFocusedElement.value = doc.activeElement as HTMLElement;
+    const doc = getOwnerDocument(el);
+    if (!doc) return;
+
+    const initialActive = getActiveElement(doc);
+    if (el.contains(initialActive))
+      lastFocusedElement.value = initialActive as HTMLElement;
 
     function handleFocusIn(event: FocusEvent) {
       if (!el || !toValue(trapped)) return;
@@ -48,19 +51,19 @@ export function useFocusTrap(
     function handleMutations() {
       if (focusScope.paused || !el || !toValue(trapped)) return;
 
-      if (!el.contains(doc.activeElement))
+      if (!el.contains(getActiveElement(doc)))
         focus(el);
     }
 
-    document.addEventListener('focusin', handleFocusIn);
-    document.addEventListener('focusout', handleFocusOut);
+    doc.addEventListener('focusin', handleFocusIn);
+    doc.addEventListener('focusout', handleFocusOut);
 
     const observer = new MutationObserver(handleMutations);
     observer.observe(el, { childList: true, subtree: true });
 
     onWatcherCleanup(() => {
-      document.removeEventListener('focusin', handleFocusIn);
-      document.removeEventListener('focusout', handleFocusOut);
+      doc.removeEventListener('focusin', handleFocusIn);
+      doc.removeEventListener('focusout', handleFocusOut);
       observer.disconnect();
     });
   });

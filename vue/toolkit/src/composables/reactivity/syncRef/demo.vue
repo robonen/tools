@@ -1,28 +1,37 @@
 <script setup lang="ts">
-import { onUnmounted, ref } from 'vue';
+import { onScopeDispose, ref } from 'vue';
 import { syncRef } from './index';
 
 // Two refs kept in sync with a transform: Celsius <-> Fahrenheit.
 const celsius = ref(20);
 const fahrenheit = ref(68);
 
-const { stop } = syncRef(celsius, fahrenheit, {
-  direction: 'both',
-  transform: {
-    ltr: c => Math.round((c * 9) / 5 + 32),
-    rtl: f => Math.round(((f - 32) * 5) / 9),
-  },
-});
+function createSync() {
+  return syncRef(celsius, fahrenheit, {
+    direction: 'both',
+    transform: {
+      ltr: c => Math.round((c * 9) / 5 + 32),
+      rtl: f => Math.round(((f - 32) * 5) / 9),
+    },
+  });
+}
 
+let handle: ReturnType<typeof createSync> | undefined = createSync();
 const synced = ref(true);
+
 function toggleSync() {
   if (synced.value) {
-    stop();
+    handle?.stop();
+    handle = undefined;
     synced.value = false;
+  }
+  else {
+    handle = createSync();
+    synced.value = true;
   }
 }
 
-onUnmounted(stop);
+onScopeDispose(() => handle?.stop());
 </script>
 
 <template>
@@ -78,11 +87,10 @@ onUnmounted(stop);
 
     <button
       type="button"
-      :disabled="!synced"
-      class="demo-btn disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
+      class="demo-btn"
       @click="toggleSync"
     >
-      Stop synchronization
+      {{ synced ? 'Pause synchronization' : 'Resume synchronization' }}
     </button>
     <p v-if="!synced" class="text-xs text-fg-subtle -mt-2">
       Watchers torn down — the two refs now drift independently.

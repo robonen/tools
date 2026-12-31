@@ -26,13 +26,15 @@ const { value: theme, toggle: toggleTheme } = useToggle('light', {
           type="button"
           role="switch"
           :aria-checked="isOn"
-          class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border transition focus:outline-none focus:ring-2 focus:ring-ring"
-          :class="isOn ? 'bg-accent' : 'bg-bg-inset'"
+          class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition focus:outline-none focus:ring-2 focus:ring-ring"
+          :class="isOn ? 'border-transparent bg-accent' : 'border-border-strong bg-bg-inset'"
           @click="toggle()"
         >
           <span
-            class="inline-block h-4 w-4 transform rounded-full bg-bg-elevated shadow transition"
-            :class="isOn ? 'translate-x-6' : 'translate-x-1'"
+            class="inline-block size-4 transform rounded-full shadow-xs transition"
+            :class="isOn
+              ? 'translate-x-6 bg-accent-fg'
+              : 'translate-x-1 bg-white ring-1 ring-black/10 dark:bg-fg dark:ring-0'"
           />
         </button>
       </div>

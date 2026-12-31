@@ -96,14 +96,24 @@ const queryString = computed(() => {
     </div>
 
     <div class="flex flex-col gap-1.5">
-      <span class="demo-label">
-        Live URL query
-      </span>
-      <div class="overflow-x-auto rounded-lg border border-border bg-bg-inset p-3 font-mono text-sm text-fg tabular-nums">
+      <div class="flex items-center justify-between">
+        <span class="demo-label">
+          Live URL query
+        </span>
+        <button
+          v-if="queryString !== '(empty)'"
+          type="button"
+          class="cursor-pointer font-mono text-xs text-fg-muted underline-offset-2 hover:text-fg hover:underline"
+          @click="params.q = ''; params.sort = ''; params.tags = []"
+        >
+          clear query
+        </button>
+      </div>
+      <div class="overflow-x-auto rounded-lg border border-border bg-bg-inset p-3 font-mono text-sm tabular-nums text-fg">
         <span class="whitespace-nowrap">{{ queryString }}</span>
       </div>
       <p class="text-xs text-fg-subtle">
-        The browser address bar updates as you edit. Falsy values are dropped.
+        The browser address bar updates as you edit. Falsy values are dropped automatically.
       </p>
     </div>
   </div>

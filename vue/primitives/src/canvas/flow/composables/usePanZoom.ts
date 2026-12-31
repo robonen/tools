@@ -1,9 +1,9 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { FlowContext } from './context';
 import type { Viewport } from './types';
-import { useEventListener } from '@robonen/vue';
-import { onScopeDispose, shallowRef, toValue } from 'vue';
-import { capturePointer, releasePointer } from './dom';
+import { capturePointer, releasePointer } from '@robonen/platform/browsers';
+import { useEventListener, useRafCoalesce } from '@robonen/vue';
+import { shallowRef, toValue } from 'vue';
 import { clampZoom, wheelToZoomFactor, zoomAtPointer } from './utils';
 
 export interface PanZoomOptions {
@@ -42,32 +42,21 @@ export function usePanZoom(
   options: PanZoomOptions = {},
 ): { isPanning: Readonly<Ref<boolean>>; panningRef: Ref<boolean> } {
   // ── RAF-batched viewport writes ──────────────────────────────────────────
-  let rafId: number | null = null;
   let pending: Viewport | null = null;
-
-  function flush(): void {
-    rafId = null;
-    if (pending) {
-      ctx.viewport.value = pending;
-      pending = null;
-    }
-  }
+  const raf = useRafCoalesce<[Viewport]>((vp) => {
+    pending = null;
+    ctx.viewport.value = vp;
+  });
 
   function schedule(next: Viewport): void {
     pending = next;
-    if (rafId === null)
-      rafId = requestAnimationFrame(flush);
+    raf.schedule(next);
   }
 
   /** Latest known viewport, including any not-yet-flushed pending value. */
   function current(): Viewport {
     return pending ?? ctx.viewport.value;
   }
-
-  onScopeDispose(() => {
-    if (rafId !== null)
-      cancelAnimationFrame(rafId);
-  });
 
   function paneOffset(event: { clientX: number; clientY: number }) {
     const rect = ctx.paneRect.value;
@@ -156,10 +145,7 @@ export function usePanZoom(
   function endPan(event: PointerEvent): void {
     if (!panningRef.value || event.pointerId !== pointerId)
       return;
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      flush();
-    }
+    raf.flush();
     panningRef.value = false;
     pointerId = -1;
     releasePointer(target.value, event.pointerId);

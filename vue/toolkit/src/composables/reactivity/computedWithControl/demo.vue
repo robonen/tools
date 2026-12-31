@@ -5,10 +5,12 @@ import { computedWithControl } from './index';
 // `source` controls recomputation; `tax` deliberately does NOT.
 const source = ref(100);
 const tax = ref(0);
-let recomputes = 0;
+let rawRuns = 0;
+const recomputes = ref(0);
 
 const total = computedWithControl(source, () => {
-  recomputes++;
+  rawRuns += 1;
+  recomputes.value = rawRuns;
   return Math.round(source.value * (1 + tax.value / 100));
 });
 

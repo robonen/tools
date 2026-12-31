@@ -6,7 +6,9 @@ import type { TimeRulerMode } from '../../time-ruler';
 import type { TimelineClipChange, TimelineTrackChange } from './changes';
 import type { TimelineMarqueeRect } from './context';
 import type { TimelineClip, TimelineDirection, TimelineMarker, TimelineTrack } from './utils';
-import { clamp } from '@robonen/stdlib';
+import { capturePointer, getActiveElement, releasePointer } from '@robonen/platform/browsers';
+import { isClient } from '@robonen/platform/multi';
+import { clamp, round } from '@robonen/stdlib';
 import { useControllable, useElementSize, useEventListener, useKeymap } from '@robonen/vue';
 import { computed, nextTick, onScopeDispose, shallowRef, toValue, triggerRef, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -564,9 +566,10 @@ export function useTimeline(options: UseTimelineOptions = {}): UseTimelineReturn
   function moveSelectedToAdjacentTrack(dirSign: 1 | -1): void {
     if (disabled.value || selectedClipIds.value.size === 0) return;
     let focusedClipId: string | undefined;
-    if (typeof document !== 'undefined') {
+    if (isClient) {
+      const activeEl = getActiveElement();
       for (const [id, node] of clipEls) {
-        if (node === document.activeElement) {
+        if (node === activeEl) {
           focusedClipId = id;
           break;
         }
@@ -696,10 +699,10 @@ export function useTimeline(options: UseTimelineOptions = {}): UseTimelineReturn
       element: () => element.el.value,
       disabled: () => disabled.value,
       state: () => ({
-        currentTime: Math.round(currentTime.value * 1000) / 1000,
-        offset: Math.round(offset.value * 1000) / 1000,
-        pxPerSecond: Math.round(pxPerSecond.value * 100) / 100,
-        duration: Math.round(duration.value * 1000) / 1000,
+        currentTime: round(currentTime.value, 3),
+        offset: round(offset.value, 3),
+        pxPerSecond: round(pxPerSecond.value, 2),
+        duration: round(duration.value, 3),
         trackCount: trackIds.value.length,
         clipCount: orderedClipIds.value.length,
         selectedCount: selectedClipIds.value.size,
@@ -948,7 +951,7 @@ export function useTimelineTracks(options: UseTimelineTracksOptions = {}): UseTi
     startClientY = event.clientY;
     startTime = localXToTime(event.clientX);
     ctx.marquee.value = { ...viewportRelative(event.clientX, event.clientY), width: 0, height: 0 };
-    element.el.value?.setPointerCapture?.(event.pointerId);
+    capturePointer(element.el.value, event.pointerId);
   });
 
   useEventListener(element.el, 'pointermove', (event: PointerEvent) => {
@@ -973,7 +976,7 @@ export function useTimelineTracks(options: UseTimelineTracksOptions = {}): UseTi
     ctx.setSelection(ids);
     ctx.marquee.value = null;
     pointerId = -1;
-    element.el.value?.releasePointerCapture?.(event.pointerId);
+    releasePointer(element.el.value, event.pointerId);
   }
 
   useEventListener(element.el, 'pointerup', endMarquee);
@@ -1400,7 +1403,7 @@ export function useTimelineClipHandle(options: UseTimelineClipHandleOptions): Us
     const snapped = ctx.snapTime(edgeTime, exclude);
     if (side.value === 'start') {
       const end = c.start + c.duration;
-      const nextStart = Math.min(Math.max(0, snapped), end - 1e-4);
+      const nextStart = clamp(snapped, 0, end - 1e-4);
       ctx.trimClip(c.id, nextStart, end - nextStart, true);
     }
     else {

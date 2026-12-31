@@ -1,5 +1,5 @@
 import type { Point } from '@robonen/stdlib';
-import { round } from '@robonen/stdlib';
+import { clamp, round } from '@robonen/stdlib';
 import { catmullRom, evalCubicBezier, linearInterpolate, monotoneCubic } from '../../../internal/spline';
 
 export type CurveEditorDirection = 'ltr' | 'rtl';
@@ -58,8 +58,7 @@ function solveSegmentT(x0: number, x1: number, x2: number, x3: number, target: n
   };
 
   const span = x3 - x0;
-  let t = span === 0 ? 0 : (target - x0) / span;
-  t = Math.min(Math.max(t, 0), 1);
+  let t = clamp(span === 0 ? 0 : (target - x0) / span, 0, 1);
 
   for (let i = 0; i < 8; i++) {
     const fx = sampleX(t) - target;
@@ -68,13 +67,12 @@ function solveSegmentT(x0: number, x1: number, x2: number, x3: number, target: n
     const dx = sampleDX(t);
     if (Math.abs(dx) < epsilon)
       break;
-    t -= fx / dx;
-    t = Math.min(Math.max(t, 0), 1);
+    t = clamp(t - fx / dx, 0, 1);
   }
 
   let lo = 0;
   let hi = 1;
-  t = Math.min(Math.max(span === 0 ? 0 : (target - x0) / span, 0), 1);
+  t = clamp(span === 0 ? 0 : (target - x0) / span, 0, 1);
   for (let i = 0; i < 32 && hi - lo > epsilon; i++) {
     const fx = sampleX(t);
     if (Math.abs(fx - target) < epsilon)
@@ -181,7 +179,7 @@ export function clampAnchorX(
   if (fixedEndpoints && isLast)
     return hi;
 
-  let v = Math.min(Math.max(x, lo), hi);
+  let v = clamp(x, lo, hi);
   if (monotonicX) {
     const prev = anchors[index - 1];
     const next = anchors[index + 1];
@@ -196,7 +194,7 @@ export function clampAnchorX(
 export function clampAnchorY(y: number, domainMin: number, domainMax: number): number {
   const lo = Math.min(domainMin, domainMax);
   const hi = Math.max(domainMin, domainMax);
-  return Math.min(Math.max(y, lo), hi);
+  return clamp(y, lo, hi);
 }
 
 export function formatAnchorValueText(x: number, y: number, decimals = 2): string {

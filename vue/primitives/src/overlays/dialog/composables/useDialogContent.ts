@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseDialogReturn } from './useDialog';
-import { useBodyScrollLock, useHideOthers } from '@robonen/vue';
-import { getActiveElement } from '@robonen/platform/browsers';
+import { useBodyScrollLock } from '@robonen/vue';
+import { getActiveElement, hideOthers } from '@robonen/platform/browsers';
 import { computed, onScopeDispose, onWatcherCleanup, toValue, watch } from 'vue';
 import { useDismissable } from '../../../core/behaviors/useDismissable';
 import { useFocusScope } from '../../../core/behaviors/useFocusScope';
@@ -153,7 +153,10 @@ export function useDialogContent(options: UseDialogContentOptions) {
   });
 
   // Modal: the rest of the page is hidden from assistive technology and does not scroll.
-  useHideOthers(() => (modal.value ? active.value : null));
+  watch(() => (modal.value ? active.value : null), (el) => {
+    if (el)
+      onWatcherCleanup(hideOthers(el));
+  }, { immediate: true, flush: 'post' });
 
   watch(() => modal.value && dialog.open.value && active.value !== null, (locked) => {
     if (locked)

@@ -139,12 +139,25 @@ function cls(path: keyof SignUp): string {
 
     <div
       v-if="submitted"
-      class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 font-mono text-xs text-emerald-700 dark:text-emerald-300"
+      class="rounded-lg border border-emerald-500/30 bg-emerald-500/10 p-3 text-xs text-emerald-700 dark:text-emerald-300"
     >
-      <p class="mb-1 font-semibold not-italic">
-        Submitted
+      <p class="mb-1.5 font-semibold">
+        Account created
       </p>
-      <pre class="whitespace-pre-wrap">{{ JSON.stringify(submitted, null, 2) }}</pre>
+      <dl class="flex flex-col gap-1 font-mono">
+        <div class="flex items-center justify-between gap-2">
+          <dt class="opacity-75">name</dt>
+          <dd class="truncate font-medium">{{ submitted.name }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <dt class="opacity-75">email</dt>
+          <dd class="truncate font-medium">{{ submitted.email }}</dd>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <dt class="opacity-75">age</dt>
+          <dd class="font-medium tabular-nums">{{ submitted.age }}</dd>
+        </div>
+      </dl>
     </div>
     <p v-else class="text-center text-xs text-fg-subtle">
       Validates on blur, then live on every change.

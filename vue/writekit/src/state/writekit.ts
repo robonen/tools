@@ -43,7 +43,7 @@ export interface CreateWritekitOptions {
   readonly history?: HistoryOptions;
 }
 
-/** Create an {@link Writekit} around an initial state. */
+/** Create a {@link Writekit} around an initial state. */
 export function createWritekit(options: CreateWritekitOptions): Writekit {
   let state = options.state;
   // A mapped type (not the `interface`) satisfies PubSub's `Record<string, …>` constraint.

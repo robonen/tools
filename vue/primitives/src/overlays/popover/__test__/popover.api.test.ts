@@ -1,18 +1,19 @@
+import type { VueWrapper } from '@vue/test-utils';
+import { mount } from '@vue/test-utils';
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { defineComponent, h, nextTick, ref } from 'vue';
+import { DialogContent, DialogRoot, DialogTitle } from '../../dialog';
 import {
   PopoverAnchor,
-  PopoverArrow,
-  PopoverClose,
   PopoverContent,
   PopoverPortal,
   PopoverRoot,
   PopoverTrigger,
 } from '../index';
-import { DialogContent, DialogRoot, DialogTitle } from '../../dialog';
-import { afterEach, describe, expect, it, vi } from 'vitest';
-import { defineComponent, h, nextTick, ref } from 'vue';
-import type { VueWrapper } from '@vue/test-utils';
-import { mount } from '@vue/test-utils';
-import { userEvent } from 'vitest/browser';
+
+// VDOM-only API details (template ref forwarding, PopoverPortal custom `to`,
+// and focus handoff when a dialog opens beside a popover). Shared behavior lives
+// in `popover.spec.ts` and `popper.api.test.ts`.
 
 const wrappers: Array<VueWrapper<any>> = [];
 
@@ -27,167 +28,20 @@ function track<T extends VueWrapper<any>>(w: T): T {
   return w;
 }
 
-function mountPopover(options: {
-  open?: boolean;
-  defaultOpen?: boolean;
-  modal?: boolean;
-  onUpdateOpen?: (v: boolean) => void;
-} = {}) {
-  const Wrapper = defineComponent({
-    setup() {
-      return () => h(
+describe('Popover ref forwarding', () => {
+  it.each([false, true])('exposes content element via template ref (modal=%s)', async (modal) => {
+    const contentRef = ref<{ $el: HTMLElement } | null>(null);
+    const Wrapper = defineComponent({
+      setup: () => () => h(
         PopoverRoot,
-        {
-          open: options.open,
-          defaultOpen: options.defaultOpen,
-          modal: options.modal,
-          'onUpdate:open': options.onUpdateOpen,
-        },
+        { defaultOpen: true, modal },
         {
           default: () => [
             h(PopoverTrigger, null, { default: () => 'Toggle' }),
-            h(PopoverContent, { forceMount: true }, {
-              default: () => [
-                h('p', 'Popover body'),
-                h(PopoverClose, null, { default: () => 'Close' }),
-              ],
-            }),
+            h(PopoverContent, { ref: contentRef, forceMount: true }, { default: () => 'Body' }),
           ],
         },
-      );
-    },
-  });
-
-  return track(mount(Wrapper, { attachTo: document.body }));
-}
-
-describe('Popover', () => {
-  it('renders trigger', () => {
-    const wrapper = mountPopover();
-    const trigger = wrapper.find('button');
-    expect(trigger.text()).toBe('Toggle');
-    expect(trigger.attributes('aria-haspopup')).toBe('dialog');
-    expect(trigger.attributes('data-state')).toBe('closed');
-  });
-
-  it('opens on trigger click', async () => {
-    const wrapper = mountPopover();
-    const trigger = wrapper.find('button');
-
-    await trigger.trigger('click');
-    await nextTick();
-
-    expect(trigger.attributes('aria-expanded')).toBe('true');
-    expect(trigger.attributes('data-state')).toBe('open');
-  });
-
-  it('toggles with v-model:open', async () => {
-    const onUpdate = vi.fn();
-    const wrapper = mountPopover({ onUpdateOpen: onUpdate });
-    const trigger = wrapper.find('button');
-
-    await trigger.trigger('click');
-    await nextTick();
-
-    expect(onUpdate).toHaveBeenCalledWith(true);
-  });
-
-  it('opens with defaultOpen', async () => {
-    const wrapper = mountPopover({ defaultOpen: true });
-    await nextTick();
-
-    const trigger = wrapper.find('button');
-    expect(trigger.attributes('data-state')).toBe('open');
-  });
-
-  it('close button closes the popover', async () => {
-    const onUpdate = vi.fn();
-    const wrapper = mountPopover({ defaultOpen: true, onUpdateOpen: onUpdate });
-    await nextTick();
-
-    const closeBtn = wrapper.findAll('button').find(b => b.text() === 'Close');
-    expect(closeBtn).toBeDefined();
-
-    await closeBtn!.trigger('click');
-    await nextTick();
-
-    expect(onUpdate).toHaveBeenCalledWith(false);
-  });
-
-  it('content has role="dialog"', async () => {
-    const wrapper = mountPopover({ defaultOpen: true });
-    await nextTick();
-
-    const content = wrapper.find('[role="dialog"]');
-    expect(content.exists()).toBe(true);
-    expect(content.attributes('data-state')).toBe('open');
-  });
-
-  it('closes on Escape key', async () => {
-    const onUpdate = vi.fn();
-    mountPopover({ defaultOpen: true, onUpdateOpen: onUpdate });
-    await nextTick();
-
-    await userEvent.keyboard('{Escape}');
-    await nextTick();
-
-    expect(onUpdate).toHaveBeenCalledWith(false);
-  });
-
-  it('supports controlled open', async () => {
-    const Wrapper = defineComponent({
-      setup() {
-        const open = ref(false);
-        return () => h(
-          PopoverRoot,
-          { open: open.value, 'onUpdate:open': (v: boolean) => { open.value = v; } },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { forceMount: true }, { default: () => 'Body' }),
-            ],
-          },
-        );
-      },
-    });
-
-    const wrapper = track(mount(Wrapper, { attachTo: document.body }));
-    await nextTick();
-
-    expect(wrapper.find('button').attributes('data-state')).toBe('closed');
-
-    await wrapper.find('button').trigger('click');
-    await nextTick();
-
-    expect(wrapper.find('button').attributes('data-state')).toBe('open');
-  });
-
-  it('trigger has aria-controls pointing to content id', async () => {
-    const wrapper = mountPopover({ defaultOpen: true });
-    await nextTick();
-
-    const trigger = wrapper.find('button');
-    const contentId = wrapper.find('[role="dialog"]').attributes('id');
-    expect(trigger.attributes('aria-controls')).toBe(contentId);
-  });
-});
-
-describe('Popover content ref forwarding', () => {
-  it('exposes the content element via a template ref (non-modal)', async () => {
-    const contentRef = ref<{ $el: HTMLElement } | null>(null);
-    const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          { defaultOpen: true },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { ref: contentRef, forceMount: true }, { default: () => 'Body' }),
-            ],
-          },
-        );
-      },
+      ),
     });
 
     const wrapper = track(mount(Wrapper, { attachTo: document.body }));
@@ -197,129 +51,19 @@ describe('Popover content ref forwarding', () => {
     expect(contentRef.value?.$el).toBe(dialog);
   });
 
-  it('exposes the content element via a template ref (modal)', async () => {
-    const contentRef = ref<{ $el: HTMLElement } | null>(null);
-    const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          { defaultOpen: true, modal: true },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { ref: contentRef, forceMount: true }, { default: () => 'Body' }),
-            ],
-          },
-        );
-      },
-    });
-
-    const wrapper = track(mount(Wrapper, { attachTo: document.body }));
-    await nextTick();
-
-    const dialog = wrapper.find('[role="dialog"]').element;
-    expect(contentRef.value?.$el).toBe(dialog);
-  });
-});
-
-describe('Popover focus guards', () => {
-  it('inserts edge focus guards while content is open', async () => {
-    expect(document.querySelectorAll('[data-focus-guard]').length).toBe(0);
-
-    const wrapper = mountPopover({ defaultOpen: true });
-    await nextTick();
-
-    expect(document.querySelectorAll('[data-focus-guard]').length).toBe(2);
-
-    wrapper.unmount();
-    await nextTick();
-
-    expect(document.querySelectorAll('[data-focus-guard]').length).toBe(0);
-  });
-});
-
-describe('Popover modal hides background content', () => {
-  it('aria-hides sibling trees when modal content is open', async () => {
-    const sibling = document.createElement('div');
-    sibling.id = 'outside-sibling';
-    sibling.textContent = 'background';
-    document.body.appendChild(sibling);
-
-    const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          { defaultOpen: true, modal: true },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { forceMount: true }, { default: () => 'Body' }),
-            ],
-          },
-        );
-      },
-    });
-
-    const wrapper = track(mount(Wrapper, { attachTo: document.body }));
-    await nextTick();
-    await nextTick();
-
-    expect(sibling.getAttribute('aria-hidden')).toBe('true');
-
-    wrapper.unmount();
-    await nextTick();
-
-    expect(sibling.getAttribute('aria-hidden')).not.toBe('true');
-    sibling.remove();
-  });
-
-  it('does NOT aria-hide siblings in non-modal mode', async () => {
-    const sibling = document.createElement('div');
-    sibling.id = 'outside-sibling-nonmodal';
-    document.body.appendChild(sibling);
-
-    const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          { defaultOpen: true, modal: false },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { forceMount: true }, { default: () => 'Body' }),
-            ],
-          },
-        );
-      },
-    });
-
-    const wrapper = track(mount(Wrapper, { attachTo: document.body }));
-    await nextTick();
-    await nextTick();
-
-    expect(sibling.getAttribute('aria-hidden')).not.toBe('true');
-
-    wrapper.unmount();
-    sibling.remove();
-  });
-});
-
-describe('PopoverAnchor', () => {
-  it('exposes its element via a template ref', async () => {
+  it('exposes PopoverAnchor element via template ref', async () => {
     const anchorRef = ref<{ $el: HTMLElement } | null>(null);
     const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          null,
-          {
-            default: () => [
-              h(PopoverAnchor, { ref: anchorRef }, { default: () => h('span', 'anchor') }),
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-            ],
-          },
-        );
-      },
+      setup: () => () => h(
+        PopoverRoot,
+        null,
+        {
+          default: () => [
+            h(PopoverAnchor, { ref: anchorRef }, { default: () => h('span', 'anchor') }),
+            h(PopoverTrigger, null, { default: () => 'Toggle' }),
+          ],
+        },
+      ),
     });
 
     track(mount(Wrapper, { attachTo: document.body }));
@@ -330,110 +74,31 @@ describe('PopoverAnchor', () => {
   });
 });
 
-describe('PopoverArrow', () => {
-  function mountArrow(arrowProps: Record<string, unknown> = {}) {
-    const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          { defaultOpen: true },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { forceMount: true }, {
-                default: () => h(PopoverArrow, arrowProps),
-              }),
-            ],
-          },
-        );
-      },
-    });
-
-    return track(mount(Wrapper, { attachTo: document.body }));
-  }
-
-  it('renders a default svg triangle out of the box', async () => {
-    const wrapper = mountArrow();
-    await nextTick();
-
-    const svg = wrapper.find('[role="dialog"] svg');
-    expect(svg.exists()).toBe(true);
-    expect(svg.find('path').exists()).toBe(true);
-    expect(svg.find('path').attributes('d')).toBe('M0 0L6 6L12 0');
-  });
-
-  it('forwards the rounded prop to the underlying arrow path', async () => {
-    const wrapper = mountArrow({ rounded: true });
-    await nextTick();
-
-    const path = wrapper.find('[role="dialog"] svg path');
-    expect(path.exists()).toBe(true);
-    expect(path.attributes('d')).not.toBe('M0 0L6 6L12 0');
-  });
-
-  it('forwards width/height attributes', async () => {
-    const wrapper = mountArrow({ width: 20, height: 8 });
-    await nextTick();
-
-    const svg = wrapper.find('[role="dialog"] svg');
-    expect(svg.attributes('width')).toBe('20');
-    expect(svg.attributes('height')).toBe('8');
-  });
-
-  it('exposes the arrow element via a template ref', async () => {
-    const arrowRef = ref<{ $el: HTMLElement } | null>(null);
-    const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          { defaultOpen: true },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { forceMount: true }, {
-                default: () => h(PopoverArrow, { ref: arrowRef }),
-              }),
-            ],
-          },
-        );
-      },
-    });
-
-    track(mount(Wrapper, { attachTo: document.body }));
-    await nextTick();
-
-    expect(arrowRef.value?.$el).toBeTruthy();
-  });
-});
-
 describe('PopoverPortal', () => {
-  it('teleports content out into a custom container', async () => {
+  it('teleports content into a custom container', async () => {
     const target = document.createElement('div');
     target.id = 'portal-target';
     document.body.appendChild(target);
 
     const Wrapper = defineComponent({
-      setup() {
-        return () => h(
-          PopoverRoot,
-          { defaultOpen: true },
-          {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverPortal, { to: '#portal-target' }, {
-                default: () => h(PopoverContent, { forceMount: true }, { default: () => 'Body' }),
-              }),
-            ],
-          },
-        );
-      },
+      setup: () => () => h(
+        PopoverRoot,
+        { defaultOpen: true },
+        {
+          default: () => [
+            h(PopoverTrigger, null, { default: () => 'Toggle' }),
+            h(PopoverPortal, { to: '#portal-target' }, {
+              default: () => h(PopoverContent, { forceMount: true }, { default: () => 'Body' }),
+            }),
+          ],
+        },
+      ),
     });
 
     const wrapper = track(mount(Wrapper, { attachTo: document.body }));
     await nextTick();
 
     expect(target.querySelector('[role="dialog"]')).not.toBeNull();
-
     wrapper.unmount();
     target.remove();
   });
@@ -444,19 +109,17 @@ describe('Popover next to another overlay', () => {
     const closeAutoFocus = vi.fn();
     const dialogOpen = ref(true);
     const Wrapper = defineComponent({
-      setup() {
-        return () => [
-          h(PopoverRoot, { defaultOpen: true }, {
-            default: () => [
-              h(PopoverTrigger, null, { default: () => 'Toggle' }),
-              h(PopoverContent, { onOpenAutoFocus: (e: Event) => e.preventDefault(), onCloseAutoFocus: closeAutoFocus }, { default: () => 'Body' }),
-            ],
-          }),
-          h(DialogRoot, { open: dialogOpen.value, modal: false, 'onUpdate:open': (v: boolean) => (dialogOpen.value = v) }, {
-            default: () => h(DialogContent, null, { default: () => h(DialogTitle, null, { default: () => 'Dialog' }) }),
-          }),
-        ];
-      },
+      setup: () => () => [
+        h(PopoverRoot, { defaultOpen: true }, {
+          default: () => [
+            h(PopoverTrigger, null, { default: () => 'Toggle' }),
+            h(PopoverContent, { onOpenAutoFocus: (e: Event) => e.preventDefault(), onCloseAutoFocus: closeAutoFocus }, { default: () => 'Body' }),
+          ],
+        }),
+        h(DialogRoot, { open: dialogOpen.value, modal: false, 'onUpdate:open': (v: boolean) => (dialogOpen.value = v) }, {
+          default: () => h(DialogContent, null, { default: () => h(DialogTitle, null, { default: () => 'Dialog' }) }),
+        }),
+      ],
     });
 
     track(mount(Wrapper, { attachTo: document.body }));

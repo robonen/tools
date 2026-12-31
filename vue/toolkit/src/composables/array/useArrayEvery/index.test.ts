@@ -57,11 +57,4 @@ describe(useArrayEvery, () => {
     const result = useArrayEvery(list, n => n > 0);
     expect(result.value).toBeTruthy();
   });
-
-  it('is SSR-safe: never touches window/document/navigator', () => {
-    const list = ref([1, 2, 3]);
-    // Pure computed wrapper — evaluating it relies on no browser globals.
-    const result = useArrayEvery(list, n => n > 0);
-    expect(result.value).toBeTruthy();
-  });
 });

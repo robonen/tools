@@ -1,9 +1,9 @@
 import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { Direction } from '../../../utilities/config-provider';
-import { getAccessibleName } from '@robonen/platform/browsers';
-import { useControllable, useEventListener, useId } from '@robonen/vue';
-import { computed, onScopeDispose, shallowReactive, shallowRef, toValue, watch } from 'vue';
+import { byDocumentOrder, getAccessibleName } from '@robonen/platform/browsers';
+import { useControllable, useEventListener, useId, useTimeoutFn } from '@robonen/vue';
+import { computed, shallowReactive, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { useRovingFocus } from '../../../core/behaviors/useRovingFocus';
 import { definePart, useElement } from '../../../core/parts';
@@ -43,12 +43,6 @@ export interface UseNavigationMenuOptions {
 }
 
 const LIST_WRAPPER_STYLE = Object.freeze({ position: 'relative' as const });
-
-function byDocumentOrder(a: HTMLElement, b: HTMLElement): number {
-  if (a === b)
-    return 0;
-  return a.compareDocumentPosition(b) & Node.DOCUMENT_POSITION_FOLLOWING ? -1 : 1;
-}
 
 /**
  * A site navigation landmark (`<nav>`) or nested sub-navigation containing
@@ -168,49 +162,38 @@ export function useNavigationMenu(options: UseNavigationMenuOptions = {}) {
   }
 
   // Hover open / close debounce & skip-delay window (root only; submenus switch immediately).
-  let debounceTimer: ReturnType<typeof setTimeout> | undefined;
-  let skipDelayTimer: ReturnType<typeof setTimeout> | undefined;
   const isDelaySkipped = shallowRef(false);
+  let pendingNext = '';
+  let pendingReason: NavigationMenuChangeReason = 'hover';
+  let pendingDelay = 200;
+
+  const debounceTimer = useTimeoutFn(() => {
+    commitValue(pendingNext, { reason: pendingReason, source: 'user' });
+  }, () => pendingDelay, { immediate: false });
+
+  const skipDelayTimer = useTimeoutFn(() => {
+    isDelaySkipped.value = false;
+  }, () => toValue(options.skipDelayDuration) ?? 300, { immediate: false });
 
   function clearDebounce() {
-    if (debounceTimer !== undefined) {
-      clearTimeout(debounceTimer);
-      debounceTimer = undefined;
-    }
-  }
-
-  function clearSkipDelay() {
-    if (skipDelayTimer !== undefined) {
-      clearTimeout(skipDelayTimer);
-      skipDelayTimer = undefined;
-    }
+    debounceTimer.stop();
   }
 
   function triggerSkipDelay() {
-    clearSkipDelay();
+    skipDelayTimer.stop();
     isDelaySkipped.value = true;
-    skipDelayTimer = setTimeout(() => {
-      isDelaySkipped.value = false;
-      skipDelayTimer = undefined;
-    }, toValue(options.skipDelayDuration) ?? 300);
+    skipDelayTimer.start();
   }
 
   function debouncedSet(next: string, reason: NavigationMenuChangeReason) {
     clearDebounce();
-    const delay = (value.value !== '' || isDelaySkipped.value)
+    pendingNext = next;
+    pendingReason = reason;
+    pendingDelay = (value.value !== '' || isDelaySkipped.value)
       ? 150
       : (toValue(options.delayDuration) ?? 200);
-
-    debounceTimer = setTimeout(() => {
-      debounceTimer = undefined;
-      commitValue(next, { reason, source: 'user' });
-    }, delay);
+    debounceTimer.start();
   }
-
-  onScopeDispose(() => {
-    clearDebounce();
-    clearSkipDelay();
-  });
 
   function onTriggerEnter(itemValue: string) {
     if (isRootMenu)

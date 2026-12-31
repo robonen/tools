@@ -1,8 +1,8 @@
-import { computed, ref, toValue, watch } from 'vue';
+import { computed, ref, shallowRef, toValue, watch } from 'vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import { cloneFnDefault } from '@/composables/reactivity/useCloned';
 import { tryOnScopeDispose } from '@/composables/lifecycle/tryOnScopeDispose';
-import { isArray, isEqual } from '@robonen/stdlib';
+import { isArray, isEqual, shallowEqualArray } from '@robonen/stdlib';
 import { injectFormContext } from '../useForm/context';
 import { normalizeFieldResult, runStandardSchema } from '../useForm/validation';
 import type {
@@ -75,19 +75,21 @@ export function useField<T = unknown>(
     if (schemaValidator)
       form._registerValidator(resolvePath(), schemaValidator as FieldValidator);
 
-    // Re-register field validators when a reactive path changes.
-    watch(resolvePath, (next, prev) => {
-      if (next === prev)
-        return;
-      if (options.validate) {
-        form._unregisterValidator(prev, options.validate as FieldValidator);
-        form._registerValidator(next, options.validate as FieldValidator);
-      }
-      if (schemaValidator) {
-        form._unregisterValidator(prev, schemaValidator as FieldValidator);
-        form._registerValidator(next, schemaValidator as FieldValidator);
-      }
-    });
+    // Re-register field validators only when `path` is reactive (ref or getter).
+    if (typeof path !== 'string') {
+      watch(resolvePath, (next, prev) => {
+        if (next === prev)
+          return;
+        if (options.validate) {
+          form._unregisterValidator(prev, options.validate as FieldValidator);
+          form._registerValidator(next, options.validate as FieldValidator);
+        }
+        if (schemaValidator) {
+          form._unregisterValidator(prev, schemaValidator as FieldValidator);
+          form._registerValidator(next, schemaValidator as FieldValidator);
+        }
+      });
+    }
 
     tryOnScopeDispose(() => {
       if (options.validate)
@@ -105,7 +107,10 @@ export function useField<T = unknown>(
       },
     });
 
-    const errors = computed<string[]>(() => form.getErrors(resolvePath() as never));
+    const errors = computed<string[]>((prev) => {
+      const next = form.getErrors(resolvePath() as never);
+      return shallowEqualArray(prev, next) ? prev! : next;
+    });
     const errorMessage = computed<string | undefined>(() => errors.value[0]);
 
     const meta: FieldMeta = {
@@ -134,11 +139,17 @@ export function useField<T = unknown>(
       handleChange(next);
     };
 
-    const attrs = computed<FieldBindingProps>(() => ({
-      name: resolvePath(),
-      onBlur: handleBlur,
-      'aria-invalid': errors.value.length > 0 ? true : undefined,
-    }));
+    const attrs = computed<FieldBindingProps>((prev) => {
+      const name = resolvePath();
+      const invalid = errors.value.length > 0 ? true : undefined;
+      if (prev && prev.name === name && prev['aria-invalid'] === invalid && prev.onBlur === handleBlur)
+        return prev;
+      return {
+        name,
+        onBlur: handleBlur,
+        'aria-invalid': invalid,
+      };
+    });
 
     return {
       value,
@@ -159,8 +170,8 @@ export function useField<T = unknown>(
 
   // ---- standalone mode --------------------------------------------------
   const localValue = ref(options.initialValue) as Ref<T>;
-  const localErrors = ref<string[]>([]);
-  const localTouched = ref(false);
+  const localErrors = shallowRef<string[]>([]);
+  const localTouched = shallowRef(false);
   const initialSnapshot = cloneFnDefault(options.initialValue) as T;
 
   async function runLocal(): Promise<FieldValidationResultDetail> {
@@ -171,7 +182,8 @@ export function useField<T = unknown>(
     if (options.validate)
       messages.push(...normalizeFieldResult(await options.validate(localValue.value, {} as never)));
 
-    localErrors.value = messages;
+    if (!shallowEqualArray(localErrors.value, messages))
+      localErrors.value = messages;
     return { valid: messages.length === 0, errors: messages };
   }
 
@@ -202,11 +214,17 @@ export function useField<T = unknown>(
     handleChange(next);
   };
 
-  const attrs = computed<FieldBindingProps>(() => ({
-    name: resolvePath(),
-    onBlur: handleBlur,
-    'aria-invalid': errors.value.length > 0 ? true : undefined,
-  }));
+  const attrs = computed<FieldBindingProps>((prev) => {
+    const name = resolvePath();
+    const invalid = errors.value.length > 0 ? true : undefined;
+    if (prev && prev.name === name && prev['aria-invalid'] === invalid && prev.onBlur === handleBlur)
+      return prev;
+    return {
+      name,
+      onBlur: handleBlur,
+      'aria-invalid': invalid,
+    };
+  });
 
   return {
     value: localValue,
@@ -223,12 +241,15 @@ export function useField<T = unknown>(
       localTouched.value = touched;
     },
     setErrors: (message) => {
-      localErrors.value = message === null ? [] : isArray(message) ? message : [message];
+      const next = message === null ? [] : isArray(message) ? message : [message];
+      if (!shallowEqualArray(localErrors.value, next))
+        localErrors.value = next;
     },
     validate: runLocal,
     reset: () => {
       localValue.value = cloneFnDefault(initialSnapshot);
-      localErrors.value = [];
+      if (localErrors.value.length > 0)
+        localErrors.value = [];
       localTouched.value = false;
     },
     attrs,

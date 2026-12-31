@@ -45,14 +45,14 @@ describe('history coalescing', () => {
     const history = createHistory();
 
     history.record(typing('b1', 'a'));
-    history.record(typing('b1', 'b'));
+    history.record(typing('b1', 'bb'));
 
     const entry = history.undo()!;
 
     // `inverted` stays in application order; undo replays it reversed, so the
-    // inverse of "b" must sit AFTER the inverse of "a".
-    expect(entry.inverted.map(step => (step as { to: number }).to)).toEqual([1, 1]);
-    expect(entry.steps.map(step => (step as { content: Array<{ text: string }> }).content[0]!.text)).toEqual(['a', 'b']);
+    // inverse of "bb" (to=2) must sit AFTER the inverse of "a" (to=1).
+    expect(entry.inverted.map(step => (step as { to: number }).to)).toEqual([1, 2]);
+    expect(entry.steps.map(step => (step as { content: Array<{ text: string }> }).content[0]!.text)).toEqual(['a', 'bb']);
   });
 
   it('starts a new group after the time window', () => {

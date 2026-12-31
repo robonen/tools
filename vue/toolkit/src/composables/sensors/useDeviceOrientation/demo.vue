@@ -55,15 +55,15 @@ const angles = computed(() => [
           class="relative flex size-40 items-center justify-center rounded-full border-2 border-border-strong bg-bg-inset"
           :style="tiltStyle"
         >
-          <span class="absolute top-1 text-[10px] font-bold text-fg-muted">N</span>
-          <span class="absolute bottom-1 text-[10px] text-fg-subtle">S</span>
-          <span class="absolute left-1.5 text-[10px] text-fg-subtle">W</span>
-          <span class="absolute right-1.5 text-[10px] text-fg-subtle">E</span>
+          <span class="absolute top-1.5 text-[10px] font-bold text-fg">N</span>
+          <span class="absolute bottom-1.5 text-[10px] text-fg-subtle">S</span>
+          <span class="absolute left-2 text-[10px] text-fg-subtle">W</span>
+          <span class="absolute right-2 text-[10px] text-fg-subtle">E</span>
           <div
-            class="h-16 w-1 origin-bottom rounded-full bg-accent transition-transform duration-150"
+            class="absolute bottom-1/2 left-1/2 h-14 w-1 -translate-x-1/2 origin-bottom rounded-full bg-accent transition-transform duration-150"
             :style="{ transform: `rotate(${compassRotation}deg)` }"
           />
-          <div class="absolute size-2 rounded-full bg-border-strong" />
+          <div class="absolute size-2.5 rounded-full border border-bg-elevated bg-fg" />
         </div>
       </div>
 

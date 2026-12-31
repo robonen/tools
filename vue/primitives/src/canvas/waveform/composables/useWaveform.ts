@@ -12,7 +12,7 @@ import type {
   WaveformRegionEdge,
   WaveformTimeFormatter,
 } from './utils';
-import { clamp } from '@robonen/stdlib';
+import { clamp, round } from '@robonen/stdlib';
 import { useControllable, useElementSize } from '@robonen/vue';
 import {
   computed,
@@ -450,7 +450,7 @@ export function useWaveform(options: UseWaveformOptions = {}): UseWaveformReturn
       disabled: () => disabled.value,
       state: () => ({
         duration: duration.value,
-        currentTime: Math.round(currentTime.value * 1000) / 1000,
+        currentTime: round(currentTime.value, 3),
         regionCount: regions.value.length,
         empty: isEmpty.value,
         loading: loading.value,

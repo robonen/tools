@@ -51,11 +51,28 @@ const display = reactivePick(settings, 'brightness', 'contrast');
     </div>
 
     <div class="demo-card p-4">
-      <p class="demo-label mb-2">
-        Full source object
-      </p>
-      <pre class="overflow-x-auto rounded-lg border border-border bg-bg-inset p-3 font-mono text-xs text-fg">{{ settings }}</pre>
-      <p class="mt-2 text-xs text-fg-subtle">
+      <div class="mb-2.5 flex items-center justify-between">
+        <p class="demo-label">
+          Full source object
+        </p>
+        <span class="demo-badge font-mono">2 picked / 5 total</span>
+      </div>
+      <dl class="divide-y divide-border rounded-lg border border-border bg-bg-inset px-3 font-mono text-xs">
+        <div
+          v-for="(val, key) in settings"
+          :key="key"
+          class="flex items-center justify-between gap-3 py-1.5"
+        >
+          <dt class="flex items-center gap-1.5" :class="key in display ? 'font-semibold text-fg' : 'text-fg-subtle'">
+            <span class="size-1.5 rounded-full" :class="key in display ? 'bg-fg' : 'bg-border-strong'" />
+            {{ key }}
+          </dt>
+          <dd class="tabular-nums" :class="key in display ? 'font-semibold text-fg' : 'text-fg-muted'">
+            {{ String(val) }}
+          </dd>
+        </div>
+      </dl>
+      <p class="mt-2.5 text-xs text-fg-subtle">
         Editing the picked view above writes straight back to the source.
       </p>
     </div>

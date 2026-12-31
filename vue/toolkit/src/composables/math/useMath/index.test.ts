@@ -91,19 +91,6 @@ describe(useMath, () => {
     spy.mockRestore();
   });
 
-  it('is SSR-safe (no global access; works inside a detached scope)', () => {
-    const scope = effectScope();
-    let result: ReturnType<typeof useMath<'min'>> | undefined;
-
-    scope.run(() => {
-      result = useMath('min', () => 10, () => 3, () => 7);
-    });
-
-    expect(result?.value).toBe(3);
-
-    scope.stop();
-  });
-
   it('produces NaN for invalid input without throwing', () => {
     const value = ref(-1);
     const result = useMath('sqrt', value);

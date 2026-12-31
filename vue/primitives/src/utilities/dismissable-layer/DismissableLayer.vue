@@ -37,6 +37,8 @@ export interface DismissableLayerEmits {
 import { Primitive } from '../../core/primitive';
 import { computed, onBeforeUnmount, onMounted, onWatcherCleanup, watch, watchPostEffect } from 'vue';
 import { dismissableLayerStack, dismissableLayerVersion } from '../../core/behaviors/dismissableStack';
+import { getOwnerDocument } from '@robonen/platform/browsers';
+import { isClient } from '@robonen/platform/multi';
 import { useClickOutside, useEscapeKey, useEventListener, useForwardExpose } from '@robonen/vue';
 
 const { disableOutsidePointerEvents = false, as = 'div' } = defineProps<DismissableLayerProps>();
@@ -45,13 +47,6 @@ const emit = defineEmits<DismissableLayerEmits>();
 const { forwardRef, currentElement: nodeRef } = useForwardExpose();
 
 const layer = { el: null as unknown as HTMLElement, disableOutsidePointerEvents: false };
-
-// Resolve the document that actually owns the layer node so iframe / multi-window
-// scenarios attach the focus listener and toggle the body style on the correct
-// document, falling back to the global one before the node is resolved.
-function ownerDocument(): Document {
-  return nodeRef.value?.ownerDocument ?? document;
-}
 
 // Use an explicit-source `watch` (not `watchEffect`) so the in-callback
 // `touch()` write does not establish a dependency on the version ref and loop.
@@ -122,7 +117,7 @@ useClickOutside(nodeRef, (event) => {
 
 // Focus outside detection — fires when focus leaves this layer to an element
 // outside it. We use the `focusin` event at the owning-document level.
-useEventListener(() => ownerDocument(), 'focusin', (event: FocusEvent) => {
+useEventListener(() => getOwnerDocument(nodeRef.value), 'focusin', (event: FocusEvent) => {
   const el = nodeRef.value;
   const target = event.target as Node | null;
   if (!el || !target) return;
@@ -142,9 +137,10 @@ useEventListener(() => ownerDocument(), 'focusin', (event: FocusEvent) => {
 // computed wrapper.
 watchPostEffect(() => {
   if (!disableOutsidePointerEvents) return;
-  if (typeof document === 'undefined') return;
+  if (!isClient) return;
 
-  const doc = ownerDocument();
+  const doc = getOwnerDocument(nodeRef.value);
+  if (!doc) return;
   const original = doc.body.style.pointerEvents;
   doc.body.style.pointerEvents = 'none';
   doc.body.dataset['dismissableBlocking'] = 'true';

@@ -1,5 +1,5 @@
 import type { OpId } from '../clock';
-import { compareOpId, opIdEq, opIdToString } from '../clock';
+import { compareOpId, opIdToString } from '../clock';
 
 /** A mark's value: `true`/attrs to apply, `null`/`false` to clear. JSON-serializable. */
 export type MarkValue = boolean | string | number | null | { readonly [key: string]: MarkValue };
@@ -23,16 +23,19 @@ export interface MarkSpan {
  */
 export class MarkStore {
   private spans: MarkSpan[] = [];
+  private seen = new Set<string>();
 
   add(span: MarkSpan): boolean {
-    if (this.has(span.id))
+    const key = opIdToString(span.id);
+    if (this.seen.has(key))
       return false;
+    this.seen.add(key);
     this.spans.push(span);
     return true;
   }
 
   has(id: OpId): boolean {
-    return this.spans.some(span => opIdEq(span.id, id));
+    return this.seen.has(opIdToString(id));
   }
 
   all(): readonly MarkSpan[] {
@@ -44,11 +47,23 @@ export class MarkStore {
    * Returns one `type → value` map per index.
    */
   resolve(order: readonly OpId[]): Array<Map<string, MarkValue>> {
-    const indexOf = new Map<string, number>();
-    order.forEach((id, i) => indexOf.set(opIdToString(id), i));
+    if (this.spans.length === 0) {
+      const empty: Array<Map<string, MarkValue>> = Array.from({ length: order.length });
+      for (let i = 0; i < order.length; i++)
+        empty[i] = new Map();
+      return empty;
+    }
 
-    const active: Array<Map<string, MarkValue>> = order.map(() => new Map());
-    const winner: Array<Map<string, OpId>> = order.map(() => new Map());
+    const indexOf = new Map<string, number>();
+    for (let i = 0; i < order.length; i++)
+      indexOf.set(opIdToString(order[i]!), i);
+
+    const active: Array<Map<string, MarkValue>> = Array.from({ length: order.length });
+    const winner: Array<Map<string, OpId>> = Array.from({ length: order.length });
+    for (let i = 0; i < order.length; i++) {
+      active[i] = new Map();
+      winner[i] = new Map();
+    }
 
     for (const span of this.spans) {
       const startIndex = indexOf.get(opIdToString(span.start));

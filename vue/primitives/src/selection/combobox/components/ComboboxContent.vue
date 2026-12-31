@@ -40,6 +40,7 @@ import { computed, mergeProps, useAttrs } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { Primitive } from '../../../core/primitive';
 import { providePopperContentContext } from '../../../overlays/popper/composables/context';
+import { forwardPopperOptions } from '../../../overlays/popper/composables/forward';
 import { injectComboboxContext, provideComboboxContentContext } from '../composables/context';
 import { useComboboxContent } from '../composables/useComboboxContent';
 
@@ -73,23 +74,7 @@ const api = useComboboxContent({
   disableOutsidePointerEvents: () => props.disableOutsidePointerEvents,
   bodyLock: () => props.bodyLock,
   disableOutsideScroll: () => props.disableOutsideScroll,
-  side: () => props.side,
-  sideOffset: () => props.sideOffset,
-  sideFlip: () => props.sideFlip,
-  align: () => props.align,
-  alignOffset: () => props.alignOffset,
-  alignFlip: () => props.alignFlip,
-  avoidCollisions: () => props.avoidCollisions,
-  collisionBoundary: () => props.collisionBoundary,
-  collisionPadding: () => props.collisionPadding,
-  arrowPadding: () => props.arrowPadding,
-  hideShiftedArrow: () => props.hideShiftedArrow,
-  sticky: () => props.sticky,
-  hideWhenDetached: () => props.hideWhenDetached,
-  positionStrategy: () => props.positionStrategy,
-  updatePositionStrategy: () => props.updatePositionStrategy,
-  disableUpdateOnLayoutShift: () => props.disableUpdateOnLayoutShift,
-  prioritizePosition: () => props.prioritizePosition,
+  ...forwardPopperOptions(props),
   onCloseAutoFocus: event => emit('closeAutoFocus', event),
   onEscapeKeyDown: event => emit('escapeKeyDown', event),
   onPointerDownOutside: event => emit('pointerDownOutside', event),

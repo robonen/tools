@@ -22,7 +22,8 @@ const user = {
     <HoverCardRoot :open-delay="200" :close-delay="150">
       <HoverCardTrigger
         href="#"
-        class="rounded font-medium text-accent underline-offset-2 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        class="rounded font-medium text-fg underline decoration-border-strong underline-offset-3 hover:decoration-fg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+        @click.prevent
       >
         {{ user.handle }}
       </HoverCardTrigger>

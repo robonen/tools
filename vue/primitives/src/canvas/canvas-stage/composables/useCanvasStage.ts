@@ -2,9 +2,11 @@ import type { ChangeDetails, KeymapOverrides } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { Dimensions, Rect, Viewport, ViewportChangeReason, XYPosition } from '../../zoom-pan';
 import type { CanvasStageApi, CanvasStageContext } from './context';
-import { useElementBounding, useElementSize, useKeymap } from '@robonen/vue';
+import { round } from '@robonen/stdlib';
+import { isFocusedElementEditable, useElementBounding, useElementSize, useKeymap, useTimeoutFn } from '@robonen/vue';
 import { computed, onScopeDispose, readonly, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import {
   useViewportContent,
@@ -35,26 +37,6 @@ const DEFAULT_CANVAS_STAGE_KEYMAP: Record<string, CanvasStageAction> = {
   2: 'fitFill',
   Home: 'reset',
 };
-
-const EDITABLE = /^(?:input|textarea|select)$/i;
-
-function isTyping(): boolean {
-  const el = globalThis.document?.activeElement as HTMLElement | null | undefined;
-  return !!el && (EDITABLE.test(el.tagName) || el.isContentEditable);
-}
-
-const VISUALLY_HIDDEN_STYLE = Object.freeze({
-  position: 'absolute',
-  width: '1px',
-  height: '1px',
-  padding: '0',
-  margin: '-1px',
-  overflow: 'hidden',
-  clip: 'rect(0, 0, 0, 0)',
-  clipPath: 'inset(50%)',
-  whiteSpace: 'nowrap',
-  border: '0',
-});
 
 export interface UseCanvasStageOptions {
   /** Controlled viewport (`v-model:viewport`). */
@@ -232,7 +214,7 @@ export function useCanvasStage(options: UseCanvasStageOptions = {}) {
   );
 
   function onRootKeydown(event: KeyboardEvent): void {
-    if (disabled.value || disableKeyboardA11y.value || isTyping())
+    if (disabled.value || disableKeyboardA11y.value || isFocusedElementEditable())
       return;
     const action = resolveKey(event);
     if (!action)
@@ -334,9 +316,9 @@ export function useCanvasStage(options: UseCanvasStageOptions = {}) {
       element: () => vpRoot.element.value,
       disabled: () => disabled.value,
       state: () => ({
-        x: Math.round(vpRoot.viewport.value.x * 100) / 100,
-        y: Math.round(vpRoot.viewport.value.y * 100) / 100,
-        zoom: Math.round(vpRoot.viewport.value.zoom * 1000) / 1000,
+        x: round(vpRoot.viewport.value.x, 2),
+        y: round(vpRoot.viewport.value.y, 2),
+        zoom: round(vpRoot.viewport.value.zoom, 3),
         contentWidth: contentSize.value.width,
         contentHeight: contentSize.value.height,
       }),
@@ -474,27 +456,21 @@ export function useCanvasStageZoomIndicator(options: UseCanvasStageZoomIndicator
   const percent = computed<number>(() => Math.round(zoom.value * 100));
   const announced = shallowRef('');
 
-  let timer: ReturnType<typeof setTimeout> | null = null;
+  let pendingPercent = percent.value;
+  const announceTimer = useTimeoutFn(() => {
+    const fmt = toValue(options.format) ?? defaultZoomFormat;
+    announced.value = fmt(pendingPercent);
+  }, () => toValue(options.settleDelay) ?? 200, { immediate: false });
+
   watch(
     zoom,
     (z) => {
-      const p = Math.round(z * 100);
-      if (timer !== null)
-        clearTimeout(timer);
-      const delay = toValue(options.settleDelay) ?? 200;
-      timer = setTimeout(() => {
-        const fmt = toValue(options.format) ?? defaultZoomFormat;
-        announced.value = fmt(p);
-        timer = null;
-      }, delay);
+      pendingPercent = Math.round(z * 100);
+      announceTimer.stop();
+      announceTimer.start();
     },
     { immediate: true },
   );
-
-  onScopeDispose(() => {
-    if (timer !== null)
-      clearTimeout(timer);
-  });
 
   const indicator = definePart(() => ({
     'data-canvas-stage-zoom-indicator': '',
@@ -503,7 +479,7 @@ export function useCanvasStageZoomIndicator(options: UseCanvasStageZoomIndicator
   const liveRegion = definePart(() => ({
     'aria-live': 'polite' as const,
     'aria-atomic': 'true' as const,
-    style: VISUALLY_HIDDEN_STYLE,
+    style: HIDDEN_STYLE,
   }));
 
   return {

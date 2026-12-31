@@ -16,8 +16,8 @@ import type {
   ObservedChange,
   ObservedChangeSource,
 } from './types';
-import { isEqual } from '@robonen/stdlib';
-import { effectScope, nextTick, watch } from 'vue';
+import { isEqual, unique } from '@robonen/stdlib';
+import { effectScope, getCurrentScope, nextTick, onScopeDispose, watch } from 'vue';
 import {
   buttonsIn,
   byDocumentOrder,
@@ -31,7 +31,7 @@ import {
   setNativeValue,
   textIn,
 } from './dom';
-import { appProvideAgent, appProvideAgentRegistry } from './context';
+import { appProvideAgent, appProvideAgentRegistry, provideAgent, provideAgentRegistry } from './context';
 import { createAgentRegistry } from './registry';
 import { agentTools } from './tools';
 
@@ -42,8 +42,10 @@ const SNAPSHOT_LIMIT = 200;
 const OFF_PAGE_LIMIT = 100;
 const MODALITY_WINDOW = 1000;
 const DEFAULT_TIMEOUT = 300_000;
-/** State keys that hold what a person changes, in order of preference. */
+/** State keys that `expect` can check, in order of preference. */
 const PRIMARY_KEYS = ['checked', 'pressed', 'value', 'open'] as const;
+/** State keys that represent form/control values in `act().values`. */
+const FIELD_KEYS = ['checked', 'pressed', 'value'] as const;
 
 const NATIVE_SELECTOR = 'input:not([type="hidden"]):not([type="file"]), textarea, select, button';
 
@@ -279,11 +281,16 @@ export function createAgent(options: AgentOptions = {}): Agent {
   const redact = (entry: Entry, key: string, value: unknown) =>
     secretOf(entry) && key !== 'checked' && key !== 'open' && key !== 'disabled' ? (isEmpty(value) ? '' : REDACTED) : value;
 
+  const containersOf = (entry: Entry): Element[] => {
+    const deduped = unique([entry.el, ...(entry.descriptor.owns?.() ?? [])]);
+    return deduped.filter(el => !deduped.some(other => other !== el && other.contains(el)));
+  };
+
   const ownedButtons = (entry: Entry) => {
     if (entry.kind === 'button')
       return [];
 
-    return buttonsIn([entry.el, ...(entry.descriptor.owns?.() ?? [])]).filter(button => button.el !== entry.el);
+    return buttonsIn(containersOf(entry)).filter(button => button.el !== entry.el);
   };
 
   const wireItems = (entry: Entry, items: readonly AgentItem[]) =>
@@ -322,7 +329,7 @@ export function createAgent(options: AgentOptions = {}): Agent {
       out.buttons = buttons.map(button => button.name);
 
     if (entry.el.matches('[role="dialog"], [role="alertdialog"]') || entry.descriptor.owns) {
-      const text = [entry.el, ...(entry.descriptor.owns?.() ?? [])].flatMap(textIn);
+      const text = containersOf(entry).flatMap(textIn);
 
       if (text.length > 0)
         out.text = text;
@@ -336,7 +343,7 @@ export function createAgent(options: AgentOptions = {}): Agent {
     if (disabled)
       out.disabled = true;
     else
-      out.actions = [...new Set([...Object.keys(entry.descriptor.actions), ...(buttons.length > 0 ? ['press'] : [])])];
+      out.actions = unique([...Object.keys(entry.descriptor.actions), ...(buttons.length > 0 ? ['press'] : [])]);
 
     return out;
   };
@@ -390,7 +397,9 @@ export function createAgent(options: AgentOptions = {}): Agent {
 
     const parts = wanted.split(/\s*>\s*/).map(fold).filter(Boolean);
     const name = parts.pop() ?? '';
-    const inPath = (d: Described) => parts.every(part => d.sections.some(section => fold(section) === part));
+    const exactPath = (d: Described) => parts.every(part => d.sections.some(section => fold(section) === part));
+    const wordPath = (d: Described) => parts.every(part => d.sections.some(section => fold(section) === part || hasWholeWords(section, part.split(' '))));
+    const pathChecks = parts.length > 0 ? [exactPath, wordPath] : [exactPath];
     const tiers: Array<(d: Described) => boolean> = [
       d => d.label !== undefined && fold(d.label) === name,
       d => d.row !== undefined && fold(d.row) === name,
@@ -398,15 +407,17 @@ export function createAgent(options: AgentOptions = {}): Agent {
       d => hasWholeWords(d.label, name.split(' ')) || hasWholeWords(d.row, name.split(' ')),
     ];
 
-    for (const tier of tiers) {
-      const found = described.filter(d => tier(d) && inPath(d));
+    for (const inPath of pathChecks) {
+      for (const tier of tiers) {
+        const found = described.filter(d => tier(d) && inPath(d));
 
-      if (found.length === 1)
-        return found[0]!;
+        if (found.length === 1)
+          return found[0]!;
 
-      if (found.length > 1) {
-        const list = found.slice(0, 10).map(d => `${d.entry.ref} ${d.label ?? d.entry.kind}${d.sections.length > 0 ? ` (in ${d.sections.join(' > ')})` : ''}${d.row ? ` [${d.row}]` : ''}`);
-        throw new StepError(`"${wanted}" matches ${found.length} components: ${list.join('; ')}. Use a ref, or put the section first, like "Section > Label".`);
+        if (found.length > 1) {
+          const list = found.slice(0, 10).map(d => `${d.entry.ref} ${d.label ?? d.entry.kind}${d.sections.length > 0 ? ` (in ${d.sections.join(' > ')})` : ''}${d.row ? ` [${d.row}]` : ''}`);
+          throw new StepError(`"${wanted}" matches ${found.length} components: ${list.join('; ')}. Use a ref, or put the section first, like "Section > Label".`);
+        }
       }
     }
 
@@ -609,7 +620,7 @@ export function createAgent(options: AgentOptions = {}): Agent {
 
       for (const d of describeAll().described) {
         const state = readState(d.entry.descriptor);
-        const key = primaryKey(state);
+        const key = FIELD_KEYS.find(k => k in state);
 
         if (key && d.entry.kind !== 'button')
           values[d.label ?? d.entry.ref] = redact(d.entry, key, state[key]);
@@ -617,7 +628,20 @@ export function createAgent(options: AgentOptions = {}): Agent {
 
       return values;
     };
-    const fail = (step: number, message: string): AgentActResult => ({ ok: false, error: { step, message }, steps, appeared: [], values: fieldValues() });
+    const openComponents = (): AgentComponent[] => {
+      const { described, ambiguous } = describeAll();
+      return described
+        .filter(d => d.entry.kind !== 'collapsible' && readState(d.entry.descriptor).open === true)
+        .map(d => toComponent(d, ambiguous(d)));
+    };
+    const fail = (step: number, message: string): AgentActResult => ({
+      ok: false,
+      error: { step, message },
+      steps,
+      appeared: [],
+      open: openComponents(),
+      values: fieldValues(),
+    });
 
     if (destroyed)
       return fail(0, 'The agent bridge was destroyed.');
@@ -634,12 +658,198 @@ export function createAgent(options: AgentOptions = {}): Agent {
         return fail(index, 'A step is { "ref": string, "action": string, "args"?: array }.');
 
       try {
-        const { described } = describeAll();
-        const d = resolve(step.ref, described);
+        const states = new Map<string, { entry: Entry; label?: string; state: Record<string, unknown> }>();
+        const seedStates = () => {
+          for (const e of liveEntries()) {
+            if (!states.has(e.ref))
+              states.set(e.ref, { entry: e, label: labelOf(e.el), state: readState(e.descriptor) });
+          }
+        };
+        seedStates();
+
+        const runAsAgent = async (fn: () => unknown) => {
+          acting++;
+          try {
+            await fn();
+            await settle();
+          }
+          finally {
+            acting--;
+          }
+          seedStates();
+        };
+
+        // Resolve the step's target; if it sits inside an unmounted tab or
+        // collapsed section named in the path (or remembered in `offPage`),
+        // open those containers outermost-first so the target mounts.
+        let d: Described;
+        try {
+          d = resolve(step.ref, describeAll().described);
+        }
+        catch (initialError) {
+          if (step.action === 'expect')
+            throw initialError;
+
+          const rawParts = step.ref.trim().split(/\s*>\s*/).map(fold).filter(Boolean);
+          const leaf = rawParts.at(-1) ?? '';
+          const offRecord = offPage.get(step.ref.trim())
+            ?? [...offPage.values()].find(r => r.component.label !== undefined && fold(r.component.label) === leaf);
+          const offSegments = offRecord?.component.section
+            ? offRecord.component.section.split(/\s*>\s*/).map(fold).filter(Boolean)
+            : [];
+          const segments = unique([...offSegments, ...rawParts.slice(0, -1)]);
+
+          let openedAny = false;
+          for (let pass = 0; pass < 6 && segments.length > 0; pass++) {
+            let progressed = false;
+            const { described } = describeAll();
+
+            for (const seg of segments) {
+              // 1. Inactive tab or menubar item matching `seg`
+              const switcher = described.find((cand) => {
+                if (cand.entry.kind !== 'tabs' && cand.entry.kind !== 'menubar')
+                  return false;
+                const st = readState(cand.entry.descriptor);
+                if (isDisabled(cand.entry, st) || typeof cand.entry.descriptor.actions.setValue !== 'function')
+                  return false;
+                const items = cand.entry.descriptor.items?.() ?? [];
+                return items.some(it => !it.disabled && (fold(it.label) === seg || fold(String(it.value)) === seg) && !isEqual(st.value, it.value));
+              });
+
+              if (switcher) {
+                const items = switcher.entry.descriptor.items?.() ?? [];
+                const targetItem = items.find(it => !it.disabled && (fold(it.label) === seg || fold(String(it.value)) === seg))!;
+                await runAsAgent(() => (switcher.entry.descriptor.actions.setValue as (v: unknown) => unknown)(targetItem.value));
+                openedAny = true;
+                progressed = true;
+                break;
+              }
+
+              // 2. Closed collapsible / accordion item matching `seg`
+              const section = described.find((cand) => {
+                if (cand.entry.kind !== 'collapsible')
+                  return false;
+                const st = readState(cand.entry.descriptor);
+                return st.open === false
+                  && !isDisabled(cand.entry, st)
+                  && typeof cand.entry.descriptor.actions.setOpen === 'function'
+                  && cand.label !== undefined
+                  && fold(cand.label) === seg;
+              });
+
+              if (section) {
+                await runAsAgent(() => (section.entry.descriptor.actions.setOpen as (v: boolean) => unknown)(true));
+                openedAny = true;
+                progressed = true;
+                break;
+              }
+
+              // 3. Closed native `<details>` whose `<summary>` matches `seg`
+              const scope = root();
+              if (scope) {
+                const details = [...scope.querySelectorAll<HTMLDetailsElement>('details:not([open])')]
+                  .find((el) => {
+                    const summary = el.querySelector(':scope > summary');
+                    return summary ? fold(summary.textContent ?? '') === seg : false;
+                  });
+                if (details) {
+                  await runAsAgent(() => {
+                    details.open = true;
+                  });
+                  openedAny = true;
+                  progressed = true;
+                  break;
+                }
+              }
+            }
+
+            if (!progressed)
+              break;
+
+            try {
+              d = resolve(step.ref, describeAll().described);
+              break;
+            }
+            catch {
+              // Keep expanding inner segments on the next pass.
+            }
+          }
+
+          if (!openedAny)
+            throw initialError;
+
+          d ??= resolve(step.ref, describeAll().described);
+        }
+
+        // If the target is already mounted in the DOM (`unmountOnHide: false`,
+        // `forceMount`, or `<details>`) inside collapsed ancestors, open them
+        // outermost-first before acting on the target.
+        if (step.action !== 'expect') {
+          const ancestors: Element[] = [];
+          for (let cur = d.entry.el.parentElement; cur; cur = cur.parentElement) {
+            if (
+              (cur instanceof HTMLDetailsElement && !cur.open)
+              || cur.hasAttribute('hidden')
+              || (cur.getAttribute('role') === 'tabpanel' && cur.getAttribute('data-state') === 'inactive')
+              || (cur.getAttribute('role') === 'region' && cur.getAttribute('data-state') === 'closed')
+            ) {
+              ancestors.unshift(cur);
+            }
+          }
+
+          let expandedAncestor = false;
+          for (const anc of ancestors) {
+            if (anc instanceof HTMLDetailsElement) {
+              if (!anc.open && !anc.querySelector(':scope > summary')?.contains(d.entry.el)) {
+                await runAsAgent(() => {
+                  anc.open = true;
+                });
+                expandedAncestor = true;
+              }
+              continue;
+            }
+
+            const labelledBy = anc.getAttribute('aria-labelledby');
+            const panelId = anc.id;
+            const currentLive = liveEntries();
+
+            if (anc.getAttribute('role') === 'tabpanel') {
+              const scope = root();
+              const triggerEl = labelledBy && scope ? scope.querySelector(`[id="${CSS.escape(labelledBy)}"]`) : null;
+              const triggerName = triggerEl ? labelOf(triggerEl) : undefined;
+              const tabsEntry = currentLive.find(e =>
+                e.kind === 'tabs'
+                && ((triggerEl && e.el.contains(triggerEl)) || (panelId && e.el.querySelector(`[aria-controls="${CSS.escape(panelId)}"]`))));
+              if (tabsEntry && typeof tabsEntry.descriptor.actions.setValue === 'function') {
+                const items = tabsEntry.descriptor.items?.() ?? [];
+                const match = triggerName
+                  ? items.find(it => !it.disabled && fold(it.label) === fold(triggerName))
+                  : undefined;
+                if (match) {
+                  await runAsAgent(() => (tabsEntry.descriptor.actions.setValue as (v: unknown) => unknown)(match.value));
+                  expandedAncestor = true;
+                }
+              }
+              continue;
+            }
+
+            const collapsibleEntry = currentLive.find(e =>
+              e.kind === 'collapsible'
+              && ((labelledBy && e.el.id === labelledBy) || (panelId && e.el.getAttribute('aria-controls') === panelId)));
+            if (collapsibleEntry && readState(collapsibleEntry.descriptor).open === false && typeof collapsibleEntry.descriptor.actions.setOpen === 'function') {
+              await runAsAgent(() => (collapsibleEntry.descriptor.actions.setOpen as (v: boolean) => unknown)(true));
+              expandedAncestor = true;
+            }
+          }
+
+          if (expandedAncestor)
+            d = resolve(d.entry.ref, describeAll().described);
+        }
+
         const { entry } = d;
         const name = `${d.label ?? entry.kind} (${entry.ref})`;
         const args = step.args ?? [];
-        const stateBefore = readState(entry.descriptor);
+        let stateBefore = readState(entry.descriptor);
 
         if (step.action === 'expect') {
           if (args.length === 0)
@@ -663,19 +873,42 @@ export function createAgent(options: AgentOptions = {}): Agent {
         if (isDisabled(entry, stateBefore))
           throw new StepError(`${name} is disabled.`);
 
+        // Auto-open a closed menu or popup before selecting an item or pressing
+        // a button inside its portalled content.
+        let autoOpenedSelf = false;
+        const closeAutoOpened = async () => {
+          if (autoOpenedSelf && typeof entry.descriptor.actions.setOpen === 'function')
+            await runAsAgent(() => (entry.descriptor.actions.setOpen as (v: boolean) => unknown)(false));
+        };
+
+        const ownAction = entry.descriptor.actions[step.action] as ((...a: unknown[]) => unknown) | undefined;
+        const needsOpenPopup = stateBefore.open === false
+          && typeof entry.descriptor.actions.setOpen === 'function'
+          && (
+            step.action === 'select'
+            || (step.action === 'press' && args.length > 0 && !ownAction && ownedButtons(entry).every(b => fold(b.name) !== fold(String(args[0])) && !hasWholeWords(b.name, fold(String(args[0])).split(' '))))
+          );
+
+        if (needsOpenPopup) {
+          await runAsAgent(() => (entry.descriptor.actions.setOpen as (v: boolean) => unknown)(true));
+          autoOpenedSelf = true;
+          stateBefore = readState(entry.descriptor);
+        }
+
         // What the step does, and which element's marks apply to it.
         let run: () => unknown;
         let marked: Element = entry.el;
         let expected: { key: string; value: unknown } | undefined;
-        const ownAction = entry.descriptor.actions[step.action] as ((...a: unknown[]) => unknown) | undefined;
 
         if (step.action === 'press' && args.length > 0 && !ownAction) {
           const wanted = fold(String(args[0]));
           const buttons = ownedButtons(entry);
           const button = buttons.find(b => fold(b.name) === wanted) ?? buttons.find(b => hasWholeWords(b.name, wanted.split(' ')));
 
-          if (!button)
+          if (!button) {
+            await closeAutoOpened();
             throw new StepError(`No button "${String(args[0])}" in ${name}. Its buttons: ${buttons.map(b => b.name).join(', ') || 'none'}.`);
+          }
 
           marked = button.el;
           run = () => button.el.click();
@@ -696,6 +929,33 @@ export function createAgent(options: AgentOptions = {}): Agent {
             callArgs = [item ? item.value : args[0], ...args.slice(1)];
             expected = { key: 'value', value: item ? item.value : args[0] };
           }
+          else if (step.action === 'select' && args.length > 0) {
+            const items = entry.descriptor.items?.() ?? [];
+            const wantedText = String(args[0]);
+            const byValue = items.find(item => isEqual(item.value, args[0]) || keyOf(item.value) === wantedText);
+            const byLabel = typeof args[0] === 'string'
+              ? (items.find(item => fold(item.label) === fold(wantedText)) ?? items.find(item => hasWholeWords(item.label, fold(wantedText).split(' '))))
+              : undefined;
+            const item = byValue ?? byLabel;
+
+            if (items.length > 0 && !item) {
+              await closeAutoOpened();
+              throw new StepError(`${name} has no item "${wantedText}". Its items: ${items.slice(0, 20).map(i => i.label).join(', ')}${items.length > 20 ? ', …' : ''}.`);
+            }
+
+            if (item?.disabled) {
+              await closeAutoOpened();
+              throw new StepError(`"${item.label}" in ${name} is disabled.`);
+            }
+
+            if (item) {
+              const buttons = ownedButtons(entry);
+              const btn = buttons.find(b => fold(b.name) === fold(item.label));
+              if (btn)
+                marked = btn.el;
+              callArgs = [item.label, ...args.slice(1)];
+            }
+          }
           else if (step.action === 'setChecked') {
             if (typeof args[0] !== 'boolean')
               throw new StepError(`setChecked on ${name} takes true or false, as "args": [true].`);
@@ -707,30 +967,26 @@ export function createAgent(options: AgentOptions = {}): Agent {
         }
         else {
           const actions = toComponent(d, false).actions;
+          await closeAutoOpened();
           throw new StepError(`${name} can't ${step.action}. It takes: ${[...actions, 'expect'].join(', ')}.`);
         }
 
         const confirm = confirmOf(marked) ?? confirmOf(entry.el);
         const action: AgentAction = { ref: entry.ref, component: entry.kind, label: d.label, action: step.action, args, confirm };
 
-        if (confirm && allows.length === 0)
+        if (confirm && allows.length === 0) {
+          await closeAutoOpened();
           throw new StepError(`Needs a person: "${confirm}". Ask them to do it themselves.`);
+        }
 
         for (const allow of allows) {
-          if (!(await withTimeout(allow(action, { signal }), timeout, signal)))
+          if (!(await withTimeout(allow(action, { signal }), timeout, signal))) {
+            await closeAutoOpened();
             throw new StepError(confirm ? `Needs a person: "${confirm}". They didn't approve it.` : `${name}: the step was refused.`);
+          }
         }
 
-        const states = new Map(liveEntries().map(e => [e.ref, { entry: e, label: labelOf(e.el), state: readState(e.descriptor) }]));
-        acting++;
-
-        try {
-          await run();
-          await settle();
-        }
-        finally {
-          acting--;
-        }
+        await runAsAgent(run);
 
         if (expected && expected.key in stateBefore) {
           const now = readState(entry.descriptor)[expected.key];
@@ -758,8 +1014,10 @@ export function createAgent(options: AgentOptions = {}): Agent {
     }
 
     const { described, ambiguous } = describeAll();
-    const appeared = described.filter(d => !before.has(d.entry.ref)).map(d => toComponent(d, ambiguous(d)));
-    return { ok: true, steps, appeared, values: fieldValues() };
+    const appeared = described
+      .filter(d => !before.has(d.entry.ref) && !isUnreachable(d.entry.el))
+      .map(d => toComponent(d, ambiguous(d)));
+    return { ok: true, steps, appeared, open: openComponents(), values: fieldValues() };
   };
 
   const agent: Agent = {
@@ -803,6 +1061,16 @@ export function createAgent(options: AgentOptions = {}): Agent {
         unmount();
         agent.destroy();
       };
+    },
+    provide() {
+      if (globalThis.document === undefined)
+        return;
+
+      provideAgentRegistry(registry);
+      provideAgent(agent);
+
+      if (getCurrentScope())
+        onScopeDispose(() => agent.destroy());
     },
   };
 

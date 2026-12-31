@@ -3,7 +3,8 @@ import type { UseToastReturn } from './useToast';
 import type { UseToastProviderReturn } from './useToastProvider';
 import { isClient } from '@robonen/platform/multi';
 import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue';
-import { HIDDEN_STYLE } from '../../../core/behaviors/useFormControl';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, useElement } from '../../../core/parts';
 import { ANNOUNCE_ALT_ATTR, ANNOUNCE_EXCLUDE_ATTR } from './utils';
 
@@ -91,12 +92,7 @@ export function useToastAction(options: UseToastActionOptions) {
     return raw;
   });
 
-  const isButtonHost = computed<boolean>(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isButtonHost = useNativeButton(element.el, options.nativeButton);
 
   const action = definePart(() => ({
     type: isButtonHost.value ? ('button' as const) : undefined,
@@ -128,12 +124,7 @@ export function useToastClose(options: UseToastCloseOptions) {
   const { toast } = options;
   const element = useElement<HTMLElement>();
 
-  const isButtonHost = computed<boolean>(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isButtonHost = useNativeButton(element.el, options.nativeButton);
 
   const close = definePart(() => ({
     type: isButtonHost.value ? ('button' as const) : undefined,

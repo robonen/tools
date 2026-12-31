@@ -5,13 +5,13 @@ import type { UsePopperContentOptions } from '../../../overlays/popper/composabl
 import type { GraceIntent, GraceSide } from './constants';
 import type { UseMenuReturn } from './useMenu';
 import { hideOthers } from '@robonen/platform/browsers';
-import { findTypeaheadMatch } from '@robonen/stdlib';
-import { acquireFocusGuard, useBodyScrollLock } from '@robonen/vue';
-import { computed, onScopeDispose, onWatcherCleanup, shallowRef, toValue, watch } from 'vue';
+import { acquireFocusGuard, useBodyScrollLock, useTimeoutFn } from '@robonen/vue';
+import { computed, onScopeDispose, onWatcherCleanup, toValue, watch } from 'vue';
 import { useDismissable } from '../../../core/behaviors/useDismissable';
 import { useFocusScope } from '../../../core/behaviors/useFocusScope';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { useRovingFocus } from '../../../core/behaviors/useRovingFocus';
+import { useTypeahead } from '../../../core/behaviors/useTypeahead';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperContent } from '../../../overlays/popper/composables/usePopperContent';
 import { FIRST_KEYS, LAST_KEYS, SUB_CLOSE_KEYS, isPointerInGraceArea } from './constants';
@@ -117,51 +117,32 @@ export function useMenuContent(options: UseMenuContentOptions) {
   const enabledItems = () => roving.entries().filter(entry => !entry.disabled && entry.element).map(entry => entry.element!);
 
   // Typeahead: what was typed in the last second.
-  const search = shallowRef('');
-  let searchTimer: ReturnType<typeof setTimeout> | undefined;
-  const isTypingAhead = computed(() => search.value !== '');
-
-  function resetSearch() {
-    clearTimeout(searchTimer);
-    search.value = '';
-  }
-
-  function typeahead(char: string) {
-    search.value += char;
-    clearTimeout(searchTimer);
-    searchTimer = setTimeout(resetSearch, 1000);
-
-    const items = enabledItems();
-    const current = items.find(item => item.hasAttribute('data-highlighted'));
-    const match = findTypeaheadMatch(items, search.value, current, item =>
-      item.dataset['primitiveMenuItemTextValue'] ?? item.textContent?.trim() ?? '');
-
-    match?.focus({ preventScroll: true });
-  }
+  const typeahead = useTypeahead({
+    items: enabledItems,
+    text: item => item.dataset['primitiveMenuItemTextValue'] ?? item.textContent?.trim() ?? '',
+  });
+  const isTypingAhead = typeahead.isTyping;
 
   // Pointer travel toward an open submenu.
   let pointerDir: GraceSide = 'right';
   let lastPointerX = 0;
   let graceIntent: GraceIntent | null = null;
-  let graceTimer: ReturnType<typeof setTimeout> | undefined;
-
-  onScopeDispose(() => {
-    clearTimeout(searchTimer);
-    clearTimeout(graceTimer);
-  });
+  let graceDelay = 0;
+  const graceTimer = useTimeoutFn(() => {
+    graceIntent = null;
+  }, () => graceDelay, { immediate: false });
 
   const isMovingToSubmenu = (event: PointerEvent) =>
     graceIntent !== null && pointerDir === graceIntent.side && isPointerInGraceArea(event, graceIntent.area);
 
   /** Sets the grace area toward an open submenu (`null` clears it); it lapses after `timeout` ms. */
   function setGraceIntent(intent: GraceIntent | null, timeout?: number) {
-    clearTimeout(graceTimer);
+    graceTimer.stop();
     graceIntent = intent;
 
     if (intent && timeout !== undefined) {
-      graceTimer = setTimeout(() => {
-        graceIntent = null;
-      }, timeout);
+      graceDelay = timeout;
+      graceTimer.start();
     }
   }
 
@@ -290,10 +271,9 @@ export function useMenuContent(options: UseMenuContentOptions) {
     if (event.defaultPrevented)
       return;
 
-    const isChar = event.key.length === 1 && !event.ctrlKey && !event.altKey && !event.metaKey;
-
-    if (isChar && event.key !== ' ' && inside && !isTextField(target)) {
-      typeahead(event.key);
+    if (typeahead.isTypeaheadKey(event) && event.key !== ' ' && inside && !isTextField(target)) {
+      const current = enabledItems().find(item => item.hasAttribute('data-highlighted'));
+      typeahead.type(event.key, current)?.focus({ preventScroll: true });
       event.stopPropagation();
     }
 
@@ -333,7 +313,7 @@ export function useMenuContent(options: UseMenuContentOptions) {
       },
       onBlur: (event: FocusEvent) => {
         if (!element.el.value?.contains(event.relatedTarget as Node | null))
-          resetSearch();
+          typeahead.reset();
       },
       onPointermove: (event: PointerEvent) => {
         if (!isMouse(event) || lastPointerX === event.clientX)

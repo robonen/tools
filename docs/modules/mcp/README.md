@@ -1,65 +1,36 @@
 # Docs MCP server
 
-An [MCP](https://modelcontextprotocol.io) server that exposes the `@robonen/tools`
-documentation to any MCP client (Claude Code, Claude Desktop, Cursor, …).
+An [MCP](https://modelcontextprotocol.io) server that exposes the entire `@robonen/tools`
+documentation — API items, 91 headless primitives (SFC + Vue 3.6 Vapor + 328 L2 composables),
+guides, and `@robonen/vue-verify` — to any MCP client (Antigravity, Claude Code, Codex, Cursor, VS Code).
 
-It is **served by the Nuxt/Nitro docs server itself** — there is no separate
-process. The documentation metadata is the same data that renders the docs site
-(produced by [`../extractor`](../extractor) at build time and injected into Nitro
-as the `#docs/server-metadata` virtual), so what an agent reads is always in sync
-with the site.
+Served directly by the Nuxt/Nitro docs server — no separate process. Metadata comes from the same
+build-time extractor (`#docs/server-metadata`) that powers the docs site, `/llms.txt`, and `/md/*`.
 
-## Run
+## Endpoints
 
-Start the docs server, and the MCP endpoint comes up with it:
-
-```sh
-pnpm docs:dev      # → http://localhost:3000, MCP at http://localhost:3000/mcp
-```
-
-`POST /mcp` speaks the MCP **Streamable HTTP** transport (stateless, JSON
-responses). The route lives at [`../../server/routes/mcp.post.ts`](../../server/routes/mcp.post.ts).
-
-## Register with a client
-
-A project-scoped [`.mcp.json`](../../../.mcp.json) at the repo root already points
-Claude Code at the endpoint — start the docs server, then approve the
-`robonen-docs` server:
-
-```json
-{
-  "mcpServers": {
-    "robonen-docs": { "type": "http", "url": "http://localhost:3000/mcp" }
-  }
-}
-```
+| Route | Purpose |
+| --- | --- |
+| `POST /mcp` | Stateless Streamable HTTP MCP transport (JSON responses) |
+| `GET /get-started/mcp` | Setup guide for all AI clients + live interactive MCP Playground |
+| `GET /llms.txt` | Compact `llmstxt.org` manifest with package routing and Markdown URLs |
+| `GET /md/:package` | Full package overview in Markdown |
+| `GET /md/:package/:slug` | Full item/component/guide documentation in Markdown |
 
 ## Tools
 
-| Tool            | Arguments                       | Returns                                                                 |
-| --------------- | ------------------------------- | ----------------------------------------------------------------------- |
-| `list_packages` | —                               | Every documented package grouped by core / vue / configs / infra.       |
-| `search_docs`   | `query`, `limit?`               | Ranked `package/slug` matches across items, components and guides.      |
-| `get_package`   | `slug`                          | A package's table of contents (categories, components or sections).     |
-| `get_doc`       | `package`, `name`               | Full reference for one item: signatures, params, examples, props/emits. |
+| Tool | Arguments | Returns |
+| --- | --- | --- |
+| `list_packages` | — | All packages grouped by vue / core / configs / infra with "when to use" roles and categories. |
+| `search_docs` | `query`, `package?`, `kind?`, `category?`, `vaporOnly?`, `limit?` | Ranked matches with camelCase/kebab splitting, domain synonyms, part/composable alias hits, and soft OR fallback. |
+| `recommend_for_task` | `task`, `packages?`, `limit?` | Task-oriented shortlist grouped by package with copy-ready imports and a `get_docs` suggestion. |
+| `get_package` | `slug`, `category?`, `compact?` | Package table of contents (supports `@robonen/*` names & aliases like `toolkit` → `vue`). |
+| `get_doc` | `package`, `name`, `section?` | Full or section-scoped Markdown (`overview` / `parts` / `composables` / `demo` / `full`); resolves part names (`DialogRoot`) and L2 composables (`useSwitch`). |
+| `get_docs` | `refs`, `section?` | Batch-fetch up to 10 `"package/name"` items in a single round-trip. |
 
-`name` accepts either the URL slug (`use-clipboard`) or the exported name
-(`useClipboard`). Slugs are unique within a package; case-only collisions (e.g.
-the `useProjection` function vs the `UseProjection` type) are disambiguated with
-a kind suffix (`use-projection-type`).
+## Resources & Prompts
 
-## Resources
-
-- `robonen-docs://index` — the documentation index.
-- `robonen-docs://{package}/{slug}` — full Markdown for a single documented item
-  (listable, one entry per leaf).
-
-## Layout
-
-| File                                  | Responsibility                                                          |
-| ------------------------------------- | ----------------------------------------------------------------------- |
-| `../../server/routes/mcp.post.ts`     | Nitro HTTP route — bridges the request to the MCP transport.            |
-| `create-server.ts`                    | Builds the configured `McpServer` (tools + resources) from metadata.   |
-| `docs-index.ts`                       | Pure query layer — flatten, unique-slug, search, resolve.              |
-| `format.ts`                           | Markdown renderers for tool/resource payloads.                          |
-| `*.test.ts`                           | Unit tests for the query layer.                                         |
+- `robonen-docs://index` — package index and routing table.
+- `robonen-docs://llms.txt` — `llmstxt.org` manifest.
+- `robonen-docs://{package}/{slug}` — full Markdown for every documented leaf.
+- Prompts: `choose-tools-for-task`, `implement-primitive`, `verify-vue-component`.

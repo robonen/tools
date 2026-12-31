@@ -1,6 +1,8 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseCalendarReturn } from './useCalendar';
+import { isSameMonth } from '@robonen/stdlib';
 import { computed, toValue } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, useElement } from '../../../core/parts';
 
 export function useCalendarHeader() {
@@ -53,12 +55,7 @@ export function useCalendarPrev(options: UseCalendarPrevOptions) {
   const isDisabled = computed<boolean>(() =>
     calendar.disabled.value || calendar.isPrevButtonDisabled(options.prevPage));
 
-  const isButtonHost = computed<boolean>(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isButtonHost = useNativeButton(element.el, options.nativeButton);
 
   function onClick(event: MouseEvent): void {
     if (event.defaultPrevented)
@@ -102,12 +99,7 @@ export function useCalendarNext(options: UseCalendarNextOptions) {
   const isDisabled = computed<boolean>(() =>
     calendar.disabled.value || calendar.isNextButtonDisabled(options.nextPage));
 
-  const isButtonHost = computed<boolean>(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isButtonHost = useNativeButton(element.el, options.nativeButton);
 
   function onClick(event: MouseEvent): void {
     if (event.defaultPrevented)
@@ -147,7 +139,10 @@ export function useCalendarGrid(options: UseCalendarGridOptions) {
   const { calendar } = options;
   const element = useElement<HTMLTableElement>();
 
-  const month = computed<Date>(() => toValue(options.month) ?? calendar.placeholder.value);
+  const month = computed<Date>((prev) => {
+    const next = toValue(options.month) ?? calendar.placeholder.value;
+    return prev && isSameMonth(prev, next) ? prev : next;
+  });
 
   const grid = definePart(() => ({
     role: 'grid' as const,
@@ -245,7 +240,8 @@ export function useCalendarHeadCell(options: UseCalendarHeadCellOptions) {
 export type UseCalendarHeadCellReturn = ReturnType<typeof useCalendarHeadCell>;
 
 export interface UseCalendarCellOptions {
-  calendar: Pick<UseCalendarReturn, 'getCellProps'>;
+  calendar: Pick<UseCalendarReturn, 'getCellProps'>
+    & Partial<Pick<UseCalendarReturn, 'getCellMeta' | 'isDateSelected'>>;
   grid: Pick<UseCalendarGridReturn, 'month'>;
   date: MaybeRefOrGetter<Date>;
 }
@@ -253,6 +249,50 @@ export interface UseCalendarCellOptions {
 export function useCalendarCell(options: UseCalendarCellOptions) {
   const { calendar, grid } = options;
   const element = useElement<HTMLTableCellElement>();
+
+  if (calendar.getCellMeta && calendar.isDateSelected) {
+    const getCellMeta = calendar.getCellMeta;
+    const isDateSelected = calendar.isDateSelected;
+    // Static/rarely-changing cell metadata: decoupled from `modelValue` and `focusedDate`.
+    const meta = computed((prev) => {
+      const next = getCellMeta(toValue(options.date), grid.month.value);
+      if (
+        prev
+        && prev.iso === next.iso
+        && prev.disabled === next.disabled
+        && prev.unavailable === next.unavailable
+        && prev.today === next.today
+        && prev.outsideView === next.outsideView
+        && prev.outsideVisibleView === next.outsideVisibleView
+      ) {
+        return prev;
+      }
+      return next;
+    });
+    const selected = computed(() => isDateSelected(toValue(options.date)));
+
+    const cell = definePart(() => {
+      const m = meta.value;
+      const sel = selected.value;
+      return {
+        role: 'gridcell' as const,
+        'aria-selected': sel ? true : undefined,
+        'aria-disabled': (m.disabled || m.unavailable) ? true : undefined,
+        'data-primitives-calendar-cell': '',
+        'data-selected': sel ? '' : undefined,
+        'data-disabled': m.disabled ? '' : undefined,
+        'data-unavailable': m.unavailable ? '' : undefined,
+        'data-outside-view': m.outsideView ? '' : undefined,
+        'data-outside-visible-view': m.outsideVisibleView ? '' : undefined,
+        'data-today': m.today ? '' : undefined,
+      };
+    }, element.setRef);
+
+    return {
+      element: element.el,
+      parts: { cell },
+    };
+  }
 
   const cell = definePart(
     () => calendar.getCellProps(toValue(options.date), grid.month.value),
@@ -268,7 +308,8 @@ export function useCalendarCell(options: UseCalendarCellOptions) {
 export type UseCalendarCellReturn = ReturnType<typeof useCalendarCell>;
 
 export interface UseCalendarCellTriggerOptions {
-  calendar: Pick<UseCalendarReturn, 'getCellTriggerProps' | 'getDaySlotProps'>;
+  calendar: Pick<UseCalendarReturn, 'getCellTriggerProps' | 'getDaySlotProps'>
+    & Partial<Pick<UseCalendarReturn, 'getCellMeta' | 'isDateSelected' | 'isCellFocused' | 'handleCellClick' | 'handleCellKeyDown' | 'focusedDate'>>;
   grid?: Pick<UseCalendarGridReturn, 'month'> | null;
   day: MaybeRefOrGetter<Date>;
   month?: MaybeRefOrGetter<Date | undefined>;
@@ -278,8 +319,122 @@ export function useCalendarCellTrigger(options: UseCalendarCellTriggerOptions) {
   const { calendar, grid } = options;
   const element = useElement<HTMLElement>();
 
-  const resolvedMonth = computed<Date>(() =>
-    toValue(options.month) ?? grid?.month.value ?? toValue(options.day));
+  const resolvedMonth = computed<Date>((prev) => {
+    const next = toValue(options.month) ?? grid?.month.value ?? toValue(options.day);
+    return prev && isSameMonth(prev, next) ? prev : next;
+  });
+
+  if (
+    calendar.getCellMeta
+    && calendar.isDateSelected
+    && calendar.isCellFocused
+    && calendar.handleCellClick
+    && calendar.handleCellKeyDown
+    && calendar.focusedDate
+  ) {
+    const getCellMeta = calendar.getCellMeta;
+    const isDateSelected = calendar.isDateSelected;
+    const isCellFocused = calendar.isCellFocused;
+    const handleCellClick = calendar.handleCellClick;
+    const handleCellKeyDown = calendar.handleCellKeyDown;
+    const focusedDate = calendar.focusedDate;
+
+    // Static Intl labels & disabled flags: never recompute on focus/selection moves.
+    const meta = computed((prev) => {
+      const next = getCellMeta(toValue(options.day), resolvedMonth.value);
+      if (
+        prev
+        && prev.iso === next.iso
+        && prev.dayValue === next.dayValue
+        && prev.ariaLabel === next.ariaLabel
+        && prev.disabled === next.disabled
+        && prev.unavailable === next.unavailable
+        && prev.today === next.today
+        && prev.outsideView === next.outsideView
+        && prev.outsideVisibleView === next.outsideVisibleView
+      ) {
+        return prev;
+      }
+      return next;
+    });
+
+    const selected = computed(() => isDateSelected(toValue(options.day)));
+    const focused = computed(() => isCellFocused(toValue(options.day), resolvedMonth.value));
+
+    const slotProps = computed((prev) => {
+      const m = meta.value;
+      const sel = selected.value;
+      if (
+        prev
+        && prev.dayValue === m.dayValue
+        && prev.disabled === m.disabled
+        && prev.selected === sel
+        && prev.today === m.today
+        && prev.outsideView === m.outsideView
+        && prev.outsideVisibleView === m.outsideVisibleView
+        && prev.unavailable === m.unavailable
+      ) {
+        return prev;
+      }
+      return {
+        dayValue: m.dayValue,
+        disabled: m.disabled,
+        selected: sel,
+        today: m.today,
+        outsideView: m.outsideView,
+        outsideVisibleView: m.outsideVisibleView,
+        unavailable: m.unavailable,
+      };
+    });
+
+    function onClick(event: MouseEvent): void {
+      handleCellClick(event, toValue(options.day), resolvedMonth.value);
+    }
+
+    function onFocus(): void {
+      focusedDate.value = toValue(options.day);
+    }
+
+    function onKeydown(event: KeyboardEvent): void {
+      handleCellKeyDown(event, toValue(options.day), resolvedMonth.value);
+    }
+
+    const trigger = definePart(() => {
+      const m = meta.value;
+      const sel = selected.value;
+      const foc = focused.value;
+      const tabindex = foc
+        ? 0
+        : (m.outsideView || m.disabled ? undefined : -1);
+
+      return {
+        role: 'button' as const,
+        'aria-label': m.ariaLabel,
+        'aria-pressed': sel ? true : undefined,
+        'aria-current': m.today ? ('date' as const) : undefined,
+        'aria-disabled': (m.disabled || m.unavailable) ? true : undefined,
+        tabindex,
+        'data-primitives-calendar-cell-trigger': '',
+        'data-value': m.iso,
+        'data-selected': sel ? '' : undefined,
+        'data-disabled': m.disabled ? '' : undefined,
+        'data-unavailable': m.unavailable ? '' : undefined,
+        'data-outside-view': m.outsideView ? '' : undefined,
+        'data-outside-visible-view': m.outsideVisibleView ? '' : undefined,
+        'data-today': m.today ? '' : undefined,
+        'data-focused': foc ? '' : undefined,
+        onClick,
+        onFocus,
+        onKeydown,
+      };
+    }, element.setRef);
+
+    return {
+      slotProps,
+      element: element.el,
+      parts: { trigger },
+    };
+  }
 
   const slotProps = computed(() =>
     calendar.getDaySlotProps(toValue(options.day), resolvedMonth.value));

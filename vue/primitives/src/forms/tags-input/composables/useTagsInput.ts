@@ -4,7 +4,7 @@ import { isEqual } from '@robonen/stdlib';
 import { useControllable, useEventListener, useId, useKeymap } from '@robonen/vue';
 import { computed, isReadonly, isRef, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
-import { HIDDEN_STYLE } from '../../../core/behaviors/useFormControl';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, useElement } from '../../../core/parts';
 import { useDirection } from '../../../utilities/config-provider/useDirection';
 

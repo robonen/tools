@@ -46,7 +46,7 @@ export function useTreeItem<T = unknown>(options: UseTreeItemOptions<T>) {
   const flatItem = computed(() => toValue(options.item));
   const localDisabled = computed(() => toValue(options.disabled) === true);
   const isDisabled = computed(() =>
-    tree.disabled.value || localDisabled.value || tree.isKeyDisabled(flatItem.value.key, flatItem.value.value));
+    tree.disabled.value || localDisabled.value || tree.isDataDisabled(flatItem.value.value));
   const isExpanded = computed(() => flatItem.value.hasChildren && tree.isExpanded(flatItem.value.key));
   const isSelected = computed(() => tree.isSelected(flatItem.value.key));
   const isIndeterminate = computed(() => tree.isIndeterminate(flatItem.value));
@@ -135,6 +135,30 @@ export function useTreeItem<T = unknown>(options: UseTreeItemOptions<T>) {
     { immediate: true, flush: 'sync' },
   );
 
+  function onClick(event: MouseEvent): void {
+    if (isDisabled.value || event.defaultPrevented)
+      return;
+    event.stopPropagation();
+    const fi = flatItem.value;
+    if (event.shiftKey && tree.multiple.value && tree.selectionBehavior.value === 'replace') {
+      if (dispatchSelect(event))
+        tree.selectRangeTo(fi.key, { reason: 'range', source: 'user', event });
+      return;
+    }
+    runSelect(event);
+    if (fi.hasChildren)
+      runToggle(event);
+  }
+
+  function onKeydown(event: KeyboardEvent): void {
+    tree.onItemKeyDown(event, flatItem.value);
+  }
+
+  function onFocus(): void {
+    if (!isDisabled.value)
+      tree.setTabStop(flatItem.value.key);
+  }
+
   const item = definePart(() => {
     const fi = flatItem.value;
     const off = isDisabled.value;
@@ -160,26 +184,9 @@ export function useTreeItem<T = unknown>(options: UseTreeItemOptions<T>) {
       'data-indent': fi.level,
       'data-key': fi.key,
       'data-primitives-tree-item': '',
-      onClick: (event: MouseEvent) => {
-        if (off || event.defaultPrevented)
-          return;
-        event.stopPropagation();
-        if (event.shiftKey && tree.multiple.value && tree.selectionBehavior.value === 'replace') {
-          if (dispatchSelect(event))
-            tree.selectRangeTo(fi.key, { reason: 'range', source: 'user', event });
-          return;
-        }
-        runSelect(event);
-        if (fi.hasChildren)
-          runToggle(event);
-      },
-      onKeydown: (event: KeyboardEvent) => {
-        tree.onItemKeyDown(event, fi);
-      },
-      onFocus: () => {
-        if (!off)
-          tree.setTabStop(fi.key);
-      },
+      onClick,
+      onKeydown,
+      onFocus,
     };
   }, element.setRef);
 

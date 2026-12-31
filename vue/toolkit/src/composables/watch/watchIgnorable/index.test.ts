@@ -200,4 +200,44 @@ describe(watchIgnorable, () => {
     await nextTick();
     expect(cb).toHaveBeenCalledTimes(1);
   });
+
+  it('restores watching after an exception inside ignoreUpdates (sync flush)', () => {
+    const count = ref(0);
+    const cb = vi.fn();
+    const { ignoreUpdates } = watchIgnorable(count, cb, { flush: 'sync' });
+
+    expect(() => {
+      ignoreUpdates(() => {
+        count.value = 1;
+        throw new Error('boom');
+      });
+    }).toThrow('boom');
+
+    expect(cb).not.toHaveBeenCalled();
+
+    count.value = 2;
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenLastCalledWith(2, 1, expect.any(Function));
+  });
+
+  it('keeps prior writes ignored after an exception inside ignoreUpdates (async flush)', async () => {
+    const count = ref(0);
+    const cb = vi.fn();
+    const { ignoreUpdates } = watchIgnorable(count, cb);
+
+    expect(() => {
+      ignoreUpdates(() => {
+        count.value = 1;
+        throw new Error('boom');
+      });
+    }).toThrow('boom');
+
+    await nextTick();
+    expect(cb).not.toHaveBeenCalled();
+
+    count.value = 2;
+    await nextTick();
+    expect(cb).toHaveBeenCalledTimes(1);
+    expect(cb).toHaveBeenLastCalledWith(2, 1, expect.any(Function));
+  });
 });

@@ -1,6 +1,7 @@
 import { isMac } from '@robonen/platform/browsers';
 import { computed, toValue } from 'vue';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
+import { shallowEqualMap } from '@robonen/stdlib';
 
 /**
  * A key combination, like `'ArrowDown'`, `'Shift+Tab'`, `'Mod+a'` or `'Ctrl+Alt+Delete'`.
@@ -110,18 +111,53 @@ export function normalizeKeyCombo(combo: KeyCombo, mod: 'meta' | 'ctrl'): string
  * @since 0.2.4
  */
 export function keyComboOf(event: KeyboardEvent, withShift = true): string {
-  const modifiers = new Set<Modifier>();
+  let out = '';
 
   if (event.altKey)
-    modifiers.add('alt');
+    out += 'alt+';
   if (event.ctrlKey)
-    modifiers.add('ctrl');
+    out += 'ctrl+';
   if (event.metaKey)
-    modifiers.add('meta');
+    out += 'meta+';
   if (withShift && event.shiftKey)
-    modifiers.add('shift');
+    out += 'shift+';
 
-  return toCanonical(modifiers, normalizeKey(event.key));
+  return out + normalizeKey(event.key);
+}
+
+function isSingleCodePoint(key: string): boolean {
+  if (key.length === 1)
+    return true;
+  if (key.length === 2) {
+    const lead = key.charCodeAt(0);
+    return lead >= 0xD800 && lead <= 0xDBFF;
+  }
+  return false;
+}
+
+const defaultsCache = new WeakMap<object, { meta?: Map<string, string>; ctrl?: Map<string, string> }>();
+
+function getNormalizedDefaults<Action extends string>(
+  defaults: Keymap<Action>,
+  mod: 'meta' | 'ctrl',
+): ReadonlyMap<string, Action> {
+  let entry = defaultsCache.get(defaults);
+  if (!entry) {
+    entry = {};
+    defaultsCache.set(defaults, entry);
+  }
+  const cached = entry[mod];
+  if (cached)
+    return cached as ReadonlyMap<string, Action>;
+
+  const map = new Map<string, string>();
+  for (const combo in defaults) {
+    const action = defaults[combo];
+    if (action !== null && action !== undefined)
+      map.set(normalizeKeyCombo(combo, mod), action);
+  }
+  entry[mod] = map;
+  return map as ReadonlyMap<string, Action>;
 }
 
 /**
@@ -157,27 +193,24 @@ export function useKeymap<Action extends string>(
 ): UseKeymapReturn<Action> {
   const mod = options.mod ?? (isMac() ? 'meta' : 'ctrl');
 
-  const keymap = computed(() => {
-    const map = new Map<string, Action>();
-    const apply = (source: Keymap<Action> | undefined) => {
-      if (!source)
-        return;
+  const keymap = computed<ReadonlyMap<string, Action>>((prev) => {
+    const base = getNormalizedDefaults(defaults, mod);
+    const extra = toValue(overrides);
+    if (!extra)
+      return shallowEqualMap(prev, base) ? prev! : base;
 
-      for (const combo in source) {
-        const action = source[combo];
-        const key = normalizeKeyCombo(combo, mod);
+    const map = new Map<string, Action>(base);
+    for (const combo in extra) {
+      const action = extra[combo];
+      const key = normalizeKeyCombo(combo, mod);
 
-        if (action === null || action === undefined)
-          map.delete(key);
-        else
-          map.set(key, action);
-      }
-    };
+      if (action === null || action === undefined)
+        map.delete(key);
+      else
+        map.set(key, action);
+    }
 
-    apply(defaults);
-    apply(toValue(overrides));
-
-    return map as ReadonlyMap<string, Action>;
+    return shallowEqualMap(prev, map) ? prev! : (map as ReadonlyMap<string, Action>);
   });
 
   const resolve = (event: KeyboardEvent): Action | undefined => {
@@ -187,7 +220,7 @@ export function useKeymap<Action extends string>(
     const map = keymap.value;
     const exact = map.get(keyComboOf(event));
 
-    if (exact !== undefined || !event.shiftKey || [...event.key].length !== 1)
+    if (exact !== undefined || !event.shiftKey || !isSingleCodePoint(event.key))
       return exact;
 
     // Printable characters: Shift is part of the character itself.

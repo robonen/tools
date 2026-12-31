@@ -1,5 +1,6 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseMenuContentReturn } from './useMenuContent';
+import { getActiveElement, getOwnerDocument } from '@robonen/platform/browsers';
 import { computed, onScopeDispose, readonly, shallowRef, toValue } from 'vue';
 import { definePart } from '../../../core/parts';
 import { ITEM_SELECT } from './constants';
@@ -70,6 +71,60 @@ export function useMenuItem(options: UseMenuItemOptions) {
     select: () => select('agent'),
   }));
 
+  function onPointermove(event: PointerEvent): void {
+    if (!isMouse(event) || disabled.value || content.onItemEnter(event))
+      return;
+
+    const el = event.currentTarget as HTMLElement;
+
+    if (getActiveElement(getOwnerDocument(el) ?? undefined) !== el)
+      el.focus({ preventScroll: true });
+  }
+
+  function onPointerleave(event: PointerEvent): void {
+    if (isMouse(event) && !disabled.value)
+      content.onItemLeave(event);
+  }
+
+  function onFocus(): void {
+    highlighted.value = true;
+    roving.onFocus();
+  }
+
+  function onBlur(event: FocusEvent): void {
+    highlighted.value = false;
+    roving.onBlur(event);
+  }
+
+  function onKeydown(event: KeyboardEvent): void {
+    if (disabled.value || roving.onKeydown(event))
+      return;
+
+    // Space types into a running typeahead search.
+    if (content.isTypingAhead.value && event.key === ' ')
+      return;
+
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      (event.currentTarget as HTMLElement).click();
+    }
+  }
+
+  function onClick(event: MouseEvent): void {
+    select('user', event);
+  }
+
+  function onPointerdown(): void {
+    pointerDown = true;
+  }
+
+  function onPointerup(event: PointerEvent): void {
+    if (!event.defaultPrevented && !pointerDown)
+      (event.currentTarget as HTMLElement).click();
+
+    pointerDown = false;
+  }
+
   const item = definePart(() => {
     const textValue = toValue(options.textValue);
 
@@ -81,50 +136,14 @@ export function useMenuItem(options: UseMenuItemOptions) {
       'data-highlighted': highlighted.value ? '' : undefined,
       'data-disabled': disabled.value ? '' : undefined,
       'aria-disabled': disabled.value || undefined,
-      onPointermove: (event: PointerEvent) => {
-        if (!isMouse(event) || disabled.value || content.onItemEnter(event))
-          return;
-
-        const el = event.currentTarget as HTMLElement;
-
-        if (el.ownerDocument.activeElement !== el)
-          el.focus({ preventScroll: true });
-      },
-      onPointerleave: (event: PointerEvent) => {
-        if (isMouse(event) && !disabled.value)
-          content.onItemLeave(event);
-      },
-      onFocus: () => {
-        highlighted.value = true;
-        roving.onFocus();
-      },
-      onBlur: (event: FocusEvent) => {
-        highlighted.value = false;
-        roving.onBlur(event);
-      },
-      onKeydown: (event: KeyboardEvent) => {
-        if (disabled.value || roving.onKeydown(event))
-          return;
-
-        // Space types into a running typeahead search.
-        if (content.isTypingAhead.value && event.key === ' ')
-          return;
-
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault();
-          (event.currentTarget as HTMLElement).click();
-        }
-      },
-      onClick: (event: MouseEvent) => select('user', event),
-      onPointerdown: () => {
-        pointerDown = true;
-      },
-      onPointerup: (event: PointerEvent) => {
-        if (!event.defaultPrevented && !pointerDown)
-          (event.currentTarget as HTMLElement).click();
-
-        pointerDown = false;
-      },
+      onPointermove,
+      onPointerleave,
+      onFocus,
+      onBlur,
+      onKeydown,
+      onClick,
+      onPointerdown,
+      onPointerup,
     };
   }, roving.ref);
 

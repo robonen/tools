@@ -1,6 +1,6 @@
-import { computed, readonly, ref, toValue, watch } from 'vue';
+import { computed, readonly, ref, shallowRef, toValue, watch } from 'vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import { noop, toArray } from '@robonen/stdlib';
+import { noop, shallowEqualArray, toArray } from '@robonen/stdlib';
 import type { ConfigurableWindow } from '@/types';
 import { defaultWindow } from '@/types';
 import type { MaybeComputedElementRef, MaybeElement } from '@/composables/component/unrefElement';
@@ -79,26 +79,35 @@ export function useIntersectionObserver(
 
   const isSupported = useSupported(() => window && 'IntersectionObserver' in window);
 
-  const targets = computed(() => {
+  const targets = computed<Element[]>((prev) => {
     const value = toValue(target) as MaybeElement | MaybeElement[];
-    return toArray(value as MaybeElement)
-      .map(el => unrefElement(el))
-      .filter((el): el is Element => Boolean(el));
+    const list = toArray(value as MaybeElement);
+    const next: Element[] = [];
+    for (let i = 0; i < list.length; i++) {
+      const el = unrefElement(list[i]);
+      if (el)
+        next.push(el);
+    }
+    return shallowEqualArray(prev, next) ? prev! : next;
+  });
+
+  const resolvedRoot = computed(() => unrefElement(root as MaybeComputedElementRef));
+  const resolvedMargin = computed(() => toValue(rootMargin));
+  const resolvedThreshold = computed<number | number[]>((prev) => {
+    const next = toValue(threshold);
+    if (Array.isArray(prev) && Array.isArray(next) && shallowEqualArray(prev, next))
+      return prev;
+    return next;
   });
 
   const isActive = ref(immediate);
+  const resumeTick = shallowRef(0);
 
   let cleanup = noop;
 
   const stopWatch = isSupported.value
     ? watch(
-        () => [
-          targets.value,
-          unrefElement(root as MaybeComputedElementRef),
-          toValue(rootMargin),
-          toValue(threshold),
-          isActive.value,
-        ] as const,
+        [targets, resolvedRoot, resolvedMargin, resolvedThreshold, isActive, resumeTick],
         ([els, rootEl, margin, thresh, active]) => {
           cleanup();
 
@@ -124,7 +133,10 @@ export function useIntersectionObserver(
     : noop;
 
   const resume = (): void => {
-    isActive.value = true;
+    if (!isActive.value) {
+      isActive.value = true;
+      resumeTick.value++;
+    }
   };
 
   const pause = (): void => {

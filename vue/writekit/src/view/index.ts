@@ -1,4 +1,4 @@
-export * from './primitive';
+export { Primitive, Slot, type PrimitiveProps } from '@robonen/primitives';
 export * from './config';
 export * from './context';
 export * from './inline-content';

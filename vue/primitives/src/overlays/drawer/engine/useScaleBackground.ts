@@ -14,7 +14,7 @@ import { BORDER_RADIUS, TRANSITIONS } from './constants';
 export function useScaleBackground(drawer: Pick<DrawerEngine, 'direction' | 'open' | 'shouldScaleBackground' | 'setBackgroundColorOnScale' | 'noBodyStyles'>) {
   const { direction, open: isOpen, shouldScaleBackground, setBackgroundColorOnScale, noBodyStyles } = drawer;
   const timeoutIdRef = ref<ReturnType<typeof setTimeout> | null>(null);
-  const initialBackgroundColor = ref(typeof document !== 'undefined' ? document.body.style.backgroundColor : '');
+  const initialBackgroundColor = ref(isClient ? document.body.style.backgroundColor : '');
 
   watchEffect(() => {
     // `flush: 'pre'` watchers run during SSR; this effect touches document/window,

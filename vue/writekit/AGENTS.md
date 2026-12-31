@@ -68,10 +68,8 @@ When changing the adapter, add/extend a two-replica convergence test in `crdt/__
   - Gotcha: the `prefer-includes` autofix once rewrote a private `indexOf` method into `this.includes(...)` (broken). If you have an array-like helper, avoid naming it `indexOf`.
 - Build: `tsdown` (`tsconfig: ./tsconfig.src.json`), dual ESM/CJS + dts, subpath entries (`./crdt`, `./blocks`, …).
 - Tests: vitest, two projects — `logic` (jsdom: model/schema/state/commands/crdt) and `view` (Playwright chromium: real contenteditable). **Chromium can't launch in the sandbox** — write a jsdom proof when possible; browser tests run locally.
-- `Primitive`/`Slot`/`getRawChildren` and `useContextFactory`/`useEventListener` are **copied locally** under `view/` (we don't depend on `@robonen/vue`, whose dts build is currently broken).
+- `Primitive`/`Slot` and `Popper`/`Menu`/`Portal`/`DismissableLayer` come directly from `@robonen/primitives`; `useContextFactory`/`useEventListener`/`unrefElement`/`useRafCoalesce`/`useResizeObserver` come directly from `@robonen/vue`; DOM/window helpers come from `@robonen/platform/browsers`; generic helpers (`escapeRegExp`, `groupBy`, `isEqual`) come from `@robonen/stdlib`.
 
 ## Milestones
 
 M1 core + single-CE pivot · M2 rich blocks/marks · M2-UI slash/bubble/input-rules/drag · M3 own CRDT (`core/crdt` + native provider + awareness + collab demo) · M4 a11y + docs + CRDT optimizations (per-block patching, tombstone GC) — all done. Remaining: the Playwright `view` tests run locally only (chromium can't launch in the sandbox); run-length compression is still deferred.
-
-The full plan lives at `~/.claude/plans/vue-memoized-torvalds.md`.

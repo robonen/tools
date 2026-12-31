@@ -17,13 +17,15 @@ const isReady = logicNot(isLoading);
         type="button"
         role="switch"
         :aria-checked="isLoading"
-        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border transition focus:outline-none focus:ring-2 focus:ring-ring"
-        :class="isLoading ? 'bg-accent' : 'bg-bg-inset'"
+        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition focus:outline-none focus:ring-2 focus:ring-ring"
+        :class="isLoading ? 'border-transparent bg-accent' : 'border-border-strong bg-bg-inset'"
         @click="isLoading = !isLoading"
       >
         <span
-          class="inline-block size-4 transform rounded-full bg-white shadow transition"
-          :class="isLoading ? 'translate-x-6' : 'translate-x-1'"
+          class="inline-block size-4 transform rounded-full shadow-xs transition"
+          :class="isLoading
+            ? 'translate-x-6 bg-accent-fg'
+            : 'translate-x-1 bg-white ring-1 ring-black/10 dark:bg-fg dark:ring-0'"
         />
       </button>
     </div>

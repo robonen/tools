@@ -56,32 +56,58 @@ const roles = ['admin', 'editor', 'viewer'] as const;
         <span class="text-xs font-medium text-fg-muted">active</span>
         <button
           type="button"
-          class="relative h-5 w-9 rounded-full transition cursor-pointer"
-          :class="user.active ? 'bg-accent' : 'bg-bg-inset'"
+          class="relative h-5 w-9 cursor-pointer rounded-full border transition"
+          :class="user.active ? 'border-transparent bg-accent' : 'border-border-strong bg-bg-inset'"
           role="switch"
           :aria-checked="user.active"
           @click="user.active = !user.active"
         >
           <span
-            class="absolute top-0.5 size-4 rounded-full bg-white shadow transition-all"
-            :class="user.active ? 'left-4' : 'left-0.5'"
+            class="absolute top-0.5 size-3.5 rounded-full shadow-xs transition-all"
+            :class="user.active
+              ? 'left-4.5 bg-accent-fg'
+              : 'left-0.5 bg-white ring-1 ring-black/10 dark:bg-fg dark:ring-0'"
           />
         </button>
       </label>
     </div>
 
     <div class="demo-card p-4">
-      <p class="demo-label mb-2">
-        Omit <code class="text-accent-text">token</code>, <code class="text-accent-text">email</code>
-      </p>
-      <pre class="overflow-x-auto rounded-lg border border-border bg-bg-inset p-3 font-mono text-xs text-fg">{{ safeUser }}</pre>
+      <div class="mb-2.5 flex items-center justify-between">
+        <p class="demo-label">
+          Omit <code class="font-mono text-fg">token</code>, <code class="font-mono text-fg">email</code>
+        </p>
+        <span class="demo-badge font-mono">{{ Object.keys(safeUser).length }} keys</span>
+      </div>
+      <dl class="divide-y divide-border rounded-lg border border-border bg-bg-inset px-3 font-mono text-xs">
+        <div
+          v-for="(val, key) in safeUser"
+          :key="key"
+          class="flex items-center justify-between gap-3 py-1.5"
+        >
+          <dt class="text-fg-muted">{{ key }}</dt>
+          <dd class="truncate font-medium text-fg">{{ String(val) }}</dd>
+        </div>
+      </dl>
     </div>
 
     <div class="demo-card p-4">
-      <p class="demo-label mb-2">
-        Predicate: drop booleans
-      </p>
-      <pre class="overflow-x-auto rounded-lg border border-border bg-bg-inset p-3 font-mono text-xs text-fg">{{ noFlags }}</pre>
+      <div class="mb-2.5 flex items-center justify-between">
+        <p class="demo-label">
+          Predicate: drop booleans
+        </p>
+        <span class="demo-badge font-mono">{{ Object.keys(noFlags).length }} keys</span>
+      </div>
+      <dl class="divide-y divide-border rounded-lg border border-border bg-bg-inset px-3 font-mono text-xs">
+        <div
+          v-for="(val, key) in noFlags"
+          :key="key"
+          class="flex items-center justify-between gap-3 py-1.5"
+        >
+          <dt class="text-fg-muted">{{ key }}</dt>
+          <dd class="truncate font-medium text-fg">{{ String(val) }}</dd>
+        </div>
+      </dl>
     </div>
   </div>
 </template>

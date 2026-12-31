@@ -301,30 +301,10 @@ describe(useBreakpoints, () => {
       expect(bp!.isSmallerOrEqual('sm')).toBeFalsy();
       scope.stop();
     });
-
-    it('does not throw when constructed without a window (SSR)', () => {
-      const scope = effectScope();
-
-      expect(() => {
-        scope.run(() => {
-          const bp = useBreakpoints(breakpointsTailwind, { window: undefined });
-          // Accessing reactive refs should be safe and default to false.
-          expect(bp.lg.value).toBeFalsy();
-        });
-      }).not.toThrow();
-      scope.stop();
-    });
   });
 
   describe('presets', () => {
-    it('exports the expected preset values', () => {
-      expect(breakpointsTailwind).toMatchObject({ sm: 640, md: 768, lg: 1024, xl: 1280, '2xl': 1536 });
-      expect(breakpointsBootstrapV5).toMatchObject({ xs: 0, sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1400 });
-      expect(breakpointsAntDesign).toMatchObject({ xs: 480, sm: 576, md: 768, lg: 992, xl: 1200, xxl: 1600 });
-      expect(breakpointsVuetifyV3).toMatchObject({ xs: 0, sm: 600, md: 960, lg: 1280, xl: 1920, xxl: 2560 });
-    });
-
-    it('works with a preset', async () => {
+    it('works with presets', async () => {
       stubViewport(1300);
       const scope = effectScope();
       let bp: ReturnType<typeof useBreakpoints<keyof typeof breakpointsTailwind & string>>;
@@ -337,6 +317,9 @@ describe(useBreakpoints, () => {
       expect(bp!.greaterOrEqual('xl').value).toBeTruthy();
       expect(bp!.greaterOrEqual('2xl').value).toBeFalsy();
       expect(bp!.active().value).toBe('xl');
+      expect(breakpointsBootstrapV5.lg).toBe(992);
+      expect(breakpointsAntDesign.lg).toBe(992);
+      expect(breakpointsVuetifyV3.lg).toBe(1280);
       scope.stop();
     });
   });

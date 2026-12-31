@@ -2,7 +2,7 @@
 import { computed } from 'vue';
 import { useNow } from './index';
 
-const { now, isActive, pause, resume, toggle } = useNow({ controls: true, interval: 'requestAnimationFrame' });
+const { now, isActive, toggle } = useNow({ controls: true, interval: 'requestAnimationFrame' });
 
 const time = computed(() =>
   now.value.toLocaleTimeString('en-US', { hour12: false, hour: '2-digit', minute: '2-digit', second: '2-digit' }),
@@ -53,31 +53,13 @@ const secondAngle = computed(() => {
         {{ isActive ? 'Ticking (RAF)' : 'Paused' }}
       </span>
 
-      <div class="flex items-center gap-2">
-        <button
-          type="button"
-          class="demo-btn"
-          @click="toggle"
-        >
-          {{ isActive ? 'Pause' : 'Resume' }}
-        </button>
-        <button
-          type="button"
-          :disabled="isActive"
-          class="demo-btn-primary disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
-          @click="resume"
-        >
-          Resume
-        </button>
-        <button
-          type="button"
-          :disabled="!isActive"
-          class="demo-btn disabled:cursor-not-allowed disabled:opacity-40 disabled:active:scale-100"
-          @click="pause"
-        >
-          Pause
-        </button>
-      </div>
+      <button
+        type="button"
+        :class="isActive ? 'demo-btn' : 'demo-btn-primary'"
+        @click="toggle"
+      >
+        {{ isActive ? 'Pause clock' : 'Resume clock' }}
+      </button>
     </div>
   </div>
 </template>

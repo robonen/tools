@@ -4,6 +4,7 @@ export * from './useDateFormat';
 export * from './useInterval';
 export * from './useIntervalFn';
 export * from './useNow';
+export * from './useRafCoalesce';
 export * from './useRafFn';
 export * from './useTimeAgo';
 export * from './useTimeout';

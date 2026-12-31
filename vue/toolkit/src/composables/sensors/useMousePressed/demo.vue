@@ -24,7 +24,7 @@ const sourceLabel = {
       ref="pad"
       class="flex h-40 w-full cursor-pointer select-none items-center justify-center rounded-xl border-2 text-center transition-all duration-150"
       :class="pressed
-        ? 'scale-[0.98] border-accent bg-accent/10'
+        ? 'scale-[0.98] border-border-strong bg-accent-subtle'
         : 'border-border bg-bg-inset hover:border-border-strong'"
     >
       <div class="flex flex-col items-center gap-2">

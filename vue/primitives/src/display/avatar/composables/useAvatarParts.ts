@@ -1,6 +1,7 @@
 import type { ImgHTMLAttributes, MaybeRefOrGetter } from 'vue';
 import type { AvatarImageLoadingStatus } from './context';
 import type { UseAvatarReturn } from './useAvatar';
+import { useTimeoutFn } from '@robonen/vue';
 import { computed, getCurrentScope, onMounted, onScopeDispose, shallowRef, toValue, watch } from 'vue';
 import { definePart, useElement } from '../../../core/parts';
 
@@ -198,19 +199,15 @@ export function useAvatarFallback(options: UseAvatarFallbackOptions) {
   });
 
   const canShow = shallowRef<boolean>(delayMs.value === 0);
-  let timer: ReturnType<typeof setTimeout> | undefined;
-
-  function clearTimer(): void {
-    if (timer !== undefined) {
-      clearTimeout(timer);
-      timer = undefined;
-    }
-  }
+  const showTimer = useTimeoutFn(() => {
+    if (avatar.imageLoadingStatus.value !== 'loaded')
+      canShow.value = true;
+  }, delayMs, { immediate: false });
 
   watch(
     [() => avatar.imageLoadingStatus.value, delayMs],
     ([currentStatus, ms]) => {
-      clearTimer();
+      showTimer.stop();
       if (currentStatus === 'loaded') {
         canShow.value = false;
         return;
@@ -222,16 +219,10 @@ export function useAvatarFallback(options: UseAvatarFallbackOptions) {
       canShow.value = false;
       if (globalThis.window === undefined)
         return;
-      timer = setTimeout(() => {
-        timer = undefined;
-        if (avatar.imageLoadingStatus.value !== 'loaded')
-          canShow.value = true;
-      }, ms);
+      showTimer.start();
     },
     { immediate: true },
   );
-
-  onScopeDispose(clearTimer);
 
   const visible = computed<boolean>(() =>
     canShow.value && avatar.imageLoadingStatus.value !== 'loaded');

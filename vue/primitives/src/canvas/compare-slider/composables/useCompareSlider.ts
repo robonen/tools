@@ -1,6 +1,6 @@
 import type { ChangeDetails, ChangeInit, KeymapOverrides } from '@robonen/vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import { clamp } from '@robonen/stdlib';
+import { clamp, round } from '@robonen/stdlib';
 import { useControllable, useEventListener, useKeymap } from '@robonen/vue';
 import { computed, isReadonly as isReadonlyRef, isRef, onScopeDispose, readonly, shallowRef, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -312,7 +312,7 @@ export function useCompareSlider(options: UseCompareSliderOptions = {}) {
 
   const formControl = useFormControl({
     name: () => toValue(options.name),
-    value: () => toFormValue(Math.round(position.value * 100) / 100),
+    value: () => toFormValue(round(position.value, 2)),
     disabled: () => disabled.value,
     form: () => toValue(options.form),
     onReset: () => {
@@ -326,8 +326,8 @@ export function useCompareSlider(options: UseCompareSliderOptions = {}) {
       element: () => getHandleElement?.() ?? element.el.value,
       disabled: () => disabled.value,
       state: () => ({
-        position: Math.round(position.value * 100) / 100,
-        value: Math.round(position.value * 100) / 100,
+        position: round(position.value, 2),
+        value: round(position.value, 2),
         orientation: orientation.value,
       }),
       actions: {

@@ -7,7 +7,8 @@ import { useForwardExpose } from './index';
 // child's $el (and any exposed API) up to whoever holds a ref to the wrapper.
 const FieldWrapper = defineComponent({
   name: 'FieldWrapper',
-  setup() {
+  emits: ['inputValue'],
+  setup(_, { emit }) {
     // forwardRef is bound to the inner element's :ref; currentElement resolves
     // to the underlying HTMLElement, skipping text/comment nodes.
     const { forwardRef, currentElement } = useForwardExpose();
@@ -16,10 +17,9 @@ const FieldWrapper = defineComponent({
       h('input', {
         ref: forwardRef,
         placeholder: 'Forwarded input',
-        // expose the resolved element so the demo can show it changed live
         'data-tag': currentElement.value?.tagName.toLowerCase(),
-        class:
-          'w-full rounded-lg border border-border bg-bg px-3 py-2 text-sm text-fg placeholder:text-fg-subtle transition focus:border-accent focus:outline-none focus:ring-2 focus:ring-ring',
+        class: 'demo-input',
+        onInput: (e: Event) => emit('inputValue', (e.target as HTMLInputElement).value),
       });
   },
 });
@@ -29,10 +29,12 @@ const FieldWrapper = defineComponent({
 const field = useTemplateRef<ComponentPublicInstance>('field');
 const resolved = ref<{ tag: string; value: string } | null>(null);
 
-watchEffect(() => {
+function syncResolved() {
   const el = field.value?.$el as HTMLInputElement | undefined;
   resolved.value = el ? { tag: el.tagName.toLowerCase(), value: el.value } : null;
-});
+}
+
+watchEffect(syncResolved);
 
 function focusForwarded() {
   // Reaching through the wrapper straight to the real DOM node.
@@ -54,7 +56,7 @@ function fillSample() {
       <div class="demo-label">
         Wrapper component
       </div>
-      <FieldWrapper ref="field" />
+      <FieldWrapper ref="field" @input-value="syncResolved" />
       <p class="text-xs text-fg-subtle">
         <code class="font-mono">&lt;FieldWrapper&gt;</code> renders an inner input, but
         <code class="font-mono">useForwardExpose</code> makes its <code class="font-mono">$el</code>

@@ -24,7 +24,6 @@ export interface VisuallyHiddenInputProps<T = unknown> extends Omit<VisuallyHidd
 
 <script setup lang="ts" generic="T = unknown">
 import { computed } from 'vue';
-import { isArray, isObject } from '@vue/shared';
 import VisuallyHiddenInputBubble from './VisuallyHiddenInputBubble.vue';
 
 const props = withDefaults(defineProps<VisuallyHiddenInputProps<T>>(), {
@@ -37,7 +36,7 @@ defineOptions({ inheritAttrs: false });
 // Keep a single input for a `required` empty multi-select so the browser's
 // native validation still blocks submission.
 const requiresEmptyArrayInput = computed(() =>
-  isArray(props.value) && props.value.length === 0 && props.required);
+  Array.isArray(props.value) && props.value.length === 0 && props.required);
 
 interface SerializedLeaf {
   name: string;
@@ -49,13 +48,13 @@ const leaves = computed<SerializedLeaf[]>(() => {
   const name = props.name;
 
   // Primitive (or nullish) value → one input.
-  if (!isObject(value))
+  if (value === null || typeof value !== 'object')
     return [{ name, value }];
 
   // Array value → `name[index]` for primitives, `name[index][key]` for objects.
-  if (isArray(value)) {
+  if (Array.isArray(value)) {
     return value.flatMap((item, index) => {
-      if (isObject(item) && !isArray(item))
+      if (item !== null && typeof item === 'object' && !Array.isArray(item))
         return Object.entries(item).map(([key, v]) => ({ name: `${name}[${index}][${key}]`, value: v }));
 
       return { name: `${name}[${index}]`, value: item };

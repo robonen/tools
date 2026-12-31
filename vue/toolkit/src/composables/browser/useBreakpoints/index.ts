@@ -1,6 +1,6 @@
-import { computed, toValue } from 'vue';
+import { computed, getCurrentScope, toValue } from 'vue';
 import type { ComputedRef, MaybeRefOrGetter } from 'vue';
-import { isFunction, isNumber } from '@robonen/stdlib';
+import { isFunction, isNumber, shallowEqualArray } from '@robonen/stdlib';
 import { defaultWindow } from '@/types';
 import type { ConfigurableWindow } from '@/types';
 import { useMediaQuery } from '@/composables/browser/useMediaQuery';
@@ -151,12 +151,28 @@ export function useBreakpoints<K extends string>(
     useMediaQuery(() => `(min-width: ${getValue(a)}) and (max-width: ${getValue(b, -0.1)})`, mediaOptions);
 
   const keys = Object.keys(breakpoints) as K[];
+  const ownerScope = getCurrentScope();
+  const shortcutCache = new Map<K, ComputedRef<boolean>>();
 
-  // Generated shortcut properties (`bp.lg`). Lazily created getters so we only
-  // spin up a `useMediaQuery` watcher for the breakpoints actually accessed.
+  function getShortcut(k: K): ComputedRef<boolean> {
+    const cached = shortcutCache.get(k);
+    if (cached)
+      return cached;
+
+    const create = () => (strategy === 'min-width' ? greaterOrEqual(k) : smallerOrEqual(k));
+    // Attach lazily-created media-query watchers to the scope that called
+    // `useBreakpoints`, so disposing that scope always tears them down even
+    // when a shortcut is first accessed outside it (e.g. inside an effect or handler).
+    const ref_ = (ownerScope && (ownerScope as { active?: boolean }).active ? ownerScope.run(create) : undefined) ?? create();
+    shortcutCache.set(k, ref_);
+    return ref_;
+  }
+
+  // Generated shortcut properties (`bp.lg`). Lazily created and cached per key
+  // so repeated reads never spin up duplicate `useMediaQuery` watchers.
   const shortcuts = keys.reduce((acc, k) => {
     Object.defineProperty(acc, k, {
-      get: () => strategy === 'min-width' ? greaterOrEqual(k) : smallerOrEqual(k),
+      get: () => getShortcut(k),
       enumerable: true,
       configurable: true,
     });
@@ -169,7 +185,15 @@ export function useBreakpoints<K extends string>(
       .map(k => [k, shortcuts[k], pxValue(getValue(k))] as const)
       .sort((a, b) => a[2] - b[2]);
 
-    return computed(() => points.filter(([, matches]) => matches.value).map(([k]) => k));
+    return computed<K[]>((prev) => {
+      const next: K[] = [];
+      for (let i = 0; i < points.length; i++) {
+        const [k, matches] = points[i]!;
+        if (matches.value)
+          next.push(k);
+      }
+      return shallowEqualArray(prev, next) ? prev! : next;
+    });
   }
 
   return Object.assign(shortcuts, {

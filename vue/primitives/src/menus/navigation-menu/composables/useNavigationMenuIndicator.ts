@@ -1,5 +1,6 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseNavigationMenuReturn } from './useNavigationMenu';
+import { useResizeObserver } from '@robonen/vue';
 import { computed, shallowRef, toValue, watch } from 'vue';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, useElement } from '../../../core/parts';
@@ -36,20 +37,11 @@ export function useNavigationMenuIndicator(options: UseNavigationMenuIndicatorOp
       rect.value = { size: trigger.offsetHeight, position: trigger.offsetTop };
   }
 
+  useResizeObserver(() => [menu.activeTrigger.value, menu.indicatorTrack.value], measure);
+
   watch(
     () => [menu.activeTrigger.value, menu.indicatorTrack.value, menu.orientation.value] as const,
-    ([trigger, track], _prev, onCleanup) => {
-      measure();
-      if (typeof ResizeObserver === 'undefined' || (!trigger && !track))
-        return;
-
-      const observer = new ResizeObserver(measure);
-      if (trigger)
-        observer.observe(trigger);
-      if (track)
-        observer.observe(track);
-      onCleanup(() => observer.disconnect());
-    },
+    measure,
     { immediate: true },
   );
 

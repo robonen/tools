@@ -5,6 +5,7 @@ import { useControllable, useId, useKeymap } from '@robonen/vue';
 import { computed, onScopeDispose, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { toFormValue, useFormControl } from '../../../core/behaviors/useFormControl';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, useElement } from '../../../core/parts';
 
 export type ToggleChangeReason = 'press' | 'keyboard' | 'reset';
@@ -116,10 +117,7 @@ export function useToggle(options: UseToggleOptions = {}) {
 
   // The bound element decides (a component or `as="template"` may render a
   // <button> or not); until it binds, including on the server, the hint does.
-  const native = computed(() => {
-    const el = element.el.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
-  });
+  const native = useNativeButton(element.el, options.nativeButton);
 
   if (group) {
     const unregister = group.register({ key, value: memberValue, disabled: () => disabled.value });

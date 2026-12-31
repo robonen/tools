@@ -1,3 +1,4 @@
+import { getOwnerWindow } from '@robonen/platform/browsers';
 import type { Selection } from '../../model';
 import { textSelection } from '../../model';
 import { FILLER_ATTR } from '../inline-content';
@@ -28,7 +29,7 @@ function isFillerBr(node: Node): boolean {
 function measureLength(node: Node): number {
   let length = 0;
 
-  for (const child of Array.from(node.childNodes)) {
+  for (let child = node.firstChild; child; child = child.nextSibling) {
     if (child.nodeType === Node.TEXT_NODE) {
       length += (child.nodeValue ?? '').length;
     }
@@ -43,12 +44,23 @@ function measureLength(node: Node): number {
   return length;
 }
 
-function indexInParent(el: Node): number {
-  return el.parentNode ? Array.from(el.parentNode.childNodes).indexOf(el as ChildNode) : 0;
-}
+function measureChildrenPrefix(parent: Node, limit: number): number {
+  let length = 0;
+  let index = 0;
 
-function getWindow(): Window | null {
-  return globalThis.window === undefined ? null : globalThis.window;
+  for (let child = parent.firstChild; child && index < limit; child = child.nextSibling, index++) {
+    if (child.nodeType === Node.TEXT_NODE) {
+      length += (child.nodeValue ?? '').length;
+    }
+    else if (child.nodeType === Node.ELEMENT_NODE) {
+      if ((child as HTMLElement).tagName === 'BR')
+        length += isFillerBr(child) ? 0 : 1;
+      else
+        length += measureLength(child);
+    }
+  }
+
+  return length;
 }
 
 export function createSelectionBridge(
@@ -56,19 +68,43 @@ export function createSelectionBridge(
   blockElements: BlockElementRegistry,
   blockViews: BlockElementRegistry,
 ): SelectionBridge {
-  /** DOM point → model character offset within one block-content element. */
-  function domPointToOffset(host: HTMLElement, node: Node, offset: number): number {
-    const range = host.ownerDocument.createRange();
-    range.selectNodeContents(host);
+  /**
+   * DOM point → model character offset within one block-content element.
+   * Walks the live subtree in place via `firstChild`/`nextSibling` (zero
+   * `Range#cloneContents` DOM cloning and zero `Array.from` allocations).
+   */
+  function domPointToOffset(host: HTMLElement, targetNode: Node, targetOffset: number): number {
+    if (targetNode === host)
+      return measureChildrenPrefix(host, targetOffset);
 
-    try {
-      range.setEnd(node, offset);
-    }
-    catch {
-      return measureLength(host);
+    let total = 0;
+    let found = false;
+
+    function walk(parent: Node): void {
+      for (let child = parent.firstChild; child && !found; child = child.nextSibling) {
+        if (child === targetNode) {
+          if (child.nodeType === Node.TEXT_NODE)
+            total += Math.min(targetOffset, (child.nodeValue ?? '').length);
+          else if (child.nodeType === Node.ELEMENT_NODE)
+            total += measureChildrenPrefix(child, targetOffset);
+          found = true;
+          return;
+        }
+
+        if (child.nodeType === Node.TEXT_NODE) {
+          total += (child.nodeValue ?? '').length;
+        }
+        else if (child.nodeType === Node.ELEMENT_NODE) {
+          if ((child as HTMLElement).tagName === 'BR')
+            total += isFillerBr(child) ? 0 : 1;
+          else
+            walk(child);
+        }
+      }
     }
 
-    return measureLength(range.cloneContents());
+    walk(host);
+    return total;
   }
 
   /** Model character offset → DOM point within one block-content element. */
@@ -76,7 +112,8 @@ export function createSelectionBridge(
     let remaining = offset;
 
     function search(node: Node): { node: Node; offset: number } | null {
-      for (const child of Array.from(node.childNodes)) {
+      let childIndex = 0;
+      for (let child = node.firstChild; child; child = child.nextSibling, childIndex++) {
         if (child.nodeType === Node.TEXT_NODE) {
           const length = (child.nodeValue ?? '').length;
           if (remaining <= length)
@@ -90,10 +127,10 @@ export function createSelectionBridge(
             if (isFillerBr(el))
               continue;
             if (remaining === 0)
-              return { node: el.parentNode!, offset: indexInParent(el) };
+              return { node, offset: childIndex };
             remaining -= 1;
             if (remaining === 0)
-              return { node: el.parentNode!, offset: indexInParent(el) + 1 };
+              return { node, offset: childIndex + 1 };
           }
           else {
             const found = search(el);
@@ -115,7 +152,7 @@ export function createSelectionBridge(
 
   function read(): Selection | null {
     const root = getRoot();
-    const domSel = getWindow()?.getSelection();
+    const domSel = root ? getOwnerWindow(root)?.getSelection() : null;
 
     if (!root || !domSel || domSel.rangeCount === 0 || !domSel.anchorNode)
       return null;
@@ -125,39 +162,35 @@ export function createSelectionBridge(
       return null;
 
     const anchorHost = closestBlockHost(domSel.anchorNode);
-    const focusHost = closestBlockHost(domSel.focusNode) ?? anchorHost;
-
-    if (!anchorHost || !focusHost)
+    if (!anchorHost)
       return null;
 
     const anchorId = anchorHost.dataset['blockId'];
-    const focusId = focusHost.dataset['blockId'];
-
-    if (!anchorId || !focusId)
+    if (!anchorId)
       return null;
 
     const anchorOffset = domPointToOffset(anchorHost, domSel.anchorNode, domSel.anchorOffset);
-    const focusOffset = domSel.focusNode
-      ? domPointToOffset(focusHost, domSel.focusNode, domSel.focusOffset)
-      : anchorOffset;
 
+    if (domSel.isCollapsed || !domSel.focusNode || (domSel.focusNode === domSel.anchorNode && domSel.focusOffset === domSel.anchorOffset))
+      return textSelection({ blockId: anchorId, offset: anchorOffset });
+
+    const focusHost = closestBlockHost(domSel.focusNode) ?? anchorHost;
+    const focusId = focusHost.dataset['blockId'];
+    if (!focusId)
+      return null;
+
+    const focusOffset = domPointToOffset(focusHost, domSel.focusNode, domSel.focusOffset);
     return textSelection({ blockId: anchorId, offset: anchorOffset }, { blockId: focusId, offset: focusOffset });
   }
 
   function write(selection: Selection): void {
     const root = getRoot();
-    const domSel = getWindow()?.getSelection();
+    const domSel = root ? getOwnerWindow(root)?.getSelection() : null;
 
     if (!root || !domSel)
       return;
 
     if (selection.kind === 'node') {
-      // The node selection must exist in the DOM too, as a range around the
-      // block element. Merely clearing the ranges left a focused editable with
-      // no selection — the browser then invents a caret at the START of the
-      // content, `selectionchange` reads it, and the model's node selection
-      // gets overwritten by a text caret in the first block (the Enter meant
-      // for the atom split the opening paragraph instead).
       domSel.removeAllRanges();
 
       const lastId = selection.ids.at(-1);
@@ -185,7 +218,8 @@ export function createSelectionBridge(
       root.focus({ preventScroll: true });
 
     const anchorPoint = offsetToDomPoint(anchorHost, selection.anchor.offset);
-    const focusPoint = offsetToDomPoint(focusHost, selection.focus.offset);
+    const collapsed = selection.anchor.blockId === selection.focus.blockId && selection.anchor.offset === selection.focus.offset;
+    const focusPoint = collapsed ? anchorPoint : offsetToDomPoint(focusHost, selection.focus.offset);
 
     try {
       domSel.setBaseAndExtent(anchorPoint.node, anchorPoint.offset, focusPoint.node, focusPoint.offset);

@@ -1,8 +1,9 @@
 import type { ChangeDetails, ChangeInit } from '@robonen/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import { useControllable, useId } from '@robonen/vue';
-import { computed, shallowReactive, shallowRef, toValue } from 'vue';
+import { computed, shallowRef, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { usePresenceRegistry } from '../../../core/behaviors/usePresenceRegistry';
 import { definePart, useElement } from '../../../core/parts';
 
 export type DialogChangeReason = 'press' | 'escape' | 'outside' | 'close';
@@ -62,23 +63,13 @@ export function useDialog<Reason extends string = DialogChangeReason>(options: U
   const descriptionElement = useElement<HTMLElement>();
   /** The content element, set by the content. */
   const contentElement = shallowRef<HTMLElement | null>(null);
-  /** Parts still on screen (open, or animating out), registered by the content and the overlay. */
-  const presences = shallowReactive(new Set<() => boolean>());
+  const { rendered, registerPresence } = usePresenceRegistry(open);
 
   function setOpen(next: boolean, details?: ChangeInit<Reason | DialogChangeReason>): boolean {
     return model.set(next, details);
   }
 
   const toggle = (details?: ChangeInit<Reason | DialogChangeReason>) => setOpen(!open.value, details);
-
-  /** Whether anything of the dialog is on screen: render its portal while true. */
-  const rendered = computed(() => open.value || [...presences].some(present => present()));
-
-  /** Registers a part's presence (open or animating out). Returns the unregister function. */
-  function registerPresence(present: () => boolean): () => void {
-    presences.add(present);
-    return () => presences.delete(present);
-  }
 
   const state = () => (open.value ? 'open' : 'closed');
 

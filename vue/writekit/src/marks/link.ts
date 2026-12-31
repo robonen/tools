@@ -18,15 +18,18 @@ export const link = defineMark({
       href: { default: '' },
       target: { default: '_blank' },
     },
-    toDOM: (mark: Mark) => [
-      'a',
-      {
-        href: String(mark.attrs?.['href'] ?? ''),
-        target: String(mark.attrs?.['target'] ?? '_blank'),
-        rel: 'noopener noreferrer',
-      },
-      0,
-    ],
+    toDOM: (mark: Mark) => {
+      const raw = String(mark.attrs?.['href'] ?? '');
+      return [
+        'a',
+        {
+          href: isSafeHref(raw) ? raw : '',
+          target: String(mark.attrs?.['target'] ?? '_blank'),
+          rel: 'noopener noreferrer',
+        },
+        0,
+      ];
+    },
     parseDOM: [{
       tag: 'a[href]',
       getAttrs: (el: HTMLElement) => {

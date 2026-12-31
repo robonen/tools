@@ -1,4 +1,5 @@
 import type { Point } from './types';
+import { lerp } from '@robonen/stdlib';
 
 /**
  * Build the SVG path `d` for a single cubic bezier ("M x,y C c1 c2 p3").
@@ -20,8 +21,7 @@ export function toLUT(fn: (x: number) => number, size: number, x0 = 0, x1 = 1): 
     return lut;
   }
   for (let i = 0; i < count; i++) {
-    const x = x0 + ((x1 - x0) * i) / (count - 1);
-    lut.push(fn(x));
+    lut.push(fn(lerp(x0, x1, i / (count - 1))));
   }
   return lut;
 }

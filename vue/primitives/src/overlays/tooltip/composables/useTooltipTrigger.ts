@@ -1,11 +1,12 @@
 import type { ReferenceElement } from '@floating-ui/vue';
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseTooltipReturn } from './useTooltip';
+import { getOwnerDocument } from '@robonen/platform/browsers';
+import { noop } from '@robonen/stdlib';
+import { useTimeoutFn } from '@robonen/vue';
 import { onScopeDispose } from 'vue';
 import { definePart, mergeParts } from '../../../core/parts';
 import { usePopperAnchor } from '../../popper/composables/usePopperAnchor';
-
-const noop = () => {};
 
 export interface UseTooltipTriggerOptions {
   /** The tooltip it shows (`useTooltip`). */
@@ -30,6 +31,9 @@ export function useTooltipTrigger(options: UseTooltipTriggerOptions) {
   let hoverOpened = false;
   // Removes the pointerup listener of the press in progress.
   let releasePress = noop;
+  const resetPointerDown = useTimeoutFn(() => {
+    pointerDown = false;
+  }, 1, { immediate: false });
 
   onScopeDispose(() => releasePress());
 
@@ -66,13 +70,14 @@ export function useTooltipTrigger(options: UseTooltipTriggerOptions) {
       pointerDown = true;
       releasePress();
 
-      const doc = event.view?.document ?? globalThis.document;
+      const doc = event.view?.document ?? getOwnerDocument(anchor.element.value);
+      if (!doc)
+        return;
+
       const onPointerup = () => {
         releasePress();
         // The focus a press gives lands before the pointerup's task ends.
-        setTimeout(() => {
-          pointerDown = false;
-        }, 1);
+        resetPointerDown.start();
       };
 
       doc.addEventListener('pointerup', onPointerup);

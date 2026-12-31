@@ -108,8 +108,10 @@ export interface AgentActResult {
   ok: boolean;
   error?: { step: number; message: string };
   steps: Array<{ step: number; ref: string; result?: unknown; changes?: AgentChange[] }>;
-  /** Components that showed up while the steps ran, like a dialog a press opened. */
+  /** Components that showed up while the steps ran, like a field inside a newly opened tab. */
   appeared: AgentComponent[];
+  /** Overlays and menus (`open: true`) that are open on the page after the steps. */
+  open: AgentComponent[];
   /** Every field's value after the steps, by label (or ref when it has none). */
   values: Record<string, unknown>;
 }
@@ -187,4 +189,6 @@ export interface Agent {
   destroy: () => void;
   /** Lets `app.use(agent)` give the app's components to this agent. */
   install: (app: App) => void;
+  /** Scopes this agent to the current component subtree (`setup()`). */
+  provide: () => void;
 }

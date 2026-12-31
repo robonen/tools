@@ -2,6 +2,7 @@ import type { MaybeRefOrGetter } from 'vue';
 import type { UseToolbarReturn } from './useToolbar';
 import { useId } from '@robonen/vue';
 import { computed, toValue } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart } from '../../../core/parts';
 
 export interface UseToolbarButtonOptions {
@@ -35,10 +36,7 @@ export function useToolbarButton(options: UseToolbarButtonOptions) {
     disabled: () => disabled.value,
   });
 
-  const native = computed(() => {
-    const el = rovingItem.element.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
-  });
+  const native = useNativeButton(rovingItem.element, options.nativeButton);
 
   const button = definePart(() => {
     const isNative = native.value;

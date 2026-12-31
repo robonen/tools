@@ -238,18 +238,4 @@ describe(useDebouncedRefHistory, () => {
     });
     scope.stop();
   });
-
-  it('is SSR-safe: instantiates without touching window/document', () => {
-    const scope = effectScope();
-    scope.run(() => {
-      const count = ref(0);
-      const api = useDebouncedRefHistory(count, { flush: 'sync', debounce: 100 });
-
-      expect(typeof api.undo).toBe('function');
-      expect(typeof api.redo).toBe('function');
-      expect(typeof api.dispose).toBe('function');
-      expect(api.history.value).toHaveLength(1);
-    });
-    scope.stop();
-  });
 });

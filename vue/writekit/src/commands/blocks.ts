@@ -3,6 +3,7 @@ import { blockById, blockIndex, caret, findBlock, inlineLength, moveBefore, node
 import type { Command } from '../state';
 import { createTransaction } from '../state';
 import { focusBlock, isBlockActive, isTextBlockType, selectionBlockId } from './util';
+import { ensureNotEmpty, selectionAfterRemoval } from './slice';
 
 /** Convert the focused block to `type` (preserving inline content). */
 export function setBlockType(type: string, attrs?: Attrs): Command {
@@ -119,14 +120,19 @@ export const toggleChecked: Command = (state, dispatch) => {
   return true;
 };
 
-/** Delete a specific block by id (used by atom-block UIs). */
+/** Delete a specific block by id (used by atom-block UIs and the block menu). Never leaves an empty document. */
 export function removeBlock(blockId: string): Command {
   return (state, dispatch) => {
-    if (!blockById(state.doc, blockId))
+    const found = findBlock(state.doc, blockId);
+    if (!found)
       return false;
 
-    if (dispatch)
-      dispatch(createTransaction(state).removeBlock(blockId));
+    if (dispatch) {
+      const tr = createTransaction(state).removeBlock(blockId);
+      tr.setSelection(selectionAfterRemoval(tr, found.index));
+      ensureNotEmpty(tr, state);
+      dispatch(tr);
+    }
 
     return true;
   };

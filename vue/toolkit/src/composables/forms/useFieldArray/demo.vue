@@ -43,10 +43,10 @@ function addTask(): void {
 
     <TransitionGroup
       tag="ul"
-      class="flex flex-col gap-2"
+      class="relative flex flex-col gap-2"
       enter-active-class="transition duration-200 ease-out"
       enter-from-class="opacity-0 -translate-y-1"
-      leave-active-class="transition duration-150 ease-in absolute"
+      leave-active-class="transition duration-150 ease-in absolute inset-x-0"
       leave-to-class="opacity-0 translate-x-2"
     >
       <li

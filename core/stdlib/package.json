@@ -1,6 +1,6 @@
 {
   "name": "@robonen/stdlib",
-  "version": "0.0.12",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "A collection of tools, utilities, and helpers for TypeScript",
   "keywords": [
@@ -16,7 +16,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/robonen/tools.git",
-    "directory": "packages/stdlib"
+    "directory": "core/stdlib"
   },
   "packageManager": "pnpm@12.30.1",
   "engines": {

@@ -1,11 +1,11 @@
 import type { ShallowRef } from 'vue';
-import { shallowReactive, shallowRef } from 'vue';
-import { useRafFn, useStateMachine } from '@robonen/vue';
-import { moveBefore, nodeSelection } from '../../model';
+import { onBeforeUnmount, shallowReactive, shallowRef } from 'vue';
+import { getOwnerWindow } from '@robonen/platform/browsers';
+import { defaultWindow, useRafFn, useStateMachine } from '@robonen/vue';
+import { nodeSelection } from '../../model';
 import { moveBlocks } from '../../commands';
 import { createTransaction } from '../../state';
 import type { WritekitContextValue } from '../context';
-import { useEventListener } from '../composables';
 import type { BlockRow } from './geometry';
 import { autoscrollSpeed, boundaryY, distance, dropIndexAt } from './geometry';
 
@@ -56,15 +56,36 @@ function scrollParentOf(el: HTMLElement): HTMLElement {
 }
 
 /**
+ * O(N) no-op check without allocating copied block arrays per frame: moving a
+ * contiguous selection to any boundary inside or immediately adjacent to itself
+ * changes nothing; for non-contiguous selections, moving only changes nothing
+ * if the ids are already contiguous at `toIndex`.
+ */
+function isMoveNoop(content: ReadonlyArray<{ readonly id: string }>, idSet: ReadonlySet<string>, toIndex: number): boolean {
+  let firstIdx = -1;
+  let lastIdx = -1;
+  let count = 0;
+
+  for (let i = 0; i < content.length; i++) {
+    if (idSet.has(content[i]!.id)) {
+      if (firstIdx === -1)
+        firstIdx = i;
+      lastIdx = i;
+      count++;
+    }
+  }
+
+  if (count === 0)
+    return true;
+
+  // Contiguous block run: dropping anywhere from `firstIdx` to `lastIdx + 1` is a no-op.
+  return lastIdx - firstIdx + 1 === count && toIndex >= firstIdx && toIndex <= lastIdx + 1;
+}
+
+/**
  * Pointer-driven block reordering. No native drag and drop: it cannot be
  * styled, has no drop indicator, ignores touch on iOS, and a `draggable`
  * child inside a contenteditable fights text selection.
- *
- * Block rects are measured once when the drag begins, relative to the content
- * root; each frame maps the pointer to a boundary by binary search and adds
- * the root's current offset, so scrolling needs no re-measure. The dragged
- * blocks become the node selection for the duration, which is what the
- * consumer's `[data-selected]` styling and Escape/Backspace already handle.
  */
 export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOptions = {}): UseBlockDragReturn {
   const threshold = options.threshold ?? 4;
@@ -76,11 +97,40 @@ export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOpt
   let pressedId = '';
   let pointerId = -1;
   let origin = { x: 0, y: 0 };
+  let rawX = 0;
+  let rawY = 0;
   let onClick: ((blockId: string) => void) | undefined;
   let rows: BlockRow[] = [];
+  let draggedSet: ReadonlySet<string> = new Set();
   let rootTop = 0;
   let scroller: HTMLElement | null = null;
   let userSelect = '';
+  let dragStarted = false;
+  let boundWindow: Window | null = null;
+
+  function attachListeners(): void {
+    const win = getOwnerWindow(ctx.contentRoot.value) ?? defaultWindow;
+    if (!win || boundWindow === win)
+      return;
+    boundWindow = win;
+    win.addEventListener('pointermove', onPointerMove, { passive: false });
+    win.addEventListener('pointerup', onPointerUp);
+    win.addEventListener('pointercancel', onPointerCancel);
+    win.addEventListener('blur', cancel);
+    win.addEventListener('keydown', onKeydown, { capture: true });
+  }
+
+  function detachListeners(): void {
+    const win = boundWindow;
+    if (!win)
+      return;
+    boundWindow = null;
+    win.removeEventListener('pointermove', onPointerMove);
+    win.removeEventListener('pointerup', onPointerUp);
+    win.removeEventListener('pointercancel', onPointerCancel);
+    win.removeEventListener('blur', cancel);
+    win.removeEventListener('keydown', onKeydown, { capture: true });
+  }
 
   const machine = useStateMachine({
     initial: 'idle',
@@ -95,8 +145,10 @@ export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOpt
 
   function ids(): readonly string[] {
     const sel = ctx.writekit.state.selection;
-    if (sel.kind === 'node' && sel.ids.includes(pressedId))
-      return ctx.writekit.state.doc.content.filter(block => sel.ids.includes(block.id)).map(block => block.id);
+    if (sel.kind === 'node' && sel.ids.includes(pressedId)) {
+      const selSet = new Set(sel.ids);
+      return ctx.writekit.state.doc.content.filter(block => selSet.has(block.id)).map(block => block.id);
+    }
     return [pressedId];
   }
 
@@ -122,13 +174,54 @@ export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOpt
     scroller = scrollParentOf(root);
 
     const dragged = ids();
-    session.value = shallowReactive<DragSession>({ ids: dragged, pointer: { ...origin }, dropIndex: null, indicator: null });
+    draggedSet = new Set(dragged);
+    session.value = shallowReactive<DragSession>({ ids: dragged, pointer: { x: rawX, y: rawY }, dropIndex: null, indicator: null });
 
     ctx.dispatch(createTransaction(ctx.writekit.state).setSelection(nodeSelection(dragged)).setMeta('selectionOnly', true));
     root.setAttribute('data-writekit-dragging', '');
     userSelect = root.style.userSelect;
     root.style.userSelect = 'none';
+    dragStarted = true;
     frame.resume();
+  }
+
+  function computeDrop(live: DragSession, root: HTMLElement, allowScroll: boolean): void {
+    if (live.pointer.x !== rawX || live.pointer.y !== rawY)
+      live.pointer = { x: rawX, y: rawY };
+
+    // Read layout before any scroll mutation to avoid forced sync reflow.
+    let scrollDelta = 0;
+    if (allowScroll && scroller) {
+      const win = getOwnerWindow(root);
+      const bounds = scroller === root.ownerDocument.scrollingElement
+        ? { top: 0, bottom: win?.innerHeight ?? 0 }
+        : scroller.getBoundingClientRect();
+      scrollDelta = autoscrollSpeed(rawY, bounds.top, bounds.bottom, scrollEdge, scrollSpeed);
+    }
+
+    const rootRect = root.getBoundingClientRect();
+    const effectiveTop = rootRect.top - scrollDelta;
+    const index = dropIndexAt(rows, rawY - effectiveTop);
+    const noop = isMoveNoop(ctx.writekit.state.doc.content, draggedSet, index);
+    const y = boundaryY(rows, index);
+
+    live.dropIndex = noop ? null : index;
+
+    if (noop || y === null) {
+      if (live.indicator !== null)
+        live.indicator = null;
+    }
+    else {
+      const nextX = rootRect.left;
+      const nextY = effectiveTop + y;
+      const nextW = rootRect.width;
+      const prev = live.indicator;
+      if (!prev || prev.x !== nextX || prev.y !== nextY || prev.width !== nextW)
+        live.indicator = { x: nextX, y: nextY, width: nextW };
+    }
+
+    if (scrollDelta && scroller)
+      scroller.scrollTop += scrollDelta;
   }
 
   function update(): void {
@@ -136,25 +229,7 @@ export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOpt
     const root = ctx.contentRoot.value;
     if (!live || !root)
       return;
-
-    if (scroller) {
-      const bounds = scroller === root.ownerDocument.scrollingElement
-        ? { top: 0, bottom: root.ownerDocument.defaultView?.innerHeight ?? 0 }
-        : scroller.getBoundingClientRect();
-      const speed = autoscrollSpeed(live.pointer.y, bounds.top, bounds.bottom, scrollEdge, scrollSpeed);
-      if (speed)
-        scroller.scrollTop += speed;
-    }
-
-    const rootRect = root.getBoundingClientRect();
-    const index = dropIndexAt(rows, live.pointer.y - rootRect.top);
-    const content = ctx.writekit.state.doc.content;
-    const next = moveBefore(content, live.ids, index);
-    const noop = next.every((block, i) => block === content[i]);
-    const y = boundaryY(rows, index);
-
-    live.dropIndex = noop ? null : index;
-    live.indicator = noop || y === null ? null : { x: rootRect.left, y: rootRect.top + y, width: rootRect.width };
+    computeDrop(live, root, true);
   }
 
   function end(commit: boolean): void {
@@ -162,12 +237,18 @@ export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOpt
     const root = ctx.contentRoot.value;
 
     frame.pause();
+    detachListeners();
 
-    if (root) {
+    // Flush the latest pointer position if the user released before the first rAF.
+    if (live && commit && root && live.dropIndex === null)
+      computeDrop(live, root, false);
+
+    if (root && dragStarted) {
       root.removeAttribute('data-writekit-dragging');
       root.style.userSelect = userSelect;
     }
 
+    dragStarted = false;
     session.value = null;
 
     if (live && commit && live.dropIndex !== null)
@@ -178,29 +259,39 @@ export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOpt
     if (machine.matches('idle') || event.pointerId !== pointerId)
       return;
 
+    rawX = event.clientX;
+    rawY = event.clientY;
+
     if (machine.matches('armed')) {
-      if (distance(origin.x, origin.y, event.clientX, event.clientY) < threshold)
+      if (distance(origin.x, origin.y, rawX, rawY) < threshold)
         return;
       machine.send('MOVE');
       begin();
     }
 
-    if (session.value) {
-      session.value.pointer = { x: event.clientX, y: event.clientY };
+    if (session.value)
       event.preventDefault();
-    }
   }
 
   function onPointerUp(event: PointerEvent): void {
     if (machine.matches('idle') || event.pointerId !== pointerId)
       return;
 
+    rawX = event.clientX;
+    rawY = event.clientY;
+
     const wasClick = machine.matches('armed');
     machine.send('RELEASE');
-    end(true);
+    end(!wasClick);
 
     if (wasClick)
       onClick?.(pressedId);
+  }
+
+  function onPointerCancel(event: PointerEvent): void {
+    if (machine.matches('idle') || event.pointerId !== pointerId)
+      return;
+    cancel();
   }
 
   function cancel(): void {
@@ -225,18 +316,14 @@ export function useBlockDrag(ctx: WritekitContextValue, options: UseBlockDragOpt
     pressedId = blockId;
     pointerId = event.pointerId;
     origin = { x: event.clientX, y: event.clientY };
+    rawX = event.clientX;
+    rawY = event.clientY;
     onClick = click;
     machine.send('PRESS');
+    attachListeners();
   }
 
-  // Listeners stay on for the component's life and return at once while idle:
-  // a press is followed by its move/up within a task or two, sooner than a
-  // reactive target could attach them, and a stale pointer id is ignored.
-  const target = typeof window === 'undefined' ? undefined : globalThis;
-  useEventListener(target, 'pointermove', onPointerMove as (event: Event) => void, { passive: false });
-  useEventListener(target, 'pointerup', onPointerUp as (event: Event) => void);
-  useEventListener(target, 'pointercancel', cancel);
-  useEventListener(target, 'keydown', onKeydown as (event: Event) => void, { capture: true });
+  onBeforeUnmount(cancel);
 
   return { session, armed: () => machine.matches('armed'), press, cancel };
 }

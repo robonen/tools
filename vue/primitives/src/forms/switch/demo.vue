@@ -26,9 +26,9 @@ const theme = ref<'dark' | 'light'>('light');
       <SwitchRoot
         id="demo-wifi"
         v-model="wifi"
-        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <SwitchThumb class="pointer-events-none block size-5 translate-x-0 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-5" />
+        <SwitchThumb class="pointer-events-none block size-4.5 translate-x-0 rounded-full bg-fg shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-5 data-[state=checked]:bg-accent-fg" />
       </SwitchRoot>
     </label>
 
@@ -43,9 +43,9 @@ const theme = ref<'dark' | 'light'>('light');
       <SwitchRoot
         id="demo-notify"
         v-model="notifications"
-        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
+        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
-        <SwitchThumb class="pointer-events-none block size-5 translate-x-0 rounded-full bg-white shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-5" />
+        <SwitchThumb class="pointer-events-none block size-4.5 translate-x-0 rounded-full bg-fg shadow-sm transition-transform duration-200 ease-out data-[state=checked]:translate-x-5 data-[state=checked]:bg-accent-fg" />
       </SwitchRoot>
     </label>
 
@@ -59,12 +59,12 @@ const theme = ref<'dark' | 'light'>('light');
         :truthy="'dark' as const"
         :falsy="'light' as const"
         aria-label="Theme"
-        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border-0 bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:bg-fg focus-visible:ring-2 focus-visible:ring-ring"
+        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border border-border bg-bg-inset p-0.5 outline-none transition-colors data-[state=checked]:border-accent data-[state=checked]:bg-accent focus-visible:ring-2 focus-visible:ring-ring"
       >
         <template #default="{ value }">
           <span
-            class="pointer-events-none flex size-5 items-center justify-center rounded-full bg-white text-[10px] shadow-sm transition-transform duration-200 ease-out"
-            :class="value === 'dark' ? 'translate-x-5' : 'translate-x-0'"
+            class="pointer-events-none flex size-4.5 items-center justify-center rounded-full text-[10px] shadow-sm transition-transform duration-200 ease-out"
+            :class="value === 'dark' ? 'translate-x-5 bg-accent-fg' : 'translate-x-0 bg-bg-elevated'"
           >
             {{ value === 'dark' ? '🌙' : '☀️' }}
           </span>

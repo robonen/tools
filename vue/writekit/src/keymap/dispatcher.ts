@@ -11,7 +11,8 @@ export function runKeydown(
   state: WritekitState,
   dispatch: Dispatch,
   view: CommandView,
+  combo?: string,
 ): boolean {
-  const command = compiled.get(eventToCombo(event));
+  const command = compiled.get(combo ?? eventToCombo(event));
   return command ? command(state, dispatch, view) : false;
 }

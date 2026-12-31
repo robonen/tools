@@ -4,6 +4,8 @@ import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart } from '../../../core/parts';
 
+const NO_INITIAL_ANIMATION_STYLE = Object.freeze({ animationName: 'none', transitionDuration: '0s' });
+
 export interface UseTabsContentOptions {
   /** The tabs this panel belongs to (`useTabs`). */
   tabs: TabsMembership;
@@ -47,7 +49,7 @@ export function useTabsContent(options: UseTabsContentOptions) {
       hidden: presence.isPresent.value ? undefined : true,
       'data-state': selected.value ? 'active' : 'inactive',
       'data-orientation': tabs.orientation.value,
-      style: settled.value ? undefined : { animationName: 'none', transitionDuration: '0s' },
+      style: settled.value ? undefined : NO_INITIAL_ANIMATION_STYLE,
     };
   }, presence.setRef);
 

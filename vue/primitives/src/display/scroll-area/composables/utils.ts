@@ -1,4 +1,4 @@
-import { clamp } from '@robonen/stdlib';
+import { clamp, scaleLinear } from '@robonen/stdlib';
 
 export type ScrollDirection = 'ltr' | 'rtl';
 
@@ -37,15 +37,6 @@ export function getThumbSize(sizes: ScrollAreaSizes): number {
   return Math.max(thumb, 18);
 }
 
-function mapLinear(input: readonly [number, number], output: readonly [number, number]) {
-  return (value: number) => {
-    if (input[0] === input[1] || output[0] === output[1])
-      return output[0];
-    const ratio = (output[1] - output[0]) / (input[1] - input[0]);
-    return output[0] + ratio * (value - input[0]);
-  };
-}
-
 export function getThumbOffsetFromScroll(
   scrollPos: number,
   sizes: ScrollAreaSizes,
@@ -56,9 +47,8 @@ export function getThumbOffsetFromScroll(
   const trackSize = sizes.scrollbar.size - trackPadding;
   const maxScroll = Math.max(0, sizes.content - sizes.viewport);
   const maxThumbPos = Math.max(0, trackSize - thumbSize);
-  const range: [number, number] = dir === 'ltr' ? [0, maxScroll] : [-maxScroll, 0];
-  const clamped = clamp(scrollPos, range[0], range[1]);
-  return mapLinear([0, maxScroll], [0, maxThumbPos])(dir === 'ltr' ? clamped : clamped + maxScroll);
+  const clamped = dir === 'ltr' ? clamp(scrollPos, 0, maxScroll) : clamp(scrollPos, -maxScroll, 0);
+  return scaleLinear(dir === 'ltr' ? clamped : clamped + maxScroll, 0, maxScroll, 0, maxThumbPos);
 }
 
 export function getScrollPositionFromPointer(
@@ -73,8 +63,9 @@ export function getScrollPositionFromPointer(
   const minPointer = sizes.scrollbar.paddingStart + offset;
   const maxPointer = sizes.scrollbar.size - sizes.scrollbar.paddingEnd - remainder;
   const maxScroll = Math.max(0, sizes.content - sizes.viewport);
-  const range: [number, number] = dir === 'ltr' ? [0, maxScroll] : [-maxScroll, 0];
-  return mapLinear([minPointer, maxPointer], range)(pointerPos);
+  return dir === 'ltr'
+    ? scaleLinear(pointerPos, minPointer, maxPointer, 0, maxScroll)
+    : scaleLinear(pointerPos, minPointer, maxPointer, -maxScroll, 0);
 }
 
 export function isScrollingWithinScrollbarBounds(scrollPos: number, maxScrollPos: number): boolean {

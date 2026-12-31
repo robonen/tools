@@ -3,7 +3,7 @@ import { playwright } from '@vitest/browser-playwright';
 import Vue from 'unplugin-vue/vite';
 import { defineConfig } from 'vitest/config';
 
-const alias = { '@': resolve(__dirname, './src') };
+const alias = { '@': resolve(import.meta.dirname, './src') };
 
 export default defineConfig({
   plugins: [Vue()],

@@ -1,6 +1,6 @@
 {
   "name": "@robonen/platform",
-  "version": "0.0.5",
+  "version": "0.1.0",
   "license": "Apache-2.0",
   "description": "Platform dependent utilities for javascript development",
   "keywords": [
@@ -16,7 +16,7 @@
   "repository": {
     "type": "git",
     "url": "git+https://github.com/robonen/tools.git",
-    "directory": "packages/platform"
+    "directory": "core/platform"
   },
   "packageManager": "pnpm@12.30.1",
   "engines": {

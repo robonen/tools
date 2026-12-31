@@ -14,11 +14,13 @@ const active = computed(() => options.find(o => o.value === scheme.value));
 
 // A tiny live preview that flips its own palette based on the OS preference,
 // independent of the docs site theme.
-const previewClass = computed(() =>
-  scheme.value === 'dark'
-    ? 'bg-zinc-900 text-zinc-100 border-zinc-700'
-    : 'bg-white text-zinc-900 border-zinc-200',
-);
+const previewClass = computed(() => {
+  if (scheme.value === 'dark')
+    return 'bg-zinc-900 text-zinc-100 border-zinc-700';
+  if (scheme.value === 'light')
+    return 'bg-white text-zinc-900 border-zinc-200';
+  return 'bg-bg-inset text-fg border-border';
+});
 </script>
 
 <template>

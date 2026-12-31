@@ -19,3 +19,5 @@ export const timestamp = () => Date.now();
  * @since 0.0.2
  */
 export const noop = () => {};
+
+export * from './files';

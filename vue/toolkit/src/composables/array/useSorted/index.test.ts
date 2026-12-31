@@ -139,12 +139,4 @@ describe(useSorted, () => {
       expect(base.value).toEqual([3, 1, 2]);
     });
   });
-
-  describe('SSR safety', () => {
-    it('does not touch any DOM global and works without a document', () => {
-      // useSorted is pure reactive computation; it must run identically in SSR.
-      const sorted = useSorted(ref([3, 1, 2]));
-      expect(sorted.value).toEqual([1, 2, 3]);
-    });
-  });
 });

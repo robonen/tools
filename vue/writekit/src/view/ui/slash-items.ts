@@ -11,14 +11,21 @@ export interface SlashItem {
   description?: string;
 }
 
-/**
- * Every pickable block, one entry per definition — or one per `meta.variants`
- * entry when the definition declares them (Heading 1/2/3). Also what the
- * gutter's "turn into" menu lists, minus the atoms. Data-driven: any newly
- * registered block with `meta` shows up automatically.
- */
-export function listBlockItems(registry: Registry): SlashItem[] {
-  const items: SlashItem[] = [];
+interface IndexedSlashItem {
+  readonly item: SlashItem;
+  readonly searchTitle: string;
+  readonly searchKeywords: readonly string[];
+}
+
+const blockItemsCache = new WeakMap<Registry, readonly IndexedSlashItem[]>();
+const turnIntoCache = new WeakMap<Registry, readonly SlashItem[]>();
+
+function indexedItemsFor(registry: Registry): readonly IndexedSlashItem[] {
+  let cached = blockItemsCache.get(registry);
+  if (cached)
+    return cached;
+
+  const list: IndexedSlashItem[] = [];
 
   for (const def of registry.listBlocks()) {
     const meta = def.meta;
@@ -34,37 +41,69 @@ export function listBlockItems(registry: Registry): SlashItem[] {
     };
 
     if (!meta.variants?.length) {
-      items.push(base);
+      list.push({
+        item: base,
+        searchTitle: base.title.toLowerCase(),
+        searchKeywords: base.keywords.map(k => k.toLowerCase()),
+      });
       continue;
     }
 
     for (const variant of meta.variants) {
-      items.push({
+      const keywords = [...base.keywords, ...(variant.keywords ?? [])];
+      const item: SlashItem = {
         ...base,
         attrs: variant.attrs,
         title: variant.title,
-        keywords: [...base.keywords, ...(variant.keywords ?? [])],
+        keywords,
         ...(variant.description !== undefined && { description: variant.description }),
+      };
+      list.push({
+        item,
+        searchTitle: item.title.toLowerCase(),
+        searchKeywords: keywords.map(k => k.toLowerCase()),
       });
     }
   }
 
-  return items;
+  cached = list;
+  blockItemsCache.set(registry, cached);
+  return cached;
+}
+
+/**
+ * Every pickable block, one entry per definition — or one per `meta.variants`
+ * entry when the definition declares them (Heading 1/2/3). Also what the
+ * gutter's "turn into" menu lists, minus the atoms. Data-driven: any newly
+ * registered block with `meta` shows up automatically.
+ */
+export function listBlockItems(registry: Registry): SlashItem[] {
+  return indexedItemsFor(registry).map(entry => entry.item);
 }
 
 /** Slash-menu items filtered by `query` against each item's title and keywords. */
 export function getSlashItems(registry: Registry, query = ''): SlashItem[] {
-  const items = listBlockItems(registry);
+  const indexed = indexedItemsFor(registry);
   const q = query.trim().toLowerCase();
 
   if (!q)
-    return items;
+    return indexed.map(entry => entry.item);
 
-  return items.filter(item =>
-    item.title.toLowerCase().includes(q) || item.keywords.some(keyword => keyword.toLowerCase().includes(q)));
+  const matched: SlashItem[] = [];
+  for (let i = 0; i < indexed.length; i++) {
+    const entry = indexed[i]!;
+    if (entry.searchTitle.includes(q) || entry.searchKeywords.some(k => k.includes(q)))
+      matched.push(entry.item);
+  }
+  return matched;
 }
 
 /** What a text block can be turned into: the text-kind entries, the current one flagged. */
 export function getTurnIntoItems(registry: Registry): SlashItem[] {
-  return listBlockItems(registry).filter(item => registry.getBlock(item.type)?.spec.content.kind === 'text');
+  let cached = turnIntoCache.get(registry);
+  if (!cached) {
+    cached = listBlockItems(registry).filter(item => registry.getBlock(item.type)?.spec.content.kind === 'text');
+    turnIntoCache.set(registry, cached);
+  }
+  return cached as SlashItem[];
 }

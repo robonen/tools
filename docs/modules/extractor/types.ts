@@ -121,14 +121,46 @@ export interface ComponentMeta {
   description: string;
   /** Subpath export, e.g. "./accordion" */
   entryPoint: string;
+  /** Whether this component also ships a Vapor build (`./vapor/<category>/<slug>`). */
+  vapor?: boolean;
   /** Ordered parts that compose the anatomy (Root, Item, Trigger, …) */
   parts: ComponentPartMeta[];
+  /** Headless L2 composables exported alongside the component parts (`useSwitch`, …). */
+  composables: ComponentComposableMeta[];
   /** Whether a demo.vue exists for the group */
   hasDemo: boolean;
   /** Raw demo source */
   demoSource: string;
   /** Relative path to the component directory from repo root */
   sourcePath: string;
+}
+
+export interface ComposablePartMeta {
+  /** Key under `parts`, e.g. "root", "thumb", "trigger". */
+  name: string;
+  /** Whether this part carries a `.ref` callback (`:ref="parts.root.ref"`). */
+  hasRef: boolean;
+  /** Optional JSDoc description on the `parts` member. */
+  description: string;
+}
+
+export interface ComponentComposableMeta {
+  /** Exported function name, e.g. "useSwitch". */
+  name: string;
+  /** Short JSDoc summary. */
+  description: string;
+  /** Clean TypeScript call signature, e.g. `function useSwitch<T = boolean>(options?: UseSwitchOptions<T>): UseSwitchReturn<T>`. */
+  signature: string;
+  /** `@example` blocks from JSDoc, if any. */
+  examples: string[];
+  /** Expanded properties of the options object parameter, when present. */
+  options: PropertyMeta[];
+  /** Non-object / positional parameters when the composable doesn't take a single options bag. */
+  params: ParamMeta[];
+  /** Expanded state & action properties returned by the composable (excluding `parts`). */
+  returns: PropertyMeta[];
+  /** Attribute/ref bags under `return.parts`. */
+  parts: ComposablePartMeta[];
 }
 
 export interface ComponentPartMeta {
@@ -182,6 +214,10 @@ export interface DocSection {
   isIntro: boolean;
   /** Relative path to the `.vue` file from repo root (for the GitHub source link). */
   sourcePath: string;
+  /** Short plain-text summary extracted from the page for search and MCP listings. */
+  summary?: string;
+  /** Plain Markdown digest of headings, prose and code snippets for MCP and raw `.md` endpoints. */
+  markdown?: string;
 }
 
 // ── Shared leaf types ──────────────────────────────────────────────────────────

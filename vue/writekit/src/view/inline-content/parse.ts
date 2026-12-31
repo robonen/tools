@@ -1,16 +1,19 @@
 import type { Inline, InlineNode, Mark } from '../../model';
 import { normalizeInline, normalizeMarks } from '../../model';
 import type { Registry } from '../../registry';
+import type { CompiledRules } from '../clipboard/rules';
 import { compiledRules, matchMarks } from '../clipboard/rules';
 import { FILLER_ATTR } from './render';
 
-// Zero-width space, built without embedding the literal character in source.
-const ZWSP = new RegExp(String.fromCharCode(0x200B), 'g');
+const ZWSP_CHAR = String.fromCharCode(0x200B);
+const ZWSP_RE = new RegExp(ZWSP_CHAR, 'g');
+const EMPTY_MARKS: readonly Mark[] = [];
 
-function walk(node: Node, marks: readonly Mark[], out: InlineNode[], registry: Registry): void {
-  for (const child of Array.from(node.childNodes)) {
+function walk(node: Node, marks: readonly Mark[], out: InlineNode[], rules: CompiledRules): void {
+  for (let child = node.firstChild; child; child = child.nextSibling) {
     if (child.nodeType === Node.TEXT_NODE) {
-      const text = (child.nodeValue ?? '').replaceAll(ZWSP, '');
+      const raw = child.nodeValue ?? '';
+      const text = raw.includes(ZWSP_CHAR) ? raw.replaceAll(ZWSP_RE, '') : raw;
       if (text)
         out.push({ text, marks });
       continue;
@@ -27,7 +30,11 @@ function walk(node: Node, marks: readonly Mark[], out: InlineNode[], registry: R
       continue;
     }
 
-    walk(el, normalizeMarks([...marks, ...matchMarks(el, compiledRules(registry))]), out, registry);
+    const matched = matchMarks(el, rules);
+    const nextMarks = matched.length === 0
+      ? marks
+      : normalizeMarks(marks.length === 0 ? matched : [...marks, ...matched]);
+    walk(el, nextMarks, out, rules);
   }
 }
 
@@ -39,6 +46,6 @@ function walk(node: Node, marks: readonly Mark[], out: InlineNode[], registry: R
  */
 export function parseRuns(host: HTMLElement, registry: Registry): Inline {
   const out: InlineNode[] = [];
-  walk(host, [], out, registry);
+  walk(host, EMPTY_MARKS, out, compiledRules(registry));
   return normalizeInline(out);
 }

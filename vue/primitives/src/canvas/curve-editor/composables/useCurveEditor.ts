@@ -8,6 +8,7 @@ import type {
   CurveEditorHandleSide,
   CurveEditorInterpolation,
 } from './utils';
+import { clamp, round } from '@robonen/stdlib';
 import { useControllable, useElementSize } from '@robonen/vue';
 import {
   computed,
@@ -221,7 +222,7 @@ export function useCurveEditor(options: UseCurveEditorOptions = {}) {
     const count = anchors.value.length;
     if (count === 0)
       return;
-    const clamped = Math.min(Math.max(index, 0), count - 1);
+    const clamped = clamp(index, 0, count - 1);
     activeIndex.value = clamped;
     const anchor = anchors.value[clamped];
     if (anchor)
@@ -307,11 +308,11 @@ export function useCurveEditor(options: UseCurveEditorOptions = {}) {
     if (side === 'out') {
       const next = list[index + 1];
       const maxDx = next ? next.x - current.x : domainX.value[1] - current.x;
-      return { x: Math.min(Math.max(handle.x, 0), Math.max(0, maxDx)), y: handle.y };
+      return { x: clamp(handle.x, 0, Math.max(0, maxDx)), y: handle.y };
     }
     const prev = list[index - 1];
     const minDx = prev ? prev.x - current.x : domainX.value[0] - current.x;
-    return { x: Math.max(Math.min(handle.x, 0), Math.min(0, minDx)), y: handle.y };
+    return { x: clamp(handle.x, Math.min(0, minDx), 0), y: handle.y };
   }
 
   function updateHandle(
@@ -344,7 +345,7 @@ export function useCurveEditor(options: UseCurveEditorOptions = {}) {
       return undefined;
     const lo = Math.min(domainX.value[0], domainX.value[1]);
     const hi = Math.max(domainX.value[0], domainX.value[1]);
-    const cx = Math.min(Math.max(x, lo), hi);
+    const cx = clamp(x, lo, hi);
     const cy = clampAnchorY(y ?? sample(cx), domainY.value[0], domainY.value[1]);
     const id = nextId();
     const anchor: CurveEditorAnchor = { id, x: cx, y: cy };
@@ -402,8 +403,8 @@ export function useCurveEditor(options: UseCurveEditorOptions = {}) {
         anchorCount: anchors.value.length,
         anchors: anchors.value.map(a => ({
           id: a.id,
-          x: Math.round(a.x * 1000) / 1000,
-          y: Math.round(a.y * 1000) / 1000,
+          x: round(a.x, 3),
+          y: round(a.y, 3),
         })),
       }),
       actions: {

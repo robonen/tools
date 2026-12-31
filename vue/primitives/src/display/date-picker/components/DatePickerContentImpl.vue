@@ -4,6 +4,7 @@ import type { DatePickerContentEmits, DatePickerContentProps } from './DatePicke
 import { mergeProps } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { providePopperContentContext } from '../../../overlays/popper/composables/context';
+import { forwardPopperOptions } from '../../../overlays/popper/composables/forward';
 import { injectDatePickerContext } from '../composables/context';
 import { useDatePickerContent } from '../composables/useDatePickerParts';
 
@@ -30,24 +31,7 @@ const picker = injectDatePickerContext();
 const api = useDatePickerContent({
   picker,
   forceMount: () => props.forceMount,
-  side: () => props.side,
-  sideOffset: () => props.sideOffset,
-  sideFlip: () => props.sideFlip,
-  align: () => props.align,
-  alignOffset: () => props.alignOffset,
-  alignFlip: () => props.alignFlip,
-  avoidCollisions: () => props.avoidCollisions,
-  collisionBoundary: () => props.collisionBoundary,
-  collisionPadding: () => props.collisionPadding,
-  arrowPadding: () => props.arrowPadding,
-  hideShiftedArrow: () => props.hideShiftedArrow,
-  sticky: () => props.sticky,
-  hideWhenDetached: () => props.hideWhenDetached,
-  positionStrategy: () => props.positionStrategy,
-  updatePositionStrategy: () => props.updatePositionStrategy,
-  disableUpdateOnLayoutShift: () => props.disableUpdateOnLayoutShift,
-  prioritizePosition: () => props.prioritizePosition,
-  reference: () => props.reference,
+  ...forwardPopperOptions(props),
   onPlaced: () => emit('placed'),
   onOpenAutoFocus: event => emit('openAutoFocus', event),
   onCloseAutoFocus: event => emit('closeAutoFocus', event),

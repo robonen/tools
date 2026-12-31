@@ -63,7 +63,7 @@ const registry = createRegistry({ blocks: defaultBlocks, marks: [...defaultMarks
 ## Editing UX
 
 - **Slash menu** — `WritekitSlashMenu`: type `/` at the start of a line; items come from each block's `meta`.
-- **Bubble toolbar** — `WritekitBubbleMenu`: floats over a text selection (positioned with `@floating-ui/vue`); override the buttons via its default slot (`#default="{ active, toggle }"`).
+- **Bubble toolbar** — `WritekitBubbleMenu`: floats over a text selection (positioned with `@robonen/primitives` `Popper`); override the buttons via its default slot (`#default="{ active, toggle }"`).
 - **Markdown input rules** — `# `→heading, `- `/`* `→bulleted list, `1. `→numbered list, `> `→quote, `[] `→to-do.
 - **Block gutter** — `WritekitBlockGutter` floats beside the hovered block; put a `WritekitBlockHandle` (drag to reorder, click for a block menu: turn into, duplicate, move, delete, plus your own items via `#menu`) and a `WritekitBlockInserter` (a "+" that opens a picker of every block type and inserts the choice below, or above with Alt) inside it. Replaces the old `draggable` prop.
 - **Clipboard** — copy/cut/paste go through the model: paste reads `text/html` (Google Docs, Word, browsers), plain text (markdown-style lines become blocks), and writekit's own lossless format, filtered to the registry's `parseDOM` rules so no foreign DOM or styling reaches the editable. `Mod-Shift-V` pastes as plain text; dropped text/HTML lands as a paste, and pasted/dropped files reach the `pasteFiles` event.

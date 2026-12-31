@@ -55,14 +55,16 @@ const accepted = computed(() => Object.values(consent.value).filter(Boolean).len
       </span>
     </div>
 
-    <div class="demo-card p-4 flex flex-col gap-3">
+    <div class="demo-card flex flex-col gap-2.5 p-4">
       <button
         v-for="category in categories"
         :key="category.key"
         type="button"
-        class="flex items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition active:scale-[0.99] cursor-pointer"
+        role="switch"
+        :aria-checked="consent[category.key]"
+        class="flex cursor-pointer items-center justify-between gap-3 rounded-lg border px-3 py-2.5 text-left transition active:scale-[0.99]"
         :class="consent[category.key]
-          ? 'border-transparent bg-accent/10'
+          ? 'border-border-strong bg-accent-subtle'
           : 'border-border bg-bg-inset hover:border-border-strong'"
         @click="toggle(category.key)"
       >
@@ -71,23 +73,35 @@ const accepted = computed(() => Object.values(consent.value).filter(Boolean).len
           <span class="text-xs text-fg-subtle">{{ category.hint }}</span>
         </span>
         <span
-          class="relative h-5 w-9 shrink-0 rounded-full transition"
-          :class="consent[category.key] ? 'bg-accent' : 'bg-border-strong'"
+          class="relative h-5 w-9 shrink-0 rounded-full border transition"
+          :class="consent[category.key] ? 'border-transparent bg-accent' : 'border-border-strong bg-bg-elevated'"
         >
           <span
-            class="absolute top-0.5 h-4 w-4 rounded-full bg-white shadow transition-all"
-            :class="consent[category.key] ? 'left-4.5' : 'left-0.5'"
+            class="absolute top-0.5 size-3.5 rounded-full shadow-xs transition-all"
+            :class="consent[category.key]
+              ? 'left-4.5 bg-accent-fg'
+              : 'left-0.5 bg-fg-muted dark:bg-fg'"
           />
         </span>
       </button>
     </div>
 
-    <div class="rounded-lg border border-border bg-bg-inset p-3 flex flex-col gap-2 font-mono text-xs text-fg">
+    <div class="flex flex-col gap-2 rounded-lg border border-border bg-bg-inset p-3 text-xs">
       <div class="flex items-center justify-between">
-        <span class="text-fg-subtle">second instance</span>
-        <span>{{ accepted }}/{{ categories.length }} accepted · {{ JSON.stringify(mirror) }}</span>
+        <span class="demo-label">Mirror instance</span>
+        <span class="font-mono text-fg-muted">{{ accepted }}/{{ categories.length }} accepted</span>
       </div>
-      <div class="truncate text-fg-muted" :title="rawCookie">
+      <div class="flex flex-wrap gap-1.5">
+        <span
+          v-for="category in categories"
+          :key="category.key"
+          class="inline-flex items-center gap-1.5 rounded-md border border-border bg-bg-elevated px-2 py-0.5 font-mono text-fg"
+        >
+          <span class="size-1.5 rounded-full" :class="mirror[category.key] ? 'bg-emerald-500' : 'bg-fg-subtle'" />
+          {{ category.key }}: {{ mirror[category.key] }}
+        </span>
+      </div>
+      <div class="truncate border-t border-border pt-2 font-mono text-[11px] text-fg-muted" :title="rawCookie">
         {{ rawCookie }}
       </div>
     </div>

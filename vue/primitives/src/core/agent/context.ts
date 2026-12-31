@@ -13,4 +13,5 @@ export const {
 export const {
   inject: injectAgent,
   appProvide: appProvideAgent,
+  provide: provideAgent,
 } = useContextFactory<Agent | null>('agent');

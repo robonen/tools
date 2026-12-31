@@ -424,7 +424,7 @@ export function useGradientEditorTrack(options: UseGradientEditorTrackOptions) {
     let offset = clientX - rect.left;
     if (editor.direction.value === 'rtl')
       offset = rect.width - offset;
-    return Math.min(1, Math.max(0, offset / rect.width));
+    return clamp(offset / rect.width, 0, 1);
   }
 
   function isStopTarget(event: Event): boolean {

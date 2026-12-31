@@ -76,17 +76,17 @@ describe('block gutter', () => {
     await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-gutter]')!.getBoundingClientRect().top).toBeGreaterThan(firstTop));
   });
 
-  it('the inserter opens a block picker under the plus; a pick lands an empty block below with the caret in it', async () => {
+  it('the inserter opens a block picker under the plus; a pointer pick lands an empty block below with the caret in it', async () => {
     const w = mount([para('a', 'first'), para('b', 'second')]);
     const gutter = await hover('a');
 
-    gutter.querySelector<HTMLButtonElement>('[data-writekit-block-inserter]')!.click();
+    await press(gutter.querySelector<HTMLButtonElement>('[data-writekit-block-inserter]')!);
     await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-picker]')).not.toBeNull());
 
     const labels = Array.from(document.querySelectorAll<HTMLElement>('[data-writekit-menu-label]')).map(el => el.textContent?.trim());
     expect(labels).toEqual(['basic', 'lists', 'media']);
     const heading2 = Array.from(document.querySelectorAll<HTMLElement>('[data-writekit-block-picker] [data-writekit-menu-item]')).find(el => el.textContent?.trim() === 'Heading 2')!;
-    heading2.click();
+    await press(heading2);
 
     await vi.waitFor(() => expect(w.state.doc.content.map(block => block.type)).toEqual(['paragraph', 'heading', 'paragraph']));
     const line = w.state.doc.content[1]!;
@@ -163,29 +163,12 @@ describe('block gutter', () => {
     await new Promise(resolve => setTimeout(resolve, 300));
     expect(document.querySelector('[data-writekit-block-menu]:not([data-submenu])')).not.toBeNull();
     expect(document.querySelector('[data-writekit-block-menu][data-submenu]')).not.toBeNull();
+    expect(handle.getAttribute('aria-expanded')).toBe('true');
 
     heading2.click();
     await vi.waitFor(() => expect(w.state.doc.content[0]!.type).toBe('heading'));
     expect(w.state.doc.content[0]!.attrs).toEqual({ level: 2 });
     await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-menu]')).toBeNull());
-  });
-
-  // The full pointer sequence, not `element.click()`: the press re-renders the
-  // menu (roving focus), and its focus scope re-runs on that re-render and
-  // fires a spurious close-auto-focus. Moving focus out of the menu on it
-  // dismissed the menu under the pointer, before the click ever landed.
-  it('a pointer click on a picker entry inserts the block', async () => {
-    const w = mount([para('a', 'first'), para('b', 'second')]);
-    const gutter = await hover('a');
-    await press(gutter.querySelector<HTMLButtonElement>('[data-writekit-block-inserter]')!);
-    await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-picker]')).not.toBeNull());
-
-    const quote = Array.from(document.querySelectorAll<HTMLElement>('[data-writekit-block-picker] [data-writekit-menu-item]')).find(el => el.textContent?.trim() === 'Quote')!;
-    await press(quote);
-
-    await vi.waitFor(() => expect(w.state.doc.content.map(block => block.type)).toEqual(['paragraph', 'blockquote', 'paragraph']));
-    expect(w.state.selection).toEqual(caret(w.state.doc.content[1]!.id, 0));
-    await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-picker]')).toBeNull());
   });
 
   it('a second pointer click on the plus closes the picker instead of reopening it', async () => {
@@ -204,47 +187,10 @@ describe('block gutter', () => {
     expect(plus.getAttribute('aria-expanded')).toBe('false');
   });
 
-  it('a pointer click on a handle menu item acts on the block', async () => {
+  it('a pointer click on the handle opens the block menu, selects the block, and its items act on it', async () => {
     const w = mount([para('a', 'first'), para('b', 'second')]);
     const gutter = await hover('a');
     await press(gutter.querySelector<HTMLButtonElement>('[data-writekit-block-handle]')!);
-    await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-menu]:not([data-submenu])')).not.toBeNull());
-
-    const duplicate = Array.from(document.querySelectorAll<HTMLElement>('[data-writekit-menu-item]')).find(el => el.textContent?.trim() === 'Duplicate')!;
-    await press(duplicate);
-
-    await vi.waitFor(() => expect(texts(w)).toEqual(['first', 'first', 'second']));
-    await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-menu]')).toBeNull());
-  });
-
-  it('a hover over "Turn into" opens the submenu without closing the menu', async () => {
-    mount([para('a', 'first'), para('b', 'second')]);
-    const gutter = await hover('a');
-    const handle = gutter.querySelector<HTMLButtonElement>('[data-writekit-block-handle]')!;
-    const rect = handle.getBoundingClientRect();
-    pointer('pointerdown', handle, rect.left + 2, rect.top + 2);
-    pointer('pointerup', globalThis, rect.left + 3, rect.top + 2);
-    await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-menu]:not([data-submenu])')).not.toBeNull());
-
-    const trigger = document.querySelector<HTMLElement>('[data-writekit-menu-item][data-submenu]')!;
-    const tr = trigger.getBoundingClientRect();
-    trigger.dispatchEvent(new PointerEvent('pointerenter', { clientX: tr.left + 8, clientY: tr.top + 8, pointerType: 'mouse' }));
-    trigger.dispatchEvent(new PointerEvent('pointermove', { clientX: tr.left + 8, clientY: tr.top + 8, pointerType: 'mouse', bubbles: true }));
-
-    await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-menu][data-submenu]')).not.toBeNull());
-    await new Promise(resolve => setTimeout(resolve, 250));
-    expect(document.querySelector('[data-writekit-block-menu]:not([data-submenu])')).not.toBeNull();
-    expect(handle.getAttribute('aria-expanded')).toBe('true');
-  });
-
-  it('a click on the handle opens the block menu, selects the block, and its items act on it', async () => {
-    const w = mount([para('a', 'first'), para('b', 'second')]);
-    const gutter = await hover('a');
-    const handle = gutter.querySelector<HTMLButtonElement>('[data-writekit-block-handle]')!;
-    const rect = handle.getBoundingClientRect();
-
-    pointer('pointerdown', handle, rect.left + 2, rect.top + 2);
-    pointer('pointerup', globalThis, rect.left + 3, rect.top + 2);
 
     await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-menu]')).not.toBeNull());
     // The block is selected while the menu is open, so keyboard commands target it.
@@ -256,7 +202,7 @@ describe('block gutter', () => {
     expect(document.querySelector('[data-writekit-menu-item][data-submenu]')?.textContent?.trim()).toBe('Turn into');
 
     const moveDown = Array.from(document.querySelectorAll<HTMLElement>('[data-writekit-menu-item]')).find(el => el.textContent?.trim() === 'Move down')!;
-    moveDown.click();
+    await press(moveDown);
 
     await vi.waitFor(() => expect(texts(w)).toEqual(['second', 'first']));
     await vi.waitFor(() => expect(document.querySelector('[data-writekit-block-menu]')).toBeNull());

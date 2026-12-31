@@ -2,28 +2,47 @@
 import { ref, watch } from 'vue';
 import { useTitle } from './index';
 
+const initialDocTitle = typeof document !== 'undefined' ? document.title : '';
 const appName = ref('Toolkit');
+const hasInteracted = ref(false);
 
-// Two-way bound to document.title, formatted through the template.
+// Two-way bound to document.title; preserves the docs tab title until edited
+// and restores the original title automatically when unmounted.
 const title = useTitle('Dashboard', {
-  titleTemplate: (t) => `${t} · ${appName.value}`,
+  titleTemplate: t => (hasInteracted.value ? `${t} · ${appName.value}` : initialDocTitle),
+  restoreOnUnmount: original => original,
 });
 
 const presets = ['Dashboard', 'Inbox', 'Settings', 'Billing'];
 
-// Re-apply the template when the app name changes by re-writing the title.
+function activateAndSet(next?: string) {
+  hasInteracted.value = true;
+  if (next !== undefined)
+    title.value = next;
+  else
+    // eslint-disable-next-line no-self-assign
+    title.value = title.value;
+}
+
 watch(appName, () => {
-  // eslint-disable-next-line no-self-assign
-  title.value = title.value;
+  if (hasInteracted.value) {
+    // eslint-disable-next-line no-self-assign
+    title.value = title.value;
+  }
 });
 </script>
 
 <template>
   <div class="demo-stack max-w-sm">
     <div class="demo-card p-4">
-      <span class="demo-label">
-        Live document title
-      </span>
+      <div class="flex items-center justify-between">
+        <span class="demo-label">
+          Live document title
+        </span>
+        <span class="demo-badge font-mono">
+          {{ hasInteracted ? 'synced' : 'preview' }}
+        </span>
+      </div>
       <div class="mt-2 flex items-center gap-2 rounded-lg border border-border bg-bg-inset px-3 py-2.5">
         <svg viewBox="0 0 24 24" fill="none" class="size-4 shrink-0 text-fg-subtle">
           <circle cx="12" cy="12" r="9" stroke="currentColor" stroke-width="1.5" />
@@ -44,6 +63,7 @@ watch(appName, () => {
         type="text"
         placeholder="Enter a page title"
         class="demo-input"
+        @input="hasInteracted = true"
       >
     </div>
 
@@ -55,6 +75,7 @@ watch(appName, () => {
         v-model="appName"
         type="text"
         class="demo-input"
+        @input="activateAndSet()"
       >
     </div>
 
@@ -63,16 +84,15 @@ watch(appName, () => {
         v-for="preset in presets"
         :key="preset"
         type="button"
-        class="demo-btn"
-        :class="title === preset ? 'border-accent text-accent-text' : ''"
-        @click="title = preset"
+        :class="title === preset && hasInteracted ? 'demo-btn-primary' : 'demo-btn'"
+        @click="activateAndSet(preset)"
       >
         {{ preset }}
       </button>
     </div>
 
     <p class="text-xs text-fg-subtle">
-      Check your browser tab — it updates in real time.
+      Pick a preset or type above to update the real browser tab (restored automatically on leave).
     </p>
   </div>
 </template>

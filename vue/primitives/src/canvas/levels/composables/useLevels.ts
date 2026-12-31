@@ -1,6 +1,7 @@
 import type { ChangeDetails, ChangeInit, KeymapOverrides } from '@robonen/vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { LevelsHandleKind, LevelsValue } from './utils';
+import { capturePointer, getOwnerWindow, releasePointer } from '@robonen/platform/browsers';
 import { useControllable, useKeymap } from '@robonen/vue';
 import { computed, isReadonly as isReadonlyRef, isRef, onScopeDispose, toValue } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
@@ -255,13 +256,8 @@ export function useLevels(options: UseLevelsOptions = {}) {
     activeTarget = null;
     gestureRect = undefined;
     detachDragListeners();
-    try {
-      if (pid !== -1)
-        target?.releasePointerCapture?.(pid);
-    }
-    catch {
-      // Synthetic event without active pointer capture.
-    }
+    if (pid !== -1)
+      releasePointer(target, pid);
     if (shouldCommit)
       commit();
   }
@@ -290,16 +286,11 @@ export function useLevels(options: UseLevelsOptions = {}) {
     activeKind = kind;
     activePointerId = event.pointerId;
     activeTarget = thumbEl;
-    try {
-      thumbEl?.setPointerCapture?.(event.pointerId);
-    }
-    catch {
-      // Synthetic event without active pointer capture.
-    }
+    capturePointer(thumbEl, event.pointerId);
     applyPointer(kind, event);
     thumbEl?.focus({ preventScroll: true });
 
-    const win = thumbEl?.ownerDocument?.defaultView ?? (globalThis.window ?? null);
+    const win = getOwnerWindow(thumbEl);
     if (win) {
       win.addEventListener('pointermove', onWindowPointerMove);
       win.addEventListener('pointerup', onWindowPointerUp);

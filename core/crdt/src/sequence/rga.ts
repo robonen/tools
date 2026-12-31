@@ -1,5 +1,5 @@
 import type { OpId, VersionVector } from '../clock';
-import { compareOpId, opIdEq } from '../clock';
+import { compareOpId, opIdEq, opIdToString } from '../clock';
 
 /** One element of an RGA sequence (visible or tombstoned). */
 export interface RgaNode<T> {
@@ -20,6 +20,8 @@ export interface RgaNode<T> {
  */
 export class Rga<T> {
   private nodes: Array<RgaNode<T>> = [];
+  private seen = new Set<string>();
+  private visibleCount = 0;
 
   private nodeIndex(id: OpId): number {
     for (let i = 0; i < this.nodes.length; i++) {
@@ -30,12 +32,13 @@ export class Rga<T> {
   }
 
   has(id: OpId): boolean {
-    return this.nodeIndex(id) !== -1;
+    return this.seen.has(opIdToString(id));
   }
 
   /** Integrate an insert after `originLeft` (`null` = start). Idempotent. */
   integrateInsert(id: OpId, value: T, originLeft: OpId | null): boolean {
-    if (this.has(id))
+    const key = opIdToString(id);
+    if (this.seen.has(key))
       return true;
 
     const originIndex = originLeft === null ? -1 : this.nodeIndex(originLeft);
@@ -47,6 +50,8 @@ export class Rga<T> {
       i += 1;
 
     this.nodes.splice(i, 0, { id, value, originLeft, deleted: false });
+    this.seen.add(key);
+    this.visibleCount += 1;
     return true;
   }
 
@@ -56,7 +61,11 @@ export class Rga<T> {
     if (index === -1)
       return false;
 
-    this.nodes[index]!.deleted = true;
+    const node = this.nodes[index]!;
+    if (!node.deleted) {
+      node.deleted = true;
+      this.visibleCount -= 1;
+    }
     return true;
   }
 
@@ -69,15 +78,29 @@ export class Rga<T> {
    */
   gc(stable: VersionVector, keep?: (id: OpId) => boolean): number {
     const before = this.nodes.length;
-    this.nodes = this.nodes.filter(node =>
-      !node.deleted || !stable.has(node.id) || (keep?.(node.id) ?? false));
-    return before - this.nodes.length;
+    const kept: Array<RgaNode<T>> = [];
+    this.seen.clear();
+    this.visibleCount = 0;
+
+    for (let i = 0; i < this.nodes.length; i++) {
+      const node = this.nodes[i]!;
+      if (!node.deleted || !stable.has(node.id) || (keep?.(node.id) ?? false)) {
+        kept.push(node);
+        this.seen.add(opIdToString(node.id));
+        if (!node.deleted)
+          this.visibleCount += 1;
+      }
+    }
+
+    this.nodes = kept;
+    return before - kept.length;
   }
 
   /** Visible values in document order. */
   toArray(): T[] {
     const out: T[] = [];
-    for (const node of this.nodes) {
+    for (let i = 0; i < this.nodes.length; i++) {
+      const node = this.nodes[i]!;
       if (!node.deleted)
         out.push(node.value);
     }
@@ -96,16 +119,23 @@ export class Rga<T> {
 
   /** Op id of the visible element at `index`, or `null` if out of range. */
   idAt(index: number): OpId | null {
-    return this.visible()[index]?.id ?? null;
+    if (index < 0 || index >= this.visibleCount)
+      return null;
+
+    let seen = 0;
+    for (let i = 0; i < this.nodes.length; i++) {
+      const node = this.nodes[i]!;
+      if (!node.deleted) {
+        if (seen === index)
+          return node.id;
+        seen += 1;
+      }
+    }
+    return null;
   }
 
   /** Number of visible elements. */
   get length(): number {
-    let count = 0;
-    for (const node of this.nodes) {
-      if (!node.deleted)
-        count += 1;
-    }
-    return count;
+    return this.visibleCount;
   }
 }

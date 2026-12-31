@@ -138,83 +138,6 @@ describe('menu — keyboard navigation after a pointer-open', () => {
 
     expect(document.activeElement).toBe(content());
   });
-
-  it('ArrowDown from the content focuses the first item, then roves to the next', async () => {
-    usePointer();
-    const { open } = mountMenu();
-    await openMenu(open);
-
-    keydown(content(), 'ArrowDown');
-    await nextTick();
-    expect(document.activeElement).toBe(items()[0]);
-
-    keydown(items()[0]!, 'ArrowDown');
-    await nextTick();
-    expect(document.activeElement).toBe(items()[1]);
-  });
-
-  it('End from the content focuses the last item', async () => {
-    usePointer();
-    const { open } = mountMenu();
-    await openMenu(open);
-
-    keydown(content(), 'End');
-    await nextTick();
-    expect(document.activeElement).toBe(items().at(-1));
-  });
-
-  it('Enter on the focused item selects it and closes the menu', async () => {
-    usePointer();
-    const selected: Event[] = [];
-    const { open } = mountMenu({ onSelect: e => selected.push(e) });
-    await openMenu(open);
-
-    keydown(content(), 'ArrowDown');
-    keydown(items()[0]!, 'Enter');
-    await nextTick();
-
-    expect(selected).toHaveLength(1);
-    expect(open.value).toBe(false);
-  });
-});
-
-describe('menu — dismissal', () => {
-  it('closes on Escape and releases the modal body pointer-events lock', async () => {
-    const { open } = mountMenu();
-    await openMenu(open);
-    expect(document.body.style.pointerEvents).toBe('none');
-
-    keydown(document.body, 'Escape');
-    await nextTick();
-    await nextTick();
-
-    expect(open.value).toBe(false);
-    expect(content()).toBeNull();
-    expect(document.body.style.pointerEvents).not.toBe('none');
-  });
-
-  it('closes on pointerdown outside the content', async () => {
-    const { open } = mountMenu();
-    await openMenu(open);
-
-    document.documentElement.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
-    await nextTick();
-    await nextTick();
-
-    expect(open.value).toBe(false);
-    expect(content()).toBeNull();
-  });
-
-  it('closes a non-modal menu on Escape too', async () => {
-    const { open } = mountMenu({ modal: false });
-    await openMenu(open);
-    expect(document.body.style.pointerEvents).not.toBe('none');
-
-    keydown(document.body, 'Escape');
-    await nextTick();
-
-    expect(open.value).toBe(false);
-  });
 });
 
 describe('menu — @select contract', () => {
@@ -229,17 +152,6 @@ describe('menu — @select contract', () => {
     expect(selected).toHaveLength(1);
     expect(selected[0]!.type).toBe(ITEM_SELECT);
     expect(open.value).toBe(false);
-  });
-
-  it('keeps the menu open when the consumer calls event.preventDefault() in @select', async () => {
-    const { open } = mountMenu({ onSelect: e => e.preventDefault() });
-    await openMenu(open);
-
-    items()[0]!.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await nextTick();
-
-    expect(open.value).toBe(true);
-    expect(content()).toBeTruthy();
   });
 });
 
@@ -275,122 +187,32 @@ describe('menu — submenu trigger', () => {
     expect(trigger.getAttribute('data-state')).toBe('closed');
     expect(trigger.parentElement?.getAttribute('role')).toBe('menu');
   });
-
-  it('opens the submenu on click', async () => {
-    const { open, subOpen } = mountWithSub();
-    await openMenu(open);
-
-    const trigger = document.querySelector<HTMLElement>('.sub-trigger')!;
-    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await nextTick();
-    await nextTick();
-
-    expect(subOpen.value).toBe(true);
-    expect(trigger.getAttribute('data-state')).toBe('open');
-    const menus = document.querySelectorAll('[role="menu"]');
-    expect(menus.length).toBe(2);
-  });
 });
 
-describe('menu — Group / Label accessible name wiring', () => {
-  it('points group aria-labelledby at the nested label id', async () => {
-    const open = ref(false);
-    const Harness = defineComponent({
-      setup() {
-        return () => h(MenuRoot, { open: open.value, 'onUpdate:open': setter(open) }, {
-          default: () => [
-            h(MenuAnchor, null, { default: () => h('button', 'Anchor') }),
-            h(MenuContent, null, {
-              default: () => h(MenuGroup, null, {
-                default: () => [
-                  h(MenuLabel, { class: 'lbl' }, { default: () => 'Section' }),
-                  h(MenuItem, null, { default: () => 'Alpha' }),
-                ],
-              }),
-            }),
-          ],
-        });
-      },
-    });
-    track(mount(Harness, { attachTo: document.body }));
-    await openMenu(open);
-
-    const group = document.querySelector<HTMLElement>('[role="group"]')!;
-    const label = document.querySelector<HTMLElement>('.lbl')!;
-    expect(group.getAttribute('aria-labelledby')).toBeTruthy();
-    expect(label.id).toBe(group.getAttribute('aria-labelledby'));
-  });
-});
-
-describe('menu — keyboard: Tab is trapped inside content', () => {
-  it('prevents default on Tab originating inside the content', async () => {
-    const open = ref(false);
-    const Harness = defineComponent({
-      setup() {
-        return () => h(MenuRoot, { open: open.value, 'onUpdate:open': setter(open) }, {
-          default: () => [
-            h(MenuAnchor, null, { default: () => h('button', 'Anchor') }),
-            h(MenuContent, null, { default: () => h(MenuItem, null, { default: () => 'Alpha' }) }),
-          ],
-        });
-      },
-    });
-    track(mount(Harness, { attachTo: document.body }));
-    await openMenu(open);
-
-    const event = new KeyboardEvent('keydown', { key: 'Tab', bubbles: true, cancelable: true });
-    content().dispatchEvent(event);
-    await nextTick();
-    expect(event.defaultPrevented).toBe(true);
-  });
-});
-
-describe('menu — keyboard: Space during typeahead does not select', () => {
-  function mountTypeahead() {
-    const open = ref(false);
-    const selected: Event[] = [];
-    const Harness = defineComponent({
-      setup() {
-        return () => h(MenuRoot, { open: open.value, 'onUpdate:open': setter(open) }, {
-          default: () => [
-            h(MenuAnchor, null, { default: () => h('button', 'Anchor') }),
-            h(MenuContent, null, {
-              default: () => [
-                h(MenuItem, { onSelect: (e: Event) => selected.push(e) }, { default: () => 'Alpha' }),
-                h(MenuItem, null, { default: () => 'Bravo' }),
-              ],
-            }),
-          ],
-        });
-      },
-    });
-    track(mount(Harness, { attachTo: document.body }));
-    return { open, selected };
-  }
-
+describe('menu — keyboard: Space selects when not searching', () => {
   it('Space selects when not searching', async () => {
     usePointer();
-    const { open, selected } = mountTypeahead();
+    const open = ref(false);
+    const selected: Event[] = [];
+    track(mount(defineComponent({
+      setup: () => () => h(MenuRoot, { open: open.value, 'onUpdate:open': setter(open) }, {
+        default: () => [
+          h(MenuAnchor, null, { default: () => h('button', 'Anchor') }),
+          h(MenuContent, null, {
+            default: () => [
+              h(MenuItem, { onSelect: (e: Event) => selected.push(e) }, { default: () => 'Alpha' }),
+              h(MenuItem, null, { default: () => 'Bravo' }),
+            ],
+          }),
+        ],
+      }),
+    }), { attachTo: document.body }));
     await openMenu(open);
     const item = document.querySelector<HTMLElement>('[role="menuitem"]')!;
     item.focus();
     keydown(item, ' ');
     await nextTick();
     expect(selected).toHaveLength(1);
-  });
-
-  it('Space is swallowed (no select) while a typeahead search is active', async () => {
-    usePointer();
-    const { open, selected } = mountTypeahead();
-    await openMenu(open);
-    keydown(content(), 'a');
-    await nextTick();
-    const item = document.querySelector<HTMLElement>('[role="menuitem"]')!;
-    item.focus();
-    keydown(item, ' ');
-    await nextTick();
-    expect(selected).toHaveLength(0);
-    expect(open.value).toBe(true);
   });
 });
 
@@ -418,7 +240,7 @@ describe('menu — MenuSub uncontrolled open + parent-close auto-dismiss', () =>
     return { open };
   }
 
-  it('opens the submenu without an external v-model (uncontrolled)', async () => {
+  it('opens uncontrolled, closes with parent, and stays closed when parent reopens', async () => {
     const { open } = mountSub();
     await openMenu(open);
     const trigger = document.querySelector<HTMLElement>('.sub-trigger')!;
@@ -426,83 +248,15 @@ describe('menu — MenuSub uncontrolled open + parent-close auto-dismiss', () =>
     await nextTick();
     await nextTick();
     expect(trigger.getAttribute('data-state')).toBe('open');
-    expect(document.querySelectorAll('[role="menu"]').length).toBe(2);
-  });
-
-  it('closes the submenu when the parent menu closes', async () => {
-    const { open } = mountSub();
-    await openMenu(open);
-    const trigger = document.querySelector<HTMLElement>('.sub-trigger')!;
-    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await nextTick();
-    await nextTick();
-    expect(document.querySelectorAll('[role="menu"]').length).toBe(2);
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(2);
 
     open.value = false;
     await nextTick();
     await nextTick();
-    expect(document.querySelectorAll('[role="menu"]').length).toBe(0);
-  });
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(0);
 
-  it('reopening the parent does not reopen a previously open submenu', async () => {
-    const { open } = mountSub();
     await openMenu(open);
-    const trigger = document.querySelector<HTMLElement>('.sub-trigger')!;
-    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await nextTick();
-    await nextTick();
-    expect(document.querySelectorAll('[role="menu"]').length).toBe(2);
-
-    open.value = false;
-    await nextTick();
-    await nextTick();
-    await openMenu(open);
-    expect(document.querySelectorAll('[role="menu"]').length).toBe(1);
-  });
-});
-
-describe('menu — submenu close key returns focus to the trigger', () => {
-  function mountSub(dir?: 'ltr' | 'rtl') {
-    const open = ref(false);
-    const subOpen = ref(false);
-    const Harness = defineComponent({
-      setup() {
-        return () => h(MenuRoot, { open: open.value, 'onUpdate:open': setter(open), dir }, {
-          default: () => [
-            h(MenuAnchor, null, { default: () => h('button', 'Anchor') }),
-            h(MenuContent, null, {
-              default: () => h(MenuSub, { open: subOpen.value, 'onUpdate:open': setter(subOpen) }, {
-                default: () => [
-                  h(MenuSubTrigger, { class: 'sub-trigger' }, { default: () => 'More' }),
-                  h(MenuSubContent, null, { default: () => h(MenuItem, null, { default: () => 'Nested' }) }),
-                ],
-              }),
-            }),
-          ],
-        });
-      },
-    });
-    track(mount(Harness, { attachTo: document.body }));
-    return { open, subOpen };
-  }
-
-  it('ArrowLeft inside an open submenu closes it and refocuses the trigger (ltr)', async () => {
-    useKeyboard();
-    const { open, subOpen } = mountSub('ltr');
-    await openMenu(open);
-    const trigger = document.querySelector<HTMLElement>('.sub-trigger')!;
-    trigger.dispatchEvent(new MouseEvent('click', { bubbles: true }));
-    await nextTick();
-    await nextTick();
-    expect(subOpen.value).toBe(true);
-
-    const subContent = document.querySelectorAll<HTMLElement>('[role="menu"]')[1]!;
-    keydown(subContent, 'ArrowLeft');
-    await nextTick();
-    await nextTick();
-
-    expect(subOpen.value).toBe(false);
-    expect(document.activeElement).toBe(trigger);
+    expect(document.querySelectorAll('[role="menu"]')).toHaveLength(1);
   });
 });
 

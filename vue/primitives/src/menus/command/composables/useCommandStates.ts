@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { CommandMembership } from './useCommand';
 import { computed, onScopeDispose, toValue, watch } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, useElement } from '../../../core/parts';
 
 export interface UseCommandEmptyOptions {
@@ -165,12 +166,7 @@ export function useCommandCancel(options: UseCommandCancelOptions) {
   const element = useElement<HTMLElement>();
   const disabled = computed(() => command.disabled.value || toValue(options.disabled) === true);
 
-  const isNativeButton = computed(() => {
-    const el = element.el.value;
-    if (el)
-      return el.tagName === 'BUTTON';
-    return toValue(options.nativeButton) !== false;
-  });
+  const isNativeButton = useNativeButton(element.el, options.nativeButton);
 
   const cancel = definePart(() => ({
     type: isNativeButton.value ? 'button' : undefined,

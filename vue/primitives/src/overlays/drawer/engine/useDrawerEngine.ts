@@ -1,8 +1,8 @@
 import type { Ref } from 'vue';
 import { computed, ref, shallowRef, watch, watchEffect } from 'vue';
 import { isClient } from '@robonen/platform/multi';
-import { getTranslate, resetStyle, setStyle } from '@robonen/platform/browsers';
-import { useStateMachine, useTextSelection, useWindowSize } from '@robonen/vue';
+import { capturePointer, getTranslate, releasePointer, resetStyle, setStyle } from '@robonen/platform/browsers';
+import { useStateMachine, useTextSelection, useTimeoutFn, useWindowSize } from '@robonen/vue';
 import { dampenValue, getDrawerWrapper, getScaleFactor, isVertical, translate3d, translateAxis, writeTransform } from './helpers';
 import {
   AXIS_LOCK_DISTANCE,
@@ -129,7 +129,16 @@ export function useDrawerEngine(props: DrawerEngineOptions) {
   let openTime: number | null = null;
   let lastTimeDragPrevented: number | null = null;
 
-  const nestedOpenChangeTimer = ref<ReturnType<typeof setTimeout> | null>(null);
+  const nestedOpenChangeTimer = useTimeoutFn(() => {
+    const el = drawerRef.value;
+    if (!el)
+      return;
+    const translateValue = getTranslate(el, isVertical(direction.value) ? 'y' : 'x');
+    setStyle(el, {
+      transition: 'none',
+      transform: translate3d(direction.value, translateValue ?? 0),
+    });
+  }, 500, { immediate: false });
 
   const pointerStart = ref(0);
   const keyboardIsOpen = ref(false);
@@ -320,12 +329,7 @@ export function useDrawerEngine(props: DrawerEngineOptions) {
 
     // Synthetic pointers (tests) and already-released pointers have no active
     // pointer id to capture — the drag still works, only retargeting is lost.
-    try {
-      capture.setPointerCapture(event.pointerId);
-    }
-    catch {
-      // No active pointer to capture — the drag still works, only retargeting is lost.
-    }
+    capturePointer(capture, event.pointerId);
 
     isDragging.value = true;
     dragStartTime.value = event.timeStamp;
@@ -555,12 +559,7 @@ export function useDrawerEngine(props: DrawerEngineOptions) {
     gesture = null;
     drawerRef.value?.classList.remove(DRAG_CLASS);
 
-    try {
-      g.captureTarget.releasePointerCapture(event.pointerId);
-    }
-    catch {
-      // Capture was never acquired (synthetic pointer) or already released.
-    }
+    releasePointer(g.captureTarget, event.pointerId);
 
     const wasAllowed = isAllowedToDrag.value;
 
@@ -677,23 +676,15 @@ export function useDrawerEngine(props: DrawerEngineOptions) {
     const scale = o ? (windowWidth.value - NESTED_DISPLACEMENT) / windowWidth.value : 1;
     const y = o ? -NESTED_DISPLACEMENT : 0;
 
-    if (nestedOpenChangeTimer.value)
-      clearTimeout(nestedOpenChangeTimer.value);
+    nestedOpenChangeTimer.stop();
 
     setStyle(drawerRef.value, {
       transition: `transform ${TRANSITIONS.DURATION}s cubic-bezier(${TRANSITIONS.EASE.join(',')})`,
       transform: `scale(${scale}) translate3d(0, ${y}px, 0)`,
     });
 
-    if (!o && drawerRef.value) {
-      nestedOpenChangeTimer.value = setTimeout(() => {
-        const translateValue = getTranslate(drawerRef.value!, isVertical(direction.value) ? 'y' : 'x');
-        setStyle(drawerRef.value, {
-          transition: 'none',
-          transform: translate3d(direction.value, translateValue ?? 0),
-        });
-      }, 500);
-    }
+    if (!o && drawerRef.value)
+      nestedOpenChangeTimer.start();
   }
 
   function onNestedDrag(percentageDragged: number) {

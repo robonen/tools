@@ -5,7 +5,7 @@ import { useControllable } from '@robonen/vue';
 import { computed, getCurrentScope, isReadonly, isRef, onMounted, shallowReactive, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
 import { useRovingFocus } from '../../../core/behaviors/useRovingFocus';
-import { HIDDEN_STYLE } from '../../../core/behaviors/useFormControl';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { definePart, useElement } from '../../../core/parts';
 import { useDirection } from '../../../utilities/config-provider/useDirection';
 

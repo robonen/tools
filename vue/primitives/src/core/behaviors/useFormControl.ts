@@ -2,6 +2,9 @@ import type { ComputedRef, MaybeRefOrGetter } from 'vue';
 import type { Part } from '../parts';
 import { computed, toValue, watch } from 'vue';
 import { definePart, useElement } from '../parts';
+import { HIDDEN_STYLE } from './hiddenStyle';
+
+export { HIDDEN_STYLE };
 
 export interface UseFormControlOptions {
   /** Field name; without it no input is rendered (`hasInput` is false). */
@@ -47,9 +50,6 @@ export function toFormValue(value: unknown): string {
   }
 }
 
-/** Keeps a form input out of sight and out of the layout. */
-export const HIDDEN_STYLE = 'position:absolute;pointer-events:none;opacity:0;margin:0;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap';
-
 /**
  * Lets a custom control take part in a native `<form>`: a visually hidden,
  * inert `<input>` carries its name and value, so the form submits it, `required`
@@ -81,12 +81,17 @@ export function useFormControl(options: UseFormControlOptions): UseFormControlRe
   }, element.setRef);
 
   // Changes made in code (not by the input itself) still reach form listeners.
+  // Short-circuit when no hidden input is mounted so controls without `name` pay 0 allocations.
   watch(
-    () => [toValue(options.value), checkable ? toValue(options.checked) : undefined],
-    ([value, checked], [previousValue, previousChecked]) => {
+    () => {
+      if (!element.el.value)
+        return null;
+      return checkable ? `${toValue(options.value)}\0${toValue(options.checked)}` : toValue(options.value);
+    },
+    (next, previous) => {
       const el = element.el.value;
 
-      if (!el || (value === previousValue && checked === previousChecked))
+      if (!el || next === null || previous === null || next === previous)
         return;
 
       el.dispatchEvent(new Event('input', { bubbles: true }));

@@ -13,12 +13,8 @@ const label = computed(() => (isDark.value ? 'Dark' : 'Light'));
       <span class="demo-label">
         prefers-color-scheme: dark
       </span>
-      <span
-        class="inline-flex items-center gap-1.5 rounded-md border px-2 py-0.5 text-xs font-medium transition-colors"
-        :class="isDark
-          ? 'border-indigo-500/30 bg-indigo-500/10 text-indigo-600 dark:text-indigo-300'
-          : 'border-amber-500/30 bg-amber-500/10 text-amber-600 dark:text-amber-400'"
-      >
+      <span class="demo-badge font-mono">
+        <span class="size-1.5 rounded-full" :class="isDark ? 'bg-fg' : 'bg-amber-500'" />
         {{ isDark ? 'true' : 'false' }}
       </span>
     </div>

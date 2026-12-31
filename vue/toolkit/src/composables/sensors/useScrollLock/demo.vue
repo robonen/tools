@@ -48,18 +48,20 @@ const lines = [
       {{ isLocked ? 'Overflow is hidden — the panel above will not scroll.' : 'Try scrolling the panel, then lock it.' }}
     </p>
 
-    <div class="flex items-center gap-3 rounded-lg border border-border bg-bg-inset p-3">
+    <div class="flex items-center gap-3 rounded-lg border border-border bg-bg-elevated p-3">
       <button
         type="button"
         role="switch"
         :aria-checked="isLocked"
-        class="relative inline-flex h-6 w-11 shrink-0 items-center rounded-full border border-border transition cursor-pointer focus:outline-none focus:ring-2 focus:ring-ring"
-        :class="isLocked ? 'bg-accent' : 'bg-bg-elevated'"
+        class="relative inline-flex h-6 w-11 shrink-0 cursor-pointer items-center rounded-full border transition focus:outline-none focus:ring-2 focus:ring-ring"
+        :class="isLocked ? 'border-transparent bg-accent' : 'border-border-strong bg-bg-inset'"
         @click="isLocked = !isLocked"
       >
         <span
-          class="inline-block size-4 rounded-full bg-bg shadow transition"
-          :class="isLocked ? 'translate-x-6' : 'translate-x-1'"
+          class="inline-block size-4 rounded-full shadow-xs transition"
+          :class="isLocked
+            ? 'translate-x-6 bg-accent-fg'
+            : 'translate-x-1 bg-white ring-1 ring-black/10 dark:bg-fg dark:ring-0'"
         />
       </button>
       <span class="text-sm font-medium text-fg">Lock scrolling</span>

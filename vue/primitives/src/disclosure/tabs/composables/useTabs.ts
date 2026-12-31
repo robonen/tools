@@ -105,7 +105,13 @@ export function useTabs<V extends TabsValue = TabsValue>(options: UseTabsOptions
   const triggerId = (tab: TabsValue) => `${baseId.value}-tab-${tab}`;
   const contentId = (tab: TabsValue) => `${baseId.value}-panel-${tab}`;
   const isSelected = (tab: TabsValue) => Object.is(value.value, tab);
-  const hasPanel = (tab: TabsValue) => [...panels].some(panel => panel.rendered() && Object.is(panel.value(), tab));
+  const hasPanel = (tab: TabsValue) => {
+    for (const panel of panels) {
+      if (Object.is(panel.value(), tab) && panel.rendered())
+        return true;
+    }
+    return false;
+  };
 
   /** Registers a panel, so its tab points at it (`aria-controls`) while it is in the page. Returns the unregister function. */
   function registerPanel(panel: Panel): () => void {

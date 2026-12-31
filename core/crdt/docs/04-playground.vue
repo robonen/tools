@@ -1,7 +1,7 @@
 <!-- title: Playground -->
 <!-- order: 4 -->
 <script setup lang="ts">
-import { computed, reactive, ref } from 'vue';
+import { computed, reactive } from 'vue';
 import type { OpId } from '../src';
 import { Replica, Rga } from '../src';
 
@@ -157,16 +157,12 @@ function sync(): void {
   refresh();
 }
 
-const ready = ref(false);
-function start(): void {
-  if (ready.value)
-    return;
-  init();
-  ready.value = true;
-}
+init();
+drafts.a = 'hello';
+drafts.b = 'world';
 
 const converged = computed(() =>
-  snapshot.a.text === snapshot.b.text && (snapshot.a.text.length > 0 || snapshot.a.ops > 0));
+  snapshot.a.text === snapshot.b.text);
 
 // --- static code samples ---------------------------------------------------
 const setupCode = `import { Replica, Rga } from '@robonen/crdt';
@@ -266,37 +262,26 @@ a.rga.toArray().join('') === b.rga.toArray().join(''); // true — CONVERGED`;
       </template>
 
       <div class="rounded-xl border border-border bg-bg-subtle p-4 sm:p-5">
-        <div v-if="!ready" class="flex flex-col items-center gap-3 py-8 text-center">
-          <p class="text-sm text-fg-muted">Spin up two fresh replicas to start editing.</p>
-          <button
-            type="button"
-            class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-ring"
-            @click="start()"
-          >
-            Start demo
-          </button>
-        </div>
-
-        <div v-else class="flex flex-col gap-4">
+        <div class="flex flex-col gap-4">
           <!-- Two replica panes -->
           <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
             <!-- Replica A -->
-            <div class="flex flex-col gap-2 rounded-lg border border-border bg-bg-elevated p-3">
+            <div class="flex flex-col gap-2.5 rounded-lg border border-border bg-bg-elevated p-3.5">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-fg-muted">Replica A</span>
-                <span class="rounded bg-bg-inset px-1.5 py-0.5 font-mono text-[11px] text-fg-subtle">site: A</span>
+                <span class="demo-label">Replica A</span>
+                <span class="demo-badge font-mono text-[11px]">site: A</span>
               </div>
               <textarea
                 v-model="drafts.a"
                 rows="3"
                 spellcheck="false"
-                class="resize-none rounded-md border border-border bg-bg px-3 py-2 font-mono text-sm text-fg focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
+                class="demo-input resize-none font-mono text-sm"
                 placeholder="Type on A…"
               />
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  class="rounded-md border border-border bg-bg-elevated px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-inset focus:outline-none focus:ring-2 focus:ring-ring"
+                  class="demo-btn text-xs"
                   @click="apply('a')"
                 >
                   Apply edits
@@ -306,29 +291,29 @@ a.rga.toArray().join('') === b.rga.toArray().join(''); // true — CONVERGED`;
                   <span>clock {{ snapshot.a.clock }}</span>
                 </div>
               </div>
-              <div class="rounded-md bg-bg-inset px-3 py-2 font-mono text-sm text-fg break-all min-h-9">
+              <div class="min-h-9 break-all rounded-md border border-border bg-bg-inset px-3 py-2 font-mono text-sm text-fg">
                 <span v-if="snapshot.a.text">{{ snapshot.a.text }}</span>
-                <span v-else class="text-fg-subtle">(empty)</span>
+                <span v-else class="text-fg-subtle">(empty — click Apply edits)</span>
               </div>
             </div>
 
             <!-- Replica B -->
-            <div class="flex flex-col gap-2 rounded-lg border border-border bg-bg-elevated p-3">
+            <div class="flex flex-col gap-2.5 rounded-lg border border-border bg-bg-elevated p-3.5">
               <div class="flex items-center justify-between">
-                <span class="text-xs font-semibold uppercase tracking-wider text-fg-muted">Replica B</span>
-                <span class="rounded bg-bg-inset px-1.5 py-0.5 font-mono text-[11px] text-fg-subtle">site: B</span>
+                <span class="demo-label">Replica B</span>
+                <span class="demo-badge font-mono text-[11px]">site: B</span>
               </div>
               <textarea
                 v-model="drafts.b"
                 rows="3"
                 spellcheck="false"
-                class="resize-none rounded-md border border-border bg-bg px-3 py-2 font-mono text-sm text-fg focus:border-border-strong focus:outline-none focus:ring-2 focus:ring-ring"
+                class="demo-input resize-none font-mono text-sm"
                 placeholder="Type on B…"
               />
               <div class="flex items-center gap-2">
                 <button
                   type="button"
-                  class="rounded-md border border-border bg-bg-elevated px-3 py-1.5 text-xs font-medium text-fg hover:bg-bg-inset focus:outline-none focus:ring-2 focus:ring-ring"
+                  class="demo-btn text-xs"
                   @click="apply('b')"
                 >
                   Apply edits
@@ -338,40 +323,46 @@ a.rga.toArray().join('') === b.rga.toArray().join(''); // true — CONVERGED`;
                   <span>clock {{ snapshot.b.clock }}</span>
                 </div>
               </div>
-              <div class="rounded-md bg-bg-inset px-3 py-2 font-mono text-sm text-fg break-all min-h-9">
+              <div class="min-h-9 break-all rounded-md border border-border bg-bg-inset px-3 py-2 font-mono text-sm text-fg">
                 <span v-if="snapshot.b.text">{{ snapshot.b.text }}</span>
-                <span v-else class="text-fg-subtle">(empty)</span>
+                <span v-else class="text-fg-subtle">(empty — click Apply edits)</span>
               </div>
             </div>
           </div>
 
           <!-- Sync bar -->
-          <div class="flex flex-wrap items-center gap-3 border-t border-border pt-3">
+          <div class="flex flex-wrap items-center gap-2.5 border-t border-border pt-3">
             <button
               type="button"
-              class="rounded-md bg-accent px-4 py-2 text-sm font-medium text-accent-fg hover:bg-accent-hover focus:outline-none focus:ring-2 focus:ring-ring"
+              class="demo-btn-primary"
               @click="sync()"
             >
               Sync ↔
             </button>
             <button
               type="button"
-              class="rounded-md px-3 py-2 text-sm text-fg-muted hover:bg-bg-inset hover:text-fg focus:outline-none focus:ring-2 focus:ring-ring"
+              class="demo-btn"
               @click="init()"
             >
               Reset
             </button>
             <span
-              v-if="converged"
-              class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"
+              v-if="converged && (snapshot.a.ops > 0 || snapshot.b.ops > 0)"
+              class="ml-auto inline-flex items-center gap-1.5 rounded-md border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-1 text-xs font-medium text-emerald-600 dark:text-emerald-400"
             >
               ● Converged — both sides equal
             </span>
             <span
-              v-else
-              class="ml-auto inline-flex items-center gap-1.5 rounded-md bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400"
+              v-else-if="!converged"
+              class="ml-auto inline-flex items-center gap-1.5 rounded-md border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-xs font-medium text-amber-600 dark:text-amber-400"
             >
               ● Diverged — sync to reconcile
+            </span>
+            <span
+              v-else
+              class="ml-auto demo-badge"
+            >
+              Apply edits on A &amp; B, then Sync
             </span>
           </div>
         </div>

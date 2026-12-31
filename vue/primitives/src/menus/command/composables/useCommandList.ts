@@ -1,5 +1,6 @@
 import type { CommandMembership } from './useCommand';
-import { computed, onScopeDispose, watch } from 'vue';
+import { useMutationObserver, useResizeObserver } from '@robonen/vue';
+import { computed, onScopeDispose, shallowRef, watch } from 'vue';
 import { definePart, useElement } from '../../../core/parts';
 
 export interface UseCommandListOptions {
@@ -27,45 +28,29 @@ export function useCommandList(options: UseCommandListOptions) {
       command.listElement.value = null;
   });
 
+  const sizer = shallowRef<HTMLElement | null>(null);
+
+  function syncSizerAndHeight() {
+    const list = element.el.value;
+    if (!list)
+      return;
+
+    const single = list.children.length === 1 ? (list.firstElementChild as HTMLElement | null) : null;
+    if (single !== sizer.value)
+      sizer.value = single;
+
+    const height = single ? single.offsetHeight : list.scrollHeight;
+    list.style.setProperty('--primitives-command-list-height', `${height}px`);
+  }
+
+  useResizeObserver(() => [element.el.value, sizer.value], syncSizerAndHeight);
+  useMutationObserver(element.el, syncSizerAndHeight, { childList: true });
+
   watch(
     () => [element.el.value, command.filteredCount.value] as const,
-    ([list], _prev, onCleanup) => {
-      if (!list)
-        return;
-
-      let ro: ResizeObserver | undefined;
-      let observedSizer: Element | null = null;
-
-      const syncSizerAndHeight = () => {
-        const single = list.children.length === 1 ? (list.firstElementChild as HTMLElement | null) : null;
-        if (ro && single !== observedSizer) {
-          if (observedSizer)
-            ro.unobserve(observedSizer);
-          observedSizer = single;
-          if (single)
-            ro.observe(single);
-        }
-        const height = single ? single.offsetHeight : list.scrollHeight;
-        list.style.setProperty('--primitives-command-list-height', `${height}px`);
-      };
-
-      if (typeof ResizeObserver !== 'undefined') {
-        ro = new ResizeObserver(syncSizerAndHeight);
-        ro.observe(list);
-      }
-
-      syncSizerAndHeight();
-
-      let mo: MutationObserver | undefined;
-      if (typeof MutationObserver !== 'undefined') {
-        mo = new MutationObserver(syncSizerAndHeight);
-        mo.observe(list, { childList: true });
-      }
-
-      onCleanup(() => {
-        ro?.disconnect();
-        mo?.disconnect();
-      });
+    ([list]) => {
+      if (list)
+        syncSizerAndHeight();
     },
     { immediate: true, flush: 'post' },
   );

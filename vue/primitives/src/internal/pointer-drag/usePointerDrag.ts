@@ -1,9 +1,9 @@
 import type { ComputedRef, DeepReadonly, MaybeRefOrGetter, Ref } from 'vue';
-import { onScopeDispose, readonly, shallowReadonly, shallowRef, toValue } from 'vue';
-import { useEventListener } from '@robonen/vue';
-import { computeFrame, resolveAxisLock } from './computeFrame';
-import { capturePointer, releasePointer } from './dom';
 import type { DragAxis, DragBounds, DragModifiers, DragState, Point } from './types';
+import { capturePointer, getOwnerWindow, releasePointer } from '@robonen/platform/browsers';
+import { useEventListener, useRafCoalesce } from '@robonen/vue';
+import { onScopeDispose, readonly, shallowReadonly, shallowRef, toValue } from 'vue';
+import { computeFrame, resolveAxisLock } from './computeFrame';
 
 /** Options for {@link usePointerDrag}. */
 export interface UsePointerDragOptions {
@@ -140,9 +140,6 @@ export function usePointerDrag(
   let started = false;
   /** Gesture torn down. Makes `endDrag` idempotent across up/cancel/dispose. */
   let ended = false;
-  let rafId: number | null = null;
-  /** Latest move event awaiting the next rAF flush. */
-  let pendingEvent: PointerEvent | null = null;
   /** The window the gesture-scoped move/up/cancel listeners are attached to. */
   let activeWindow: Window | null = null;
 
@@ -158,17 +155,10 @@ export function usePointerDrag(
   }
 
   /**
-   * Compute the frame for `pendingEvent` and push it into reactive state.
-   * Single stash-and-flush rather than `useRafFn`: `useRafFn` runs a *continuous*
-   * loop, but a drag wants exactly one frame per pointer-event burst — so we
-   * coalesce moves into a single rAF and never spin when the pointer is still.
+   * Compute the frame for `event` and push it into reactive state, coalesced
+   * to at most one update per animation frame via `useRafCoalesce`.
    */
-  function flush(): void {
-    rafId = null;
-    const event = pendingEvent;
-    if (!event) return;
-    pendingEvent = null;
-
+  const raf = useRafCoalesce((event: PointerEvent) => {
     // Read modifiers live off the event (not `useKeyModifier`): an in-event read
     // is the only source guaranteed correct for THIS frame's gesture decision.
     setModifiers(event);
@@ -202,18 +192,7 @@ export function usePointerDrag(
     if (!isDragging.value) isDragging.value = true;
 
     onMove?.(state as DragState, event);
-  }
-
-  function schedule(): void {
-    if (rafId === null) rafId = requestAnimationFrame(flush);
-  }
-
-  function cancelRaf(): void {
-    if (rafId !== null) {
-      cancelAnimationFrame(rafId);
-      rafId = null;
-    }
-  }
+  });
 
   const onUp = (event: PointerEvent): void => endDrag(event, true);
   const onCancel = (event: PointerEvent): void => endDrag(event, false);
@@ -226,8 +205,7 @@ export function usePointerDrag(
    * idle instances cost nothing.
    */
   function addWindowListeners(): void {
-    const win = resolvedTarget()?.ownerDocument?.defaultView
-      ?? (globalThis.window !== undefined ? globalThis : null);
+    const win = getOwnerWindow(resolvedTarget());
     if (!win) return;
     win.addEventListener('pointermove', onPointerMove);
     win.addEventListener('pointerup', onUp);
@@ -246,8 +224,7 @@ export function usePointerDrag(
   /** Tear down gesture-local state without firing any callbacks. */
   function reset(): void {
     removeWindowListeners();
-    cancelRaf();
-    pendingEvent = null;
+    raf.cancel();
     pointerId = -1;
     rect = undefined;
     started = false;
@@ -338,8 +315,7 @@ export function usePointerDrag(
       if (!beginDrag(event)) return;
     }
 
-    pendingEvent = event;
-    schedule();
+    raf.schedule(event);
   }
 
   /**
@@ -352,10 +328,11 @@ export function usePointerDrag(
     if (event && event.pointerId !== pointerId) return;
     ended = true;
 
-    cancelRaf();
-
     // Final synchronous flush so the last sub-frame move is never dropped.
-    if (event && pendingEvent) flush();
+    if (event)
+      raf.flush();
+    else
+      raf.cancel();
 
     isDragging.value = false;
 
@@ -369,7 +346,6 @@ export function usePointerDrag(
     pointerId = -1;
     rect = undefined;
     started = false;
-    pendingEvent = null;
   }
 
   /** Lazy getter target so the listener rebinds when a template ref resolves. */
@@ -382,7 +358,7 @@ export function usePointerDrag(
 
   onScopeDispose(() => {
     // Treat teardown like a cancel: release + cancel rAF, no commit.
-    cancelRaf();
+    raf.cancel();
     removeWindowListeners();
     if (pointerId !== -1) releasePointer(resolvedTarget(), pointerId);
   });
@@ -393,7 +369,7 @@ export function usePointerDrag(
     if (ended || pointerId === -1) return;
     const el = resolvedTarget();
     const synthetic = new PointerEvent('pointercancel', { pointerId });
-    cancelRaf();
+    raf.cancel();
     removeWindowListeners();
     ended = true;
     isDragging.value = false;
@@ -402,7 +378,6 @@ export function usePointerDrag(
     pointerId = -1;
     rect = undefined;
     started = false;
-    pendingEvent = null;
   }
 
   return {

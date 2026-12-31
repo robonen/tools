@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue';
 import { useForm } from '../useForm';
 import { useMaskedField } from './index';
 
@@ -7,6 +8,7 @@ interface Values {
 }
 
 const form = useForm<Values>({ initialValues: { phone: '' }, validateOn: 'value' });
+const submittedRaw = ref<string | null>(null);
 
 const { bind, display, complete, errorMessage } = useMaskedField('phone', {
   mask: '+1 (###) ###-####',
@@ -14,8 +16,7 @@ const { bind, display, complete, errorMessage } = useMaskedField('phone', {
 });
 
 const onSubmit = form.handleSubmit((values) => {
-  // eslint-disable-next-line no-alert
-  globalThis.alert(`Submitted raw value: ${values.phone}`);
+  submittedRaw.value = values.phone;
 });
 
 const inputClass = 'w-full rounded-lg border bg-bg px-3 py-2 text-sm text-fg placeholder:text-fg-subtle transition focus:outline-none focus:ring-2 focus:ring-ring';
@@ -61,14 +62,24 @@ const inputClass = 'w-full rounded-lg border bg-bg px-3 py-2 text-sm text-fg pla
 
     <button
       type="submit"
-      class="inline-flex items-center justify-center rounded-lg border border-transparent bg-accent px-3 py-1.5 text-sm font-medium text-accent-fg transition hover:bg-accent-hover active:scale-[0.98] cursor-pointer"
+      class="demo-btn-primary"
     >
       Submit
     </button>
 
-    <div class="rounded-lg border border-border bg-bg-inset p-3 font-mono text-sm text-fg tabular-nums">
-      <div>display: "{{ display }}"</div>
-      <div>form value (raw): "{{ form.values.phone }}"</div>
+    <div class="flex flex-col gap-1 rounded-lg border border-border bg-bg-inset p-3 font-mono text-xs tabular-nums text-fg">
+      <div class="flex items-center justify-between">
+        <span class="text-fg-subtle">display</span>
+        <span>"{{ display }}"</span>
+      </div>
+      <div class="flex items-center justify-between">
+        <span class="text-fg-subtle">raw value</span>
+        <span>"{{ form.values.phone }}"</span>
+      </div>
+      <div v-if="submittedRaw !== null" class="mt-1 flex items-center justify-between border-t border-border pt-1.5 text-emerald-600 dark:text-emerald-400">
+        <span>submitted</span>
+        <span class="font-semibold">{{ submittedRaw }}</span>
+      </div>
     </div>
   </form>
 </template>

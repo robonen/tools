@@ -40,8 +40,10 @@ export default defineNuxtConfig({
 
   routeRules: {
     '/**': { prerender: true },
-    // The MCP endpoint is a dynamic POST handler — never prerender it.
+    // Dynamic LLM / MCP endpoints — never prerender them.
     '/mcp': { prerender: false },
+    '/llms.txt': { prerender: false },
+    '/md/**': { prerender: false },
   },
 
   nitro: {
@@ -52,9 +54,8 @@ export default defineNuxtConfig({
 
   fonts: {
     families: [
-      { name: 'IBM Plex Sans', provider: 'google', weights: [400, 500, 600, 700] },
+      { name: 'Plus Jakarta Sans', provider: 'google', weights: [400, 500, 600, 700, 800] },
       { name: 'IBM Plex Mono', provider: 'google', weights: [400, 500, 600] },
-      { name: 'Bricolage Grotesque', provider: 'google', weights: [600, 700, 800] },
     ],
   },
 
@@ -63,10 +64,11 @@ export default defineNuxtConfig({
     head: {
       title: '@robonen/tools — Documentation',
       meta: [
-        { name: 'description', content: 'Auto-generated documentation for the @robonen/tools monorepo' },
+        { name: 'description', content: 'Composable Vue 3 & Vapor UI primitives, composables, rich-text editor, formal verification and TypeScript utilities — with built-in MCP.' },
         { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-        { name: 'theme-color', content: '#faf8f3', media: '(prefers-color-scheme: light)' },
-        { name: 'theme-color', content: '#161310', media: '(prefers-color-scheme: dark)' },
+        { name: 'color-scheme', content: 'light dark' },
+        { name: 'theme-color', content: '#fafaf9', media: '(prefers-color-scheme: light)' },
+        { name: 'theme-color', content: '#080809', media: '(prefers-color-scheme: dark)' },
       ],
       htmlAttrs: {
         lang: 'en',

@@ -13,9 +13,9 @@
  *
  * @since 0.0.5
  */
-export function testUserAgentPlatform(re: RegExp): boolean | undefined {
-  return globalThis.navigator !== undefined
-    ? re.test(globalThis.navigator.platform)
+export function testUserAgentPlatform(re: RegExp, nav: Navigator | undefined = globalThis.navigator): boolean | undefined {
+  return nav !== undefined
+    ? re.test(nav.platform)
     : undefined;
 }
 
@@ -24,6 +24,7 @@ export function testUserAgentPlatform(re: RegExp): boolean | undefined {
 const MAC_RE = /^Mac/;
 const IPHONE_RE = /^iPhone/;
 const IPAD_RE = /^iPad/;
+const IOS_UA_RE = /iP(?:ad|hone|od)/;
 // eslint-disable-next-line regexp/no-unused-capturing-group
 const SAFARI_RE = /^((?!chrome|android).)*safari/i;
 const FIREFOX_RE = /Firefox/;
@@ -40,8 +41,8 @@ const FXIOS_RE = /FxiOS/;
  *
  * @since 0.0.5
  */
-export function isMac(): boolean | undefined {
-  return testUserAgentPlatform(MAC_RE);
+export function isMac(nav: Navigator | undefined = globalThis.navigator): boolean | undefined {
+  return testUserAgentPlatform(MAC_RE, nav);
 }
 
 /**
@@ -53,8 +54,8 @@ export function isMac(): boolean | undefined {
  *
  * @since 0.0.5
  */
-export function isIPhone(): boolean | undefined {
-  return testUserAgentPlatform(IPHONE_RE);
+export function isIPhone(nav: Navigator | undefined = globalThis.navigator): boolean | undefined {
+  return testUserAgentPlatform(IPHONE_RE, nav);
 }
 
 /**
@@ -67,25 +68,31 @@ export function isIPhone(): boolean | undefined {
  *
  * @since 0.0.5
  */
-export function isIPad(): boolean | undefined {
+export function isIPad(nav: Navigator | undefined = globalThis.navigator): boolean | undefined {
+  if (nav === undefined)
+    return undefined;
+
   return (
-    testUserAgentPlatform(IPAD_RE)
+    testUserAgentPlatform(IPAD_RE, nav)
     // iPadOS 13+ lies and reports as a Mac; touch support gives it away.
-    || (isMac() && navigator.maxTouchPoints > 1)
+    || (isMac(nav) && (nav.maxTouchPoints ?? 0) > 1)
   );
 }
 
 /**
  * @name isIOS
  * @category Browsers
- * @description Whether the current device runs iOS/iPadOS (iPhone or iPad).
+ * @description Whether the current device runs iOS/iPadOS (iPhone, iPad, or iPod).
  *
  * @returns {boolean | undefined} `true` on iOS, `undefined` outside a browser
  *
  * @since 0.0.5
  */
-export function isIOS(): boolean | undefined {
-  return isIPhone() || isIPad();
+export function isIOS(nav: Navigator | undefined = globalThis.navigator): boolean | undefined {
+  if (nav === undefined)
+    return undefined;
+
+  return Boolean(isIPhone(nav) || isIPad(nav) || IOS_UA_RE.test(nav.userAgent));
 }
 
 /**
@@ -98,11 +105,11 @@ export function isIOS(): boolean | undefined {
  *
  * @since 0.0.5
  */
-export function isSafari(): boolean {
-  if (typeof navigator === 'undefined')
+export function isSafari(nav: Navigator | undefined = globalThis.navigator): boolean {
+  if (nav === undefined)
     return false;
 
-  return SAFARI_RE.test(navigator.userAgent);
+  return SAFARI_RE.test(nav.userAgent);
 }
 
 /**

@@ -1,6 +1,6 @@
-import { computed, readonly, ref, toValue, watch } from 'vue';
+import { computed, readonly, ref, shallowRef, toValue, watch } from 'vue';
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import { toArray } from '@robonen/stdlib';
+import { shallowEqualSet, toArray } from '@robonen/stdlib';
 import type { ConfigurableWindow } from '@/types';
 import { defaultWindow } from '@/types';
 import type { MaybeComputedElementRef, MaybeElement } from '@/composables/component/unrefElement';
@@ -75,8 +75,9 @@ export function useMutationObserver(
   let observer: MutationObserver | undefined;
 
   const isActive = ref(immediate);
+  const resumeTick = shallowRef(0);
 
-  const targets = computed(() => {
+  const targets = computed<Set<Element>>((prev) => {
     const value = toArray(toValue(target));
     const set = new Set<Element>();
 
@@ -86,7 +87,7 @@ export function useMutationObserver(
         set.add(el);
     }
 
-    return set;
+    return shallowEqualSet(prev, set) ? prev! : set;
   });
 
   const cleanup = () => {
@@ -99,11 +100,11 @@ export function useMutationObserver(
   const takeRecords = () => observer?.takeRecords();
 
   const stopWatch = watch(
-    () => [targets.value, isActive.value] as const,
-    ([els, active]) => {
+    [targets, isActive, isSupported, resumeTick],
+    ([els, active, supported]) => {
       cleanup();
 
-      if (!active || !isSupported.value || !window || !els.size)
+      if (!active || !supported || !window || !els.size)
         return;
 
       observer = new MutationObserver(callback);
@@ -114,7 +115,10 @@ export function useMutationObserver(
   );
 
   const resume = () => {
-    isActive.value = true;
+    if (!isActive.value) {
+      isActive.value = true;
+      resumeTick.value++;
+    }
   };
 
   const pause = () => {

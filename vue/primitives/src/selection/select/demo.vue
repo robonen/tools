@@ -43,19 +43,21 @@ const animalGroups = [
 ];
 
 const itemClass
-  = 'relative flex cursor-default select-none items-center rounded-md py-1.5 pl-7 pr-2 text-sm text-(--fg) outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-(--accent) data-[highlighted]:text-(--accent-fg)';
+  = 'relative flex cursor-default select-none items-center rounded-md py-1.5 pl-7 pr-2 text-sm text-fg outline-none data-[disabled]:pointer-events-none data-[disabled]:opacity-50 data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg';
 </script>
 
 <template>
-  <div class="flex flex-col items-start gap-3 text-(--fg)">
+  <div class="flex flex-col items-start gap-3 text-fg">
     <SelectRoot v-model="value" :items="animalGroups" name="animal">
       <SelectTrigger
         aria-label="Favorite animal"
-        class="inline-flex w-56 items-center justify-between gap-2 rounded-lg border border-(--border) bg-(--bg) px-3 py-2 text-sm text-(--fg) transition-colors hover:bg-(--bg-subtle) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--ring) data-[placeholder]:text-(--fg-subtle)"
+        class="inline-flex w-56 items-center justify-between gap-2 rounded-lg border border-border bg-bg-elevated px-3 py-2 text-sm text-fg transition-colors hover:bg-bg-inset focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring data-[placeholder]:text-fg-subtle cursor-pointer"
       >
         <SelectValue placeholder="Pick an animal…" />
-        <SelectIcon class="text-(--fg-muted)">
-          <span class="i-carbon-chevron-down block" aria-hidden="true" />
+        <SelectIcon class="text-fg-muted">
+          <svg class="size-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="m6 9 6 6 6-6" />
+          </svg>
         </SelectIcon>
       </SelectTrigger>
 
@@ -63,17 +65,19 @@ const itemClass
         <SelectContent
           position="popper"
           :side-offset="6"
-          class="z-50 w-[var(--primitives-select-trigger-width)] min-w-56 overflow-hidden rounded-lg border border-(--border) bg-(--bg-elevated) shadow-lg"
+          class="z-50 w-[var(--primitives-select-trigger-width)] min-w-56 overflow-hidden rounded-xl border border-border bg-bg-elevated shadow-xl"
         >
-          <SelectScrollUpButton class="flex h-6 items-center justify-center bg-(--bg-elevated) text-(--fg-muted)">
-            <span class="i-carbon-chevron-up block" aria-hidden="true" />
+          <SelectScrollUpButton class="flex h-6 items-center justify-center bg-bg-elevated text-fg-muted">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m18 15-6-6-6 6" />
+            </svg>
           </SelectScrollUpButton>
 
           <SelectViewport class="max-h-60 p-1">
             <template v-for="(group, gi) in animalGroups" :key="group.label">
-              <SelectSeparator v-if="gi > 0" class="my-1 h-px bg-(--border)" />
+              <SelectSeparator v-if="gi > 0" class="my-1 h-px bg-border" />
               <SelectGroup>
-                <SelectLabel class="px-2 py-1.5 text-xs font-medium text-(--fg-subtle)">
+                <SelectLabel class="px-2 py-1.5 text-xs font-medium text-fg-subtle">
                   {{ group.label }}
                 </SelectLabel>
                 <SelectItem
@@ -83,8 +87,10 @@ const itemClass
                   :disabled="item.disabled"
                   :class="itemClass"
                 >
-                  <SelectItemIndicator class="absolute left-2 inline-flex items-center">
-                    <span class="i-carbon-checkmark block text-(--accent)" aria-hidden="true" />
+                  <SelectItemIndicator class="absolute left-2 inline-flex items-center text-current">
+                    <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                      <path d="M20 6 9 17l-5-5" />
+                    </svg>
                   </SelectItemIndicator>
                   <SelectItemText>{{ item.label }}</SelectItemText>
                 </SelectItem>
@@ -92,16 +98,18 @@ const itemClass
             </template>
           </SelectViewport>
 
-          <SelectScrollDownButton class="flex h-6 items-center justify-center bg-(--bg-elevated) text-(--fg-muted)">
-            <span class="i-carbon-chevron-down block" aria-hidden="true" />
+          <SelectScrollDownButton class="flex h-6 items-center justify-center bg-bg-elevated text-fg-muted">
+            <svg class="size-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="m6 9 6 6 6-6" />
+            </svg>
           </SelectScrollDownButton>
         </SelectContent>
       </SelectPortal>
     </SelectRoot>
 
-    <p class="text-xs text-(--fg-muted)">
+    <p class="text-xs text-fg-muted">
       Selected:
-      <span class="font-medium text-(--fg)">{{ value ?? 'none' }}</span>
+      <span class="font-medium text-fg">{{ value ?? 'none' }}</span>
     </p>
   </div>
 </template>

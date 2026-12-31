@@ -1,3 +1,4 @@
+export * from './combineRefs';
 export * from './createReusableTemplate';
 export * from './unrefElement';
 export * from './useCurrentElement';

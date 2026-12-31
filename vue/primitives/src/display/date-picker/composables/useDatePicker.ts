@@ -2,10 +2,12 @@ import type { ChangeDetails, ChangeInit, ChangeSource } from '@robonen/vue';
 import type { MaybeRefOrGetter, ShallowRef } from 'vue';
 import type { CalendarPageReason, UseCalendarOptions } from '../../calendar';
 import type { DateStep, Granularity, HourCycle } from './dateField';
+import { getOwnerDocument } from '@robonen/platform/browsers';
 import { useControllable, useId } from '@robonen/vue';
-import { computed, shallowReactive, shallowRef, toValue, watch } from 'vue';
+import { computed, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
-import { HIDDEN_STYLE } from '../../../core/behaviors/useFormControl';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
+import { usePresenceRegistry } from '../../../core/behaviors/usePresenceRegistry';
 import { definePart, useElement } from '../../../core/parts';
 import { usePopper } from '../../../overlays/popper/composables/usePopper';
 import { useDateAdapter } from '../../../utilities/config-provider';
@@ -121,13 +123,7 @@ export function useDatePicker(options: UseDatePickerOptions = {}) {
     return setOpen(!open.value, details);
   }
 
-  const presences = shallowReactive(new Set<() => boolean>());
-  const rendered = computed<boolean>(() => open.value || [...presences].some(fn => fn()));
-
-  function registerPresence(present: () => boolean): () => void {
-    presences.add(present);
-    return () => presences.delete(present);
-  }
+  const { rendered, registerPresence } = usePresenceRegistry(open);
 
   const anchors = shallowRef(0);
   const hasCustomAnchor = computed<boolean>(() => anchors.value > 0);
@@ -296,7 +292,7 @@ export function useDatePicker(options: UseDatePickerOptions = {}) {
       if (!state || !state[0])
         return;
       const [el, formId] = state;
-      const doc = el.ownerDocument ?? globalThis.document;
+      const doc = getOwnerDocument(el);
       const formEl = formId
         ? (doc?.getElementById(formId) as HTMLFormElement | null)
         : el.closest('form');

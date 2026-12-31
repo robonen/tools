@@ -1,6 +1,6 @@
 import type { MaybeRefOrGetter } from 'vue';
 import { computed, toValue } from 'vue';
-import { escapeRegExp } from '@robonen/stdlib';
+import { decimalPlaces, escapeRegExp, round } from '@robonen/stdlib';
 
 /**
  * Decimal-safe add/subtract. Floating point makes `0.1 + 0.2 === 0.30000000000000004`,
@@ -11,9 +11,7 @@ export function handleDecimalOperation(operator: '+' | '-', a: number, b: number
   let result = operator === '+' ? a + b : a - b;
 
   if (a % 1 !== 0 || b % 1 !== 0) {
-    const aDecimals = a.toString().split('.')[1]?.length ?? 0;
-    const bDecimals = b.toString().split('.')[1]?.length ?? 0;
-    const multiplier = 10 ** Math.max(aDecimals, bDecimals);
+    const multiplier = 10 ** Math.max(decimalPlaces(a), decimalPlaces(b));
 
     const aInt = Math.round(a * multiplier);
     const bInt = Math.round(b * multiplier);
@@ -29,16 +27,8 @@ export function handleDecimalOperation(operator: '+' | '-', a: number, b: number
  * one decimal place), correcting floating-point drift after snapping.
  */
 export function roundToStepPrecision(value: number, step: number): number {
-  const stepString = step.toString();
-  const pointIndex = stepString.indexOf('.');
-  const precision = pointIndex >= 0 ? stepString.length - pointIndex - 1 : 0;
-
-  if (precision > 0) {
-    const pow = 10 ** precision;
-    return Math.round(value * pow) / pow;
-  }
-
-  return value;
+  const precision = decimalPlaces(step);
+  return precision > 0 ? round(value, precision) : value;
 }
 
 /**

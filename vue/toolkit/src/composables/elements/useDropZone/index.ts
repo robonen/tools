@@ -1,6 +1,7 @@
 import type { ComputedRef, MaybeRef, MaybeRefOrGetter, ShallowRef } from 'vue';
 import { shallowRef, toValue, unref } from 'vue';
 import { isFunction } from '@robonen/stdlib';
+import { isSafari as detectSafari } from '@robonen/platform/browsers';
 import { useEventListener } from '@/composables/browser/useEventListener';
 import { useSupported } from '@/composables/utilities/useSupported';
 import { unrefElement } from '@/composables/component/unrefElement';
@@ -134,11 +135,8 @@ export function useDropZone(
 
   // Safari fires drag events without populating `dataTransfer.items`, so validation
   // cannot be trusted there — always accept the drag and let `drop` resolve files.
-  const isSafari = (): boolean => {
-    if (!navigator || !window)
-      return false;
-    return /^(?:(?!chrome|android).)*safari/i.test(navigator.userAgent) && !('chrome' in window);
-  };
+  const isSafariBrowser = (): boolean =>
+    Boolean(window) && detectSafari(navigator) && !('chrome' in window!);
 
   const handleDragEvent = (event: DragEvent, type: DropZoneEventType): void => {
     const items = event.dataTransfer?.items;
@@ -147,7 +145,7 @@ export function useDropZone(
     if (preventDefaultForUnhandled)
       event.preventDefault();
 
-    if (!isSafari() && !isValid) {
+    if (!isSafariBrowser() && !isValid) {
       if (event.dataTransfer)
         event.dataTransfer.dropEffect = 'none';
       return;

@@ -55,12 +55,14 @@ const mountedAt = new Date(lastRendered).toLocaleTimeString();
       <p class="text-xs text-fg-subtle">Drag to re-render a larger DOM subtree and watch the render duration climb.</p>
     </div>
 
-    <div class="grid grid-cols-10 gap-1">
-      <span
-        v-for="i in grid"
-        :key="i"
-        class="aspect-square rounded-sm bg-accent-subtle"
-      />
+    <div class="max-h-32 overflow-y-auto rounded-lg border border-border bg-bg-inset p-2">
+      <div class="grid grid-cols-20 gap-1">
+        <span
+          v-for="i in grid"
+          :key="i"
+          class="aspect-square rounded-[2px] bg-fg/18"
+        />
+      </div>
     </div>
   </div>
 </template>

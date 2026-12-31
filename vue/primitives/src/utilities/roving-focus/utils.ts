@@ -1,5 +1,5 @@
 import type { Direction } from '../config-provider';
-import { getActiveElement } from '@robonen/platform/browsers';
+import { focusFirst as platformFocusFirst } from '@robonen/platform/browsers';
 
 export type Orientation = 'horizontal' | 'vertical';
 
@@ -56,11 +56,6 @@ export function getFocusIntent(
  * Focuses the first element from `candidates` that actually accepts focus.
  * No-op if the currently focused element is already a candidate.
  */
-export function focusFirst(candidates: HTMLElement[], preventScroll = false): void {
-  const previouslyFocused = getActiveElement();
-  for (const candidate of candidates) {
-    if (candidate === previouslyFocused) return;
-    candidate.focus({ preventScroll });
-    if (getActiveElement() !== previouslyFocused) return;
-  }
+export function focusFirst(candidates: HTMLElement[], _preventScroll = false): void {
+  platformFocusFirst(candidates, { select: false });
 }

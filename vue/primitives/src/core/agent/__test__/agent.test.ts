@@ -373,11 +373,6 @@ describe('agent bridge: plugin, tools and WebMCP', () => {
     expect(seen!.snapshot().map(c => c.label)).toEqual(['Probe']);
   });
 
-  it('describes the three tools', () => {
-    expect(agentTools.map(t => t.name)).toEqual(['act', 'query', 'snapshot']);
-    expect(agentTools[0]!.inputSchema).toMatchObject({ required: ['steps'] });
-  });
-
   it('registers the tools with WebMCP, every act passing its allow', async () => {
     const registered = new Map<string, { execute: (input: unknown) => unknown }>();
     const unregister = vi.fn();

@@ -3,6 +3,7 @@ import type { Inline } from '../inline';
 import {
   addMarkInline,
   deleteTextInline,
+  diffInline,
   inlineText,
   insertTextInline,
   marksAt,
@@ -42,5 +43,25 @@ describe('inline', () => {
     const marked: Inline = [{ text: 'ab', marks: [bold] }, { text: 'c', marks: [] }];
     expect(marksAt(marked, 2)).toEqual([bold]);
     expect(marksAt(marked, 3)).toEqual([]);
+  });
+
+  it('diffs inline runs into minimal insert, delete, and replace edits', () => {
+    const base: Inline = [{ text: 'Hello world', marks: [] }];
+    expect(diffInline(base, base)).toBeNull();
+    expect(diffInline(base, [{ text: 'Hello, world', marks: [] }])).toEqual({
+      from: 5,
+      to: 5,
+      content: [{ text: ',', marks: [] }],
+    });
+    expect(diffInline(base, [{ text: 'Hello', marks: [] }])).toEqual({
+      from: 5,
+      to: 11,
+      content: [],
+    });
+    expect(diffInline(base, [{ text: 'Hello ', marks: [] }, { text: 'world', marks: [bold] }])).toEqual({
+      from: 6,
+      to: 11,
+      content: [{ text: 'world', marks: [bold] }],
+    });
   });
 });

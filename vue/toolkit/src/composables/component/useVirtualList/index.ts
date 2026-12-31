@@ -373,34 +373,63 @@ export function useVirtualList<T = unknown>(
     return contentSize();
   });
 
-  const list = computed<Array<UseVirtualListItem<T>>>(() => {
+  const list = computed<Array<UseVirtualListItem<T>>>((prev) => {
     void version.value;
     const { start, end } = range.value;
-    const result: Array<UseVirtualListItem<T>> = [];
     if (start >= end)
-      return result;
+      return prev && prev.length === 0 ? prev : [];
+
+    const prevLen = prev ? prev.length : 0;
+    const prevStart = prevLen > 0 ? prev![0]!.index : -1;
+    const sameLength = prevLen === end - start;
+    let allSame = sameLength;
+
+    const result: Array<UseVirtualListItem<T>> = [];
     // one O(log n) prefix, then O(1) accumulation per row
     let offset = offsetOf(start);
     for (let i = start; i < end; i++) {
       const size = sizes[i]!;
-      result.push({
-        data: items[i]!,
-        index: i,
-        key: keys[i]!,
-        start: offset,
-        size,
-        end: offset + size,
-        props: {
-          ref: measureElement,
-          'data-index': i,
-          style: horizontal
-            ? { position: 'absolute', top: 0, left: 0, height: '100%', transform: `translateX(${offset}px)` }
-            : { position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${offset}px)` },
-        },
-      });
+      const data = items[i]!;
+      const key = keys[i]!;
+
+      // O(1) lookup against the previous contiguous window so unchanged rows
+      // keep identical `item`, `item.props`, and `item.props.style` references.
+      const prevIdx = i - prevStart;
+      const candidate = prevIdx >= 0 && prevIdx < prevLen ? prev![prevIdx] : undefined;
+      if (
+        candidate
+        && candidate.index === i
+        && Object.is(candidate.key, key)
+        && Object.is(candidate.data, data)
+        && candidate.start === offset
+        && candidate.size === size
+      ) {
+        result.push(candidate);
+        if (allSame && prev![i - start] !== candidate)
+          allSame = false;
+      }
+      else {
+        allSame = false;
+        result.push({
+          data,
+          index: i,
+          key,
+          start: offset,
+          size,
+          end: offset + size,
+          props: {
+            ref: measureElement,
+            'data-index': i,
+            style: horizontal
+              ? { position: 'absolute', top: 0, left: 0, height: '100%', transform: `translateX(${offset}px)` }
+              : { position: 'absolute', top: 0, left: 0, width: '100%', transform: `translateY(${offset}px)` },
+          },
+        });
+      }
       offset += size + gap;
     }
-    return result;
+
+    return allSame ? prev! : result;
   });
 
   // `overflow-anchor: none` — native scroll anchoring would double-correct on
@@ -414,11 +443,16 @@ export function useVirtualList<T = unknown>(
     } as CSSProperties,
   };
 
-  const wrapperProps = computed(() => ({
-    style: (horizontal
-      ? { position: 'relative', width: `${totalSize.value}px`, height: '100%' }
-      : { position: 'relative', height: `${totalSize.value}px`, width: '100%' }) as CSSProperties,
-  }));
+  const wrapperProps = computed<{ style: CSSProperties }>((prev) => {
+    const size = `${totalSize.value}px`;
+    if (prev && (horizontal ? prev.style.width === size : prev.style.height === size))
+      return prev;
+    return {
+      style: (horizontal
+        ? { position: 'relative', width: size, height: '100%' }
+        : { position: 'relative', height: size, width: '100%' }) as CSSProperties,
+    };
+  });
 
   // ─── Measurement ───────────────────────────────────────────────────────────
 

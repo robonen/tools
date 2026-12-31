@@ -44,7 +44,7 @@ const value = shallowRef<Date>();
             :key="idx"
             :part="seg.part"
             :value="seg.value"
-            class="rounded px-0.5 outline-none focus-visible:bg-accent focus-visible:text-accent-fg data-[placeholder]:text-fg-subtle"
+            class="rounded px-0.5 outline-none focus:bg-accent focus:text-accent-fg data-[placeholder]:text-fg-subtle"
           />
         </DatePickerFieldRoot>
 

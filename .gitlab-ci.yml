@@ -30,7 +30,8 @@ workflow:
 
 .pnpm:
   before_script:
-    - corepack enable
+    - command -v corepack >/dev/null 2>&1 || npm install -g corepack@latest
+    - COREPACK_ENABLE_DOWNLOAD_PROMPT=0 corepack enable
     - pnpm config set store-dir .pnpm-store
   cache:
     key:
@@ -62,6 +63,7 @@ check:
           - "@robonen/primitives-playground"
           - "@robonen/stories"
           - "@robonen/vue"
+          - "@robonen/vue-verify"
           - "@robonen/writekit"
           - "@robonen/writekit-playground"
   script:
@@ -107,12 +109,24 @@ publish:
       echo "Authenticated to npm as: ${WHO}"
     - pnpm install --frozen-lockfile
     - pnpm --filter "@robonen/primitives" exec playwright install --with-deps chromium
-    - pnpm build && pnpm test
+    - pnpm build && pnpm test && pnpm --filter "@robonen/primitives" test:vapor
     - |
       set -euo pipefail
-      for file in $(find . -path "*/package.json" -not -path "*/node_modules/*"); do
-        dir=$(dirname "$file")
-        [ "$dir" = "." ] && continue
+      PACKAGES=(
+        configs/tsconfig
+        configs/eslint
+        core/stdlib
+        core/encoding
+        core/platform
+        core/fetch
+        core/crdt
+        vue/toolkit
+        vue/verify
+        vue/primitives
+        vue/writekit
+      )
+      for dir in "${PACKAGES[@]}"; do
+        file="$dir/package.json"
         name=$(node -p "require('./$file').name")
         version=$(node -p "require('./$file').version")
         private=$(node -p "require('./$file').private || false")

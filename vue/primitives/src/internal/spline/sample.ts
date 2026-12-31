@@ -1,4 +1,5 @@
 import type { Point } from './types';
+import { clamp, lerp } from '@robonen/stdlib';
 
 /**
  * Sample a parametric curve `t → Point` into `segments + 1` evenly spaced points
@@ -19,7 +20,7 @@ export function sampleFnToPolyline(fn: (x: number) => number, x0: number, x1: nu
   const count = Math.max(1, Math.floor(segments));
   const out: Point[] = [];
   for (let i = 0; i <= count; i++) {
-    const x = x0 + ((x1 - x0) * i) / count;
+    const x = lerp(x0, x1, i / count);
     out.push({ x, y: fn(x) });
   }
   return out;
@@ -59,7 +60,7 @@ export function buildSmoothPath(points: Point[], tension = 0): string {
   }
 
   const alpha = (1 - tension) / 6;
-  const at = (i: number): Point => points[Math.min(Math.max(i, 0), n - 1)]!;
+  const at = (i: number): Point => points[clamp(i, 0, n - 1)]!;
 
   const start = points[0]!;
   let d = `M ${start.x},${start.y}`;

@@ -1,6 +1,10 @@
 <script setup lang="ts">
-import { ref } from 'vue';
+import { computed, ref } from 'vue';
 import { useClamp } from './index';
+
+const DOMAIN_MIN = -50;
+const DOMAIN_MAX = 150;
+const DOMAIN_SPAN = DOMAIN_MAX - DOMAIN_MIN;
 
 const min = ref(20);
 const max = ref(80);
@@ -9,6 +13,18 @@ const raw = ref(50);
 // useClamp returns a WritableComputedRef when given a ref: writing through it
 // clamps the underlying value back into [min, max].
 const clamped = useClamp(raw, min, max);
+
+function toPct(v: number) {
+  return Math.min(100, Math.max(0, ((v - DOMAIN_MIN) / DOMAIN_SPAN) * 100));
+}
+
+const rangeStyle = computed(() => {
+  const left = toPct(Math.min(min.value, max.value));
+  const right = toPct(Math.max(min.value, max.value));
+  return { left: `${left}%`, width: `${Math.max(0, right - left)}%` };
+});
+
+const thumbLeft = computed(() => `${toPct(clamped.value)}%`);
 
 const presets = [-30, 0, 50, 100, 130];
 </script>
@@ -22,19 +38,19 @@ const presets = [-30, 0, 50, 100, 130];
       </div>
 
       <div class="flex flex-col gap-1.5">
-        <div class="flex items-center justify-between text-xs text-fg-muted">
-          <span>{{ min }}</span>
-          <span>range</span>
-          <span>{{ max }}</span>
+        <div class="flex items-center justify-between font-mono text-xs text-fg-muted">
+          <span>min {{ min }}</span>
+          <span class="text-fg-subtle">domain [−50, 150]</span>
+          <span>max {{ max }}</span>
         </div>
-        <div class="relative h-2 rounded-full bg-bg-inset">
+        <div class="relative mx-1.5 h-2 rounded-full bg-bg-inset">
           <div
-            class="absolute top-0 h-2 rounded-full bg-accent-subtle"
-            :style="{ left: `${min}%`, width: `${Math.max(0, max - min)}%` }"
+            class="absolute top-0 h-2 rounded-full bg-fg/20"
+            :style="rangeStyle"
           />
           <div
-            class="absolute -top-1 size-4 -translate-x-1/2 rounded-full border-2 border-bg-elevated bg-accent shadow transition-[left]"
-            :style="{ left: `${clamped}%` }"
+            class="absolute -top-1 size-4 -translate-x-1/2 rounded-full border-2 border-bg-elevated bg-accent shadow-xs transition-[left]"
+            :style="{ left: thumbLeft }"
           />
         </div>
       </div>

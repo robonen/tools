@@ -26,7 +26,7 @@ function run(action: string) {
   lastAction.value = action;
 }
 
-const itemClass = 'flex items-center justify-between gap-6 rounded px-2 py-1.5 text-sm outline-none cursor-default select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg data-[disabled]:opacity-40 data-[disabled]:pointer-events-none';
+const itemClass = 'group flex items-center justify-between gap-6 rounded px-2 py-1.5 text-sm outline-none cursor-default select-none data-[highlighted]:bg-accent data-[highlighted]:text-accent-fg data-[disabled]:opacity-40 data-[disabled]:pointer-events-none';
 const contentClass = 'min-w-52 rounded-lg border border-border bg-bg-elevated p-1 text-fg shadow-lg shadow-black/10';
 </script>
 
@@ -35,7 +35,7 @@ const contentClass = 'min-w-52 rounded-lg border border-border bg-bg-elevated p-
     <ContextMenuRoot>
       <ContextMenuTrigger
         as="div"
-        class="flex h-44 w-80 items-center justify-center rounded-xl border border-dashed border-border bg-bg-subtle text-sm text-fg-muted select-none"
+        class="flex h-44 w-full max-w-xs items-center justify-center rounded-xl border border-dashed border-border-strong bg-bg-subtle px-4 text-center text-sm text-fg-muted select-none"
       >
         Right-click anywhere in this area
       </ContextMenuTrigger>
@@ -47,21 +47,21 @@ const contentClass = 'min-w-52 rounded-lg border border-border bg-bg-elevated p-
             @select="run('Cut')"
           >
             Cut
-            <span class="text-xs text-fg-subtle">⌘X</span>
+            <span class="text-xs text-fg-subtle group-data-[highlighted]:text-accent-fg/80">⌘X</span>
           </ContextMenuItem>
           <ContextMenuItem
             :class="itemClass"
             @select="run('Copy')"
           >
             Copy
-            <span class="text-xs text-fg-subtle">⌘C</span>
+            <span class="text-xs text-fg-subtle group-data-[highlighted]:text-accent-fg/80">⌘C</span>
           </ContextMenuItem>
           <ContextMenuItem
             :class="itemClass"
             disabled
           >
             Paste
-            <span class="text-xs text-fg-subtle">⌘V</span>
+            <span class="text-xs text-fg-subtle group-data-[highlighted]:text-accent-fg/80">⌘V</span>
           </ContextMenuItem>
 
           <ContextMenuSeparator class="my-1 h-px bg-border" />
@@ -121,11 +121,10 @@ const contentClass = 'min-w-52 rounded-lg border border-border bg-bg-elevated p-
           <ContextMenuSub>
             <ContextMenuSubTrigger
               :class="itemClass"
-              class="data-[state=open]:bg-bg-subtle"
             >
               Zoom
               <svg
-                class="size-4 text-fg-subtle"
+                class="size-4 text-fg-subtle group-data-[highlighted]:text-accent-fg"
                 viewBox="0 0 24 24"
                 fill="none"
                 stroke="currentColor"

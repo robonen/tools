@@ -42,7 +42,7 @@ function valueToMark(type: string, value: MarkValue): Mark {
  * The writekit's document CRDT: a fractional-ordered set of blocks, each a text
  * RGA + a mark store (or an attribute-only atom). It translates the writekit's
  * offset-based {@link Step}s into id-based CRDT ops ({@link translateStep}),
- * integrates ops from any replica ({@link applyOp}), and materializes an
+ * integrates ops from any replica ({@link applyOp}), and materializes a
  * {@link WritekitDocument} ({@link toDocument}).
  */
 export class DocumentCrdt {

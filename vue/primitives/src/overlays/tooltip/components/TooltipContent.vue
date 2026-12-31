@@ -30,6 +30,7 @@ import type { PartBindings } from '../../../core/parts';
 import { computed, mergeProps, toValue, useAttrs } from 'vue';
 import { TemplateMerge } from '../../../core/parts';
 import { providePopperContentContext } from '../../popper/composables/context';
+import { forwardPopperOptions } from '../../popper/composables/forward';
 import { injectTooltipContext } from '../composables/context';
 import { useTooltipContent } from '../composables/useTooltipContent';
 
@@ -54,24 +55,7 @@ const api = useTooltipContent({
   tooltip,
   forceMount: () => props.forceMount,
   ariaLabel: () => props.ariaLabel,
-  side: () => props.side,
-  sideOffset: () => props.sideOffset,
-  sideFlip: () => props.sideFlip,
-  align: () => props.align,
-  alignOffset: () => props.alignOffset,
-  alignFlip: () => props.alignFlip,
-  avoidCollisions: () => props.avoidCollisions,
-  collisionBoundary: () => props.collisionBoundary,
-  collisionPadding: () => props.collisionPadding,
-  arrowPadding: () => props.arrowPadding,
-  hideShiftedArrow: () => props.hideShiftedArrow,
-  sticky: () => props.sticky,
-  hideWhenDetached: () => props.hideWhenDetached,
-  positionStrategy: () => props.positionStrategy,
-  updatePositionStrategy: () => props.updatePositionStrategy,
-  disableUpdateOnLayoutShift: () => props.disableUpdateOnLayoutShift,
-  prioritizePosition: () => props.prioritizePosition,
-  reference: () => props.reference,
+  ...forwardPopperOptions(props),
   onPlaced: () => emit('placed'),
   onEscapeKeyDown: event => emit('escapeKeyDown', event),
   onPointerDownOutside: event => emit('pointerDownOutside', event),

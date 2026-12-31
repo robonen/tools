@@ -1,4 +1,4 @@
-import { customRef, watch } from 'vue';
+import { ReactiveEffect, computed, effectScope, shallowRef, watch } from 'vue';
 import type {
   ComputedGetter,
   ComputedRef,
@@ -10,6 +10,21 @@ import type {
   WritableComputedRef,
 } from 'vue';
 import { isFunction } from '@robonen/stdlib';
+
+/**
+ * Run `fn` inside a detached, immediately-disposed `ReactiveEffect` so reactive
+ * reads inside `fn` never leak into an enclosing `computed`/`watchEffect` and
+ * leave zero lingering dependency links behind.
+ */
+function runUntracked<T>(fn: () => T): T {
+  const scope = effectScope(true);
+  try {
+    return scope.run(() => new ReactiveEffect(fn).run()) as T;
+  }
+  finally {
+    scope.stop();
+  }
+}
 
 export interface ComputedWithControlExtra<T> {
   /**
@@ -46,11 +61,12 @@ export type ComputedWithControlRef<T>
  * @name computedWithControl
  * @category Reactivity
  * @description A computed ref whose recomputation is driven only by an
- * explicitly declared dependency `source`, plus a manual `.trigger()`. Built on
- * `customRef` with a single `flush: 'sync'` watcher and a lazy `dirty` flag, so
- * the getter is cached and only re-runs when the source changes or you trigger
- * it — never on unrelated reactive reads. Also exposes `.peek()` (untracked
- * read) and `.stop()` (detach the source watcher).
+ * explicitly declared dependency `source`, plus a manual `.trigger()`. Backed
+ * by a Vue `computed` keyed on a `shallowRef` version with untracked getter
+ * isolation, so the getter stays lazy, suppresses downstream triggers when
+ * returning an `Object.is`-equal value (or `prev`), and never leaks undeclared
+ * reactive reads. Also exposes `.peek()` (untracked read) and `.stop()`
+ * (detach the source watcher).
  *
  * @param {WatchSource | MultiWatchSources} source The dependency (or array of dependencies) that controls recomputation
  * @param {ComputedGetter<T> | WritableComputedOptions<T>} fn A getter, or a `{ get, set }` object for a writable computed
@@ -95,49 +111,33 @@ export function computedWithControl<T>(
   fn: ComputedGetter<T> | WritableComputedOptions<T>,
   options: WatchOptions = {},
 ): ComputedWithControlRef<T> {
-  let value: T = undefined!;
-  let dirty = true;
-  let track: () => void = noopTrack;
-  let trigger: () => void = noopTrigger;
-
+  const version = shallowRef(0);
   const get = isGetter(fn) ? fn : fn.get;
   const set = isGetter(fn) ? undefined : fn.set;
 
-  function compute(): T {
-    if (dirty) {
-      value = get(value);
-      dirty = false;
-    }
+  // Backed by a real Vue `computed` keyed on `version` so:
+  // 1) evaluation stays lazy until `.value`/`.peek()` is read;
+  // 2) returning an `Object.is`-equal value (or `prev`) suppresses downstream
+  //    triggers in both Vue 3.5 and Vue 3.6;
+  // 3) `runUntracked` isolates `get` so undeclared reactive reads never leak
+  //    into this computed or any outer effect.
+  const getter: ComputedGetter<T> = (prev) => {
+    void version.value;
+    return runUntracked(() => get(prev));
+  };
 
-    return value;
+  const result = (set
+    ? computed<T>({ get: getter, set })
+    : computed<T>(getter)) as ComputedWithControlRef<T>;
+
+  function trigger(): void {
+    version.value++;
   }
 
-  function update(): void {
-    dirty = true;
-    trigger();
-  }
+  const stop = watch(source, trigger, { flush: 'sync', ...options });
 
-  const stop = watch(source, update, { flush: 'sync', ...options });
-
-  const result = customRef<T>((_track, _trigger) => {
-    track = _track;
-    trigger = _trigger;
-
-    return {
-      get() {
-        const next = compute();
-        track();
-
-        return next;
-      },
-      set(incoming) {
-        set?.(incoming);
-      },
-    };
-  }) as ComputedWithControlRef<T>;
-
-  result.trigger = update;
-  result.peek = compute;
+  result.trigger = trigger;
+  result.peek = () => runUntracked(() => result.value);
   result.stop = stop;
 
   return result;
@@ -148,9 +148,6 @@ function isGetter<T>(
 ): fn is ComputedGetter<T> {
   return isFunction(fn);
 }
-
-function noopTrack(): void {}
-function noopTrigger(): void {}
 
 /**
  * @name controlledComputed

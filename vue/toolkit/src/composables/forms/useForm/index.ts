@@ -1,6 +1,6 @@
-import { computed, reactive, readonly, ref, toValue } from 'vue';
+import { computed, reactive, readonly, shallowReactive, shallowRef, toValue } from 'vue';
 import type { ComputedRef, Ref } from 'vue';
-import { get, isEqual, isObject, set, toArray } from '@robonen/stdlib';
+import { get, isEqual, isObject, set, shallowEqualArray, shallowEqualRecord, toArray } from '@robonen/stdlib';
 import { cloneFnDefault } from '@/composables/reactivity/useCloned';
 import { tryOnMounted } from '@/composables/lifecycle/tryOnMounted';
 import { provideFormContext } from './context';
@@ -62,10 +62,14 @@ function deepAssign(target: Record<string, unknown>, source: Record<string, unkn
     const value = source[key];
     const current = target[key];
 
-    if (isObject(value) && isObject(current))
+    if (isObject(value) && isObject(current)) {
       deepAssign(current as Record<string, unknown>, value as Record<string, unknown>);
-    else
-      target[key] = cloneFnDefault(value);
+    }
+    else {
+      const cloned = cloneFnDefault(value);
+      if (!Object.is(current, cloned))
+        target[key] = cloned;
+    }
   }
 }
 
@@ -110,13 +114,15 @@ export function useForm<TInput extends object, TOutput = TInput>(
   // Cloned snapshot of the initial values, used as the dirty/reset baseline.
   let initialSnapshot = cloneFnDefault((toValue(options.initialValues) ?? {}) as PartialDeep<TInput>);
 
-  const values = reactive(cloneFnDefault(initialSnapshot) as object) as TInput;
-  const errorsMap = ref<FormErrors>({});
-  const touchedMap = reactive<Record<string, boolean>>({});
+  const EMPTY_ERRORS: string[] = Object.freeze([]) as unknown as string[];
 
-  const isValidating = ref(false);
-  const isSubmitting = ref(false);
-  const submitCount = ref(0);
+  const values = reactive(cloneFnDefault(initialSnapshot) as object) as TInput;
+  const errorsMap = shallowRef<FormErrors>({});
+  const touchedSet = shallowReactive(new Set<string>());
+
+  const isValidating = shallowRef(false);
+  const isSubmitting = shallowRef(false);
+  const submitCount = shallowRef(0);
 
   // Field-level function validators registered by useField/defineField.
   const fieldValidators = new Map<string, Set<FieldValidator>>();
@@ -127,19 +133,27 @@ export function useForm<TInput extends object, TOutput = TInput>(
     return get(values, path);
   }
 
+  function commitErrors(next: FormErrors): void {
+    if (!shallowEqualRecord(errorsMap.value, next, shallowEqualArray))
+      errorsMap.value = next;
+  }
+
   // ---- derived state ----------------------------------------------------
 
   const errors = computed<FormErrors>(() => errorsMap.value);
   const isValid = computed<boolean>(() => Object.keys(errorsMap.value).length === 0);
   const isDirty = computed<boolean>(() => !isEqual(values, initialSnapshot));
-  const isTouched = computed<boolean>(() => Object.values(touchedMap).some(Boolean));
+  const isTouched = computed<boolean>(() => touchedSet.size > 0);
 
-  const meta = computed<FormMeta>(() => ({
-    dirty: isDirty.value,
-    valid: isValid.value,
-    touched: isTouched.value,
-    pending: isValidating.value,
-  }));
+  const meta = computed<FormMeta>((prev) => {
+    const dirty = isDirty.value;
+    const valid = isValid.value;
+    const touched = isTouched.value;
+    const pending = isValidating.value;
+    if (prev && prev.dirty === dirty && prev.valid === valid && prev.touched === touched && prev.pending === pending)
+      return prev;
+    return { dirty, valid, touched, pending };
+  });
 
   // ---- trigger gating ---------------------------------------------------
 
@@ -204,7 +218,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
       const result = await runValidation();
       // Apply only if this is still the latest run (drop stale async results).
       if (seq === validationSeq)
-        errorsMap.value = result.errors;
+        commitErrors(result.errors);
       return result;
     }
     finally {
@@ -214,8 +228,36 @@ export function useForm<TInput extends object, TOutput = TInput>(
   }
 
   async function validateField(path: FieldPath<TInput>): Promise<FieldValidationResultDetail> {
+    const key = path as string;
+    if (!schema && !resolver) {
+      const validators = fieldValidators.get(key);
+      const messages: string[] = [];
+      if (validators) {
+        for (const validator of validators) {
+          const out = normalizeFieldResult(await validator(get(values, key), values as Record<string, unknown>));
+          if (out.length > 0)
+            messages.push(...out);
+        }
+      }
+      const prev = errorsMap.value;
+      const hadError = key in prev;
+      if (messages.length > 0) {
+        if (!shallowEqualArray(prev[key], messages))
+          errorsMap.value = { ...prev, [key]: messages };
+      }
+      else if (hadError) {
+        const next: FormErrors = {};
+        for (const k of Object.keys(prev)) {
+          if (k !== key)
+            next[k] = prev[k]!;
+        }
+        errorsMap.value = next;
+      }
+      return { valid: messages.length === 0, errors: messages };
+    }
+
     const result = await validate();
-    const fieldErrors = result.errors[path as string] ?? [];
+    const fieldErrors = result.errors[key] ?? EMPTY_ERRORS;
     return { valid: fieldErrors.length === 0, errors: fieldErrors };
   }
 
@@ -226,7 +268,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
   }
 
   function getErrors(path: FieldPath<TInput>): string[] {
-    return errorsMap.value[path as string] ?? [];
+    return errorsMap.value[path as string] ?? EMPTY_ERRORS;
   }
 
   function getError(path: FieldPath<TInput>): string | undefined {
@@ -238,7 +280,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
   }
 
   function isFieldTouched(path: FieldPath<TInput>): boolean {
-    return touchedMap[path as string] === true;
+    return touchedSet.has(path as string);
   }
 
   function isFieldValid(path: FieldPath<TInput>): boolean {
@@ -255,50 +297,71 @@ export function useForm<TInput extends object, TOutput = TInput>(
     set(values, path as string, value);
 
     if (setOptions?.shouldTouch) {
-      touchedMap[path as string] = true;
+      touchedSet.add(path as string);
       knownFields.add(path as string);
     }
 
     const should = setOptions?.shouldValidate ?? shouldValidate('value');
     if (should)
-      void validate();
+      void validateField(path);
   }
 
   function setValues(next: PartialDeep<TInput>, setOptions?: { merge?: boolean }): void {
     const merge = setOptions?.merge ?? true;
 
+    const nextObj = next as Record<string, unknown>;
     if (!merge) {
-      for (const key of Object.keys(values as object))
-        delete (values as Record<string, unknown>)[key];
+      for (const key of Object.keys(values as object)) {
+        if (!(key in nextObj))
+          delete (values as Record<string, unknown>)[key];
+      }
     }
 
-    deepAssign(values as Record<string, unknown>, next as Record<string, unknown>);
+    deepAssign(values as Record<string, unknown>, nextObj);
 
     if (shouldValidate('value'))
       void validate();
   }
 
   function setFieldError(path: FieldPath<TInput>, message: string | string[] | null): void {
+    const key = path as string;
+    const prev = errorsMap.value;
     if (message === null) {
-      delete errorsMap.value[path as string];
+      if (!(key in prev))
+        return;
+      const next: FormErrors = {};
+      for (const k of Object.keys(prev)) {
+        if (k !== key)
+          next[k] = prev[k]!;
+      }
+      errorsMap.value = next;
       return;
     }
 
-    errorsMap.value[path as string] = toArray(message);
+    const messages = toArray(message);
+    if (!shallowEqualArray(prev[key], messages))
+      errorsMap.value = { ...prev, [key]: messages };
   }
 
   function setErrors(next: FormErrors): void {
-    errorsMap.value = { ...next };
+    commitErrors({ ...next });
   }
 
   function setFieldTouched(path: FieldPath<TInput>, touched = true): void {
-    touchedMap[path as string] = touched;
+    if (touched)
+      touchedSet.add(path as string);
+    else
+      touchedSet.delete(path as string);
     knownFields.add(path as string);
   }
 
   function setTouched(touched = true): void {
+    if (!touched) {
+      touchedSet.clear();
+      return;
+    }
     for (const path of knownFields)
-      touchedMap[path] = touched;
+      touchedSet.add(path);
   }
 
   // ---- reset ------------------------------------------------------------
@@ -307,27 +370,32 @@ export function useForm<TInput extends object, TOutput = TInput>(
     if (state?.values !== undefined)
       initialSnapshot = cloneFnDefault(state.values);
 
-    for (const key of Object.keys(values as object))
-      delete (values as Record<string, unknown>)[key];
-    deepAssign(values as Record<string, unknown>, initialSnapshot as Record<string, unknown>);
+    const snapshot = initialSnapshot as Record<string, unknown>;
+    for (const key of Object.keys(values as object)) {
+      if (!(key in snapshot))
+        delete (values as Record<string, unknown>)[key];
+    }
+    deepAssign(values as Record<string, unknown>, snapshot);
 
-    errorsMap.value = state?.errors ? { ...state.errors } : {};
+    commitErrors(state?.errors ? { ...state.errors } : {});
 
-    for (const key of Object.keys(touchedMap))
-      delete touchedMap[key];
+    touchedSet.clear();
     if (state?.touched) {
-      for (const [key, value] of Object.entries(state.touched))
-        touchedMap[key] = value;
+      for (const [key, value] of Object.entries(state.touched)) {
+        if (value)
+          touchedSet.add(key);
+      }
     }
 
     submitCount.value = 0;
   }
 
   function resetField<P extends FieldPath<TInput>>(path: P, value?: FieldPathValue<TInput, P>): void {
-    const next = value !== undefined ? value : get(initialSnapshot, path as string);
-    set(values, path as string, cloneFnDefault(next));
-    delete errorsMap.value[path as string];
-    delete touchedMap[path as string];
+    const key = path as string;
+    const next = value !== undefined ? value : get(initialSnapshot, key);
+    set(values, key, cloneFnDefault(next));
+    setFieldError(path, null);
+    touchedSet.delete(key);
   }
 
   // ---- handlers ---------------------------------------------------------
@@ -349,7 +417,7 @@ export function useForm<TInput extends object, TOutput = TInput>(
         }
         else {
           for (const path of Object.keys(result.errors)) {
-            touchedMap[path] = true;
+            touchedSet.add(path);
             knownFields.add(path);
           }
           onInvalid?.(result.errors, event);
@@ -392,15 +460,23 @@ export function useForm<TInput extends object, TOutput = TInput>(
       if (mappedKey !== null)
         nextErrors[mappedKey] = errorsMap.value[key]!;
     }
-    errorsMap.value = nextErrors;
+    commitErrors(nextErrors);
 
-    const touchedEntries = Object.entries(touchedMap);
-    for (const key of Object.keys(touchedMap))
-      delete touchedMap[key];
-    for (const [key, value] of touchedEntries) {
-      const mappedKey = rewriteKey(key);
+    const touchedKeys = [...touchedSet];
+    let touchedChanged = false;
+    const remappedTouched: string[] = [];
+    for (let i = 0; i < touchedKeys.length; i++) {
+      const original = touchedKeys[i]!;
+      const mappedKey = rewriteKey(original);
+      if (mappedKey !== original)
+        touchedChanged = true;
       if (mappedKey !== null)
-        touchedMap[mappedKey] = value;
+        remappedTouched.push(mappedKey);
+    }
+    if (touchedChanged) {
+      touchedSet.clear();
+      for (let i = 0; i < remappedTouched.length; i++)
+        touchedSet.add(remappedTouched[i]!);
     }
   }
 
@@ -439,15 +515,23 @@ export function useForm<TInput extends object, TOutput = TInput>(
       set: value => setFieldValue(path, value, { shouldValidate: shouldValidate('value', fieldOptions?.validateOn) }),
     });
 
-    const props = computed<FieldBindingProps>(() => ({
-      name: path as string,
-      onBlur: () => {
-        touchedMap[path as string] = true;
-        if (shouldValidate('blur', fieldOptions?.validateOn))
-          void validate();
-      },
-      'aria-invalid': getErrors(path).length > 0 ? true : undefined,
-    }));
+    const onBlur = (): void => {
+      touchedSet.add(path as string);
+      if (shouldValidate('blur', fieldOptions?.validateOn))
+        void validateField(path);
+    };
+
+    const hasError = computed(() => getErrors(path).length > 0);
+    const props = computed<FieldBindingProps>((prev) => {
+      const invalid = hasError.value ? true : undefined;
+      if (prev && prev['aria-invalid'] === invalid)
+        return prev;
+      return {
+        name: path as string,
+        onBlur,
+        'aria-invalid': invalid,
+      };
+    });
 
     return [model as Ref<FieldPathValue<TInput, P>>, props];
   }

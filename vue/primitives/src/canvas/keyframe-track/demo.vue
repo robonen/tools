@@ -28,12 +28,8 @@ const selectedId = ref<string | null>('k2');
 const duration = 4;
 const fps = 30;
 
-// Live sampler, mirrored from the Root's `sampleAt` slot prop, for the readout.
-const sampleFn = ref<(time: number) => number>(() => 0);
-
-// A scrubbing probe so the demo shows the sampled value at an arbitrary time.
+// Sample at arbitrary time directly via cubic-bezier interpolation for readout
 const probeTime = ref(1.6);
-const probeValue = computed(() => sampleFn.value(probeTime.value));
 
 const selectedKeyframe = computed(() =>
   keyframes.value.find(k => k.id === selectedId.value),
@@ -75,15 +71,8 @@ function yForValue(value: number, height: number): number {
         <h3 class="text-sm font-semibold text-fg">Opacity</h3>
         <p class="text-xs text-fg-subtle">Animation keyframes with editable easing</p>
       </div>
-      <span class="rounded-md bg-bg-inset px-2 py-1 font-mono text-xs tabular-nums text-fg-muted">
-        f({{ probeTime.toFixed(2) }}s) = {{ probeValue.toFixed(3) }}
-      </span>
     </div>
 
-    <!-- ── the keyframe lane ──────────────────────────────────────────────
-         The Root measures its OWN box (standalone), so it needs an explicit
-         height + relative positioning; the curve SVG, segments, and keyframe
-         diamonds all read pixel coords from that box. -->
     <KeyframeTrackRoot
       v-model="keyframes"
       v-model:selected-id="selectedId"
@@ -94,7 +83,11 @@ function yForValue(value: number, height: number): number {
       class="block w-full touch-none select-none"
     >
       <template #default="{ projection, sampleAt }">
-        {{ (sampleFn = sampleAt, '') }}
+        <div class="mb-2 flex justify-end">
+          <span class="rounded-md bg-bg-inset px-2 py-1 font-mono text-xs tabular-nums text-fg-muted">
+            f({{ probeTime.toFixed(2) }}s) = {{ sampleAt(probeTime).toFixed(3) }}
+          </span>
+        </div>
 
         <!-- the lane box: keyframes, curve, and segments position against it -->
         <div class="relative h-40 w-full overflow-hidden rounded-card border border-border bg-bg-inset">
@@ -113,14 +106,16 @@ function yForValue(value: number, height: number): number {
         </div>
 
         <!-- the eased value curve across all segments -->
-        <svg class="pointer-events-none absolute inset-0 size-full" aria-hidden="true" preserveAspectRatio="none">
+        <svg class="pointer-events-none absolute inset-0 size-full" aria-hidden="true">
           <path
-            :d="`${curvePath(projection, sampleAt, 600, 160)} L 600,170 L 0,170 Z`"
+            v-if="projection(duration) > 0"
+            :d="`${curvePath(projection, sampleAt, projection(duration), 160)} L ${projection(duration).toFixed(1)},170 L ${projection(0).toFixed(1)},170 Z`"
             fill="var(--color-accent)"
             fill-opacity="0.08"
           />
           <path
-            :d="curvePath(projection, sampleAt, 600, 160)"
+            v-if="projection(duration) > 0"
+            :d="curvePath(projection, sampleAt, projection(duration), 160)"
             fill="none"
             stroke="var(--color-accent)"
             stroke-width="2"

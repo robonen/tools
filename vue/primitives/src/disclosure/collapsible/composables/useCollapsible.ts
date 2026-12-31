@@ -3,6 +3,7 @@ import type { MaybeRefOrGetter } from 'vue';
 import { useControllable, useId, useKeymap } from '@robonen/vue';
 import { computed, readonly, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, useElement } from '../../../core/parts';
 
@@ -140,10 +141,7 @@ export function useCollapsible(options: UseCollapsibleOptions = {}) {
       el.setAttribute('hidden', value);
   }, { flush: 'post' });
 
-  const native = computed(() => {
-    const el = triggerElement.el.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
-  });
+  const native = useNativeButton(triggerElement.el, options.nativeButton);
 
   const { resolve } = useKeymap<CollapsibleAction>({ Space: 'toggle', Enter: 'toggle' }, () => toValue(options.keymap));
 

@@ -85,10 +85,10 @@ function labelFor(value: string) {
             v-for="fruit in itemsFor(group)"
             :key="fruit.value"
             :value="fruit.value"
-            class="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-sm text-fg outline-none data-[highlighted]:bg-bg-subtle data-[state=checked]:text-accent data-[disabled]:opacity-50"
+            class="flex cursor-pointer items-center justify-between rounded-md px-2 py-1.5 text-sm text-fg outline-none data-[highlighted]:bg-bg-subtle data-[state=checked]:font-medium data-[disabled]:opacity-50"
           >
             <span>{{ fruit.label }}</span>
-            <ListboxItemIndicator class="text-accent">
+            <ListboxItemIndicator class="text-fg">
               <span aria-hidden="true">✓</span>
             </ListboxItemIndicator>
           </ListboxItem>

@@ -74,6 +74,7 @@ function duplicateNode(id: string) {
       :max-zoom="2.5"
       :snap-to-grid="true"
       :snap-grid="[16, 16]"
+      fit-view-on-mount
     >
       <!-- Group / subflow container -->
       <template #node-group="{ data, selected }">
@@ -89,7 +90,7 @@ function duplicateNode(id: string) {
       <!-- Input node -->
       <template #node-input="{ id, data, selected }">
         <div
-          class="relative flex min-w-[150px] flex-col rounded-lg border-l-4 border-l-success bg-bg px-4 py-2.5 shadow-sm transition"
+          class="relative flex min-w-[150px] flex-col rounded-lg border-l-4 border-l-emerald-500 bg-bg-elevated px-4 py-2.5 shadow-sm transition"
           :class="selected ? 'border border-accent ring-2 ring-ring' : 'border border-border'"
         >
           <span class="text-sm font-semibold text-fg">{{ info(data)?.label }}</span>
@@ -105,7 +106,7 @@ function duplicateNode(id: string) {
       <!-- Process node -->
       <template #node-process="{ id, data, selected }">
         <div
-          class="relative flex min-w-[140px] items-center justify-center rounded-lg bg-bg px-4 py-3 text-sm font-medium text-fg shadow-sm transition"
+          class="relative flex min-w-[140px] items-center justify-center rounded-lg bg-bg-elevated px-4 py-3 text-sm font-medium text-fg shadow-sm transition"
           :class="selected ? 'border border-accent ring-2 ring-ring' : 'border border-border'"
         >
           <FlowHandle type="target" position="left" class="flow-handle" />
@@ -121,7 +122,7 @@ function duplicateNode(id: string) {
       <!-- Output node -->
       <template #node-output="{ data, selected }">
         <div
-          class="relative flex min-w-[150px] flex-col rounded-lg border-r-4 border-r-accent bg-bg px-4 py-2.5 shadow-sm transition"
+          class="relative flex min-w-[150px] flex-col rounded-lg border-r-4 border-r-accent bg-bg-elevated px-4 py-2.5 shadow-sm transition"
           :class="selected ? 'border border-accent ring-2 ring-ring' : 'border border-border'"
         >
           <span class="text-sm font-semibold text-fg">{{ info(data)?.label }}</span>
@@ -167,12 +168,12 @@ function duplicateNode(id: string) {
   width: 11px;
   height: 11px;
   border-radius: 9999px;
-  background: var(--ui-accent, #6366f1);
-  border: 2px solid var(--ui-bg, #fff);
-  box-shadow: 0 0 0 1px var(--ui-border, #cbd5e1);
+  background: var(--accent);
+  border: 2px solid var(--bg-elevated);
+  box-shadow: 0 0 0 1px var(--border-strong);
 }
 :deep(.flow-handle[data-handletype='target']) {
-  background: var(--ui-bg, #fff);
+  background: var(--bg-elevated);
 }
 
 :deep(.flow-toolbar) {
@@ -180,32 +181,32 @@ function duplicateNode(id: string) {
   gap: 4px;
   padding: 4px;
   border-radius: 8px;
-  border: 1px solid var(--ui-border, #cbd5e1);
-  background: var(--ui-bg, #fff);
-  box-shadow: 0 4px 12px rgb(0 0 0 / 0.12);
+  border: 1px solid var(--border);
+  background: var(--bg-elevated);
+  box-shadow: 0 4px 12px rgb(0 0 0 / 0.16);
 }
 :deep(.flow-tool-btn) {
   font-size: 12px;
   padding: 2px 8px;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--ui-fg, #0f172a);
+  color: var(--fg);
 }
 :deep(.flow-tool-btn:hover) {
-  background: var(--ui-bg-inset, #f1f5f9);
+  background: var(--bg-inset);
 }
 :deep(.flow-tool-btn--danger:hover) {
-  background: color-mix(in oklch, var(--ui-danger, #ef4444) 14%, transparent);
-  color: var(--ui-danger, #ef4444);
+  background: color-mix(in oklch, #ef4444 16%, transparent);
+  color: #ef4444;
 }
 
 :deep([data-flow-edge-path]),
 .edge-base {
-  stroke: var(--ui-border, #94a3b8);
+  stroke: var(--border-strong);
   stroke-width: 1.5;
 }
 :deep([data-flow-edge][data-selected] [data-flow-edge-path]) {
-  stroke: var(--ui-accent, #6366f1);
+  stroke: var(--accent);
   stroke-width: 2;
 }
 :deep([data-flow-edge][data-animated] [data-flow-edge-path]) {
@@ -225,19 +226,19 @@ function duplicateNode(id: string) {
   font-size: 11px;
   font-weight: 500;
   white-space: nowrap;
-  color: var(--ui-fg-muted, #64748b);
-  background: var(--ui-bg, #fff);
-  border: 1px solid var(--ui-border, #cbd5e1);
+  color: var(--fg-muted);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
 }
 
 :deep([data-flow-connection-line] path) {
-  stroke: var(--ui-accent, #6366f1);
+  stroke: var(--accent);
   stroke-width: 2;
   stroke-dasharray: 4 4;
 }
 :deep([data-flow-selection-rect]) {
-  border: 1px solid var(--ui-accent, #6366f1);
-  background: color-mix(in oklch, var(--ui-accent, #6366f1) 12%, transparent);
+  border: 1px solid var(--border-strong);
+  background: var(--accent-subtle);
 }
 
 :deep([data-flow-control]) {
@@ -247,10 +248,10 @@ function duplicateNode(id: string) {
   height: 1.75rem;
   border-radius: 0.375rem;
   cursor: pointer;
-  color: var(--ui-fg, #0f172a);
+  color: var(--fg);
 }
 :deep([data-flow-control]:hover) {
-  background: var(--ui-bg-inset, #f1f5f9);
+  background: var(--bg-inset);
 }
 
 .panel-btn {
@@ -259,23 +260,22 @@ function duplicateNode(id: string) {
   font-weight: 500;
   border-radius: 6px;
   cursor: pointer;
-  color: var(--ui-fg, #0f172a);
-  background: var(--ui-bg, #fff);
-  border: 1px solid var(--ui-border, #cbd5e1);
-  box-shadow: 0 1px 2px rgb(0 0 0 / 0.06);
+  color: var(--fg);
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
 }
 .panel-btn:hover {
-  background: var(--ui-bg-inset, #f1f5f9);
+  background: var(--bg-inset);
 }
 
 :deep([data-flow-minimap-node]) {
-  fill: var(--ui-fg-subtle, #94a3b8);
+  fill: var(--fg-subtle);
 }
 :deep([data-flow-minimap-node][data-selected]) {
-  fill: var(--ui-accent, #6366f1);
+  fill: var(--accent);
 }
 :deep([data-flow-minimap-mask]) {
-  stroke: var(--ui-accent, #6366f1);
-  fill: color-mix(in oklch, var(--ui-accent, #6366f1) 8%, transparent);
+  stroke: var(--border-strong);
+  fill: var(--accent-subtle);
 }
 </style>

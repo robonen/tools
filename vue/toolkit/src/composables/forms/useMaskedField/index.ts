@@ -1,5 +1,6 @@
 import { computed, watch } from 'vue';
 import type { MaybeRefOrGetter } from 'vue';
+import { shallowEqualRecord } from '@robonen/stdlib';
 import { useField } from '../useField';
 import { useMaskedInput } from '../useMaskedInput';
 import type { UseMaskedFieldOptions, UseMaskedFieldReturn } from './types';
@@ -57,7 +58,10 @@ export function useMaskedField<T = string>(
     { immediate: true, flush: 'post' },
   );
 
-  const bind = computed<Record<string, unknown>>(() => ({ ...field.attrs.value, ...mask.bind }));
+  const bind = computed<Record<string, unknown>>((prev) => {
+    const next: Record<string, unknown> = { ...field.attrs.value, ...mask.bind };
+    return shallowEqualRecord(prev, next) ? prev! : next;
+  });
 
   return {
     ...field,

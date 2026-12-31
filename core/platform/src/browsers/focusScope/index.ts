@@ -1,3 +1,5 @@
+import { getOwnerDocument } from '../dom';
+
 export type FocusableTarget = HTMLElement | { focus: () => void };
 
 export const AUTOFOCUS_ON_MOUNT = 'focusScope.autoFocusOnMount';
@@ -80,8 +82,9 @@ export function focusFirst(candidates: HTMLElement[], { select = false } = {}): 
  */
 export function getTabbableCandidates(container: HTMLElement): HTMLElement[] {
   const nodes: HTMLElement[] = [];
+  const doc = getOwnerDocument(container) ?? document;
 
-  const walker = document.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, {
+  const walker = doc.createTreeWalker(container, NodeFilter.SHOW_ELEMENT, {
     acceptNode: (node: HTMLElement) => {
       const isHiddenInput = node.tagName === 'INPUT' && (node as HTMLInputElement).type === 'hidden';
 

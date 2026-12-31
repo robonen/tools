@@ -2,8 +2,9 @@ import type { KeymapOverrides } from '@robonen/vue';
 import type { MaybeRefOrGetter, ShallowRef } from 'vue';
 import type { UseScrollAreaReturn } from './useScrollArea';
 import type { ScrollAreaOrientation, ScrollAreaSizes, ScrollAreaType } from './utils';
+import { capturePointer, getOwnerDocument, releasePointer } from '@robonen/platform/browsers';
 import { clamp, debounce } from '@robonen/stdlib';
-import { useKeymap } from '@robonen/vue';
+import { useEventListener, useKeymap, useResizeObserver, useTimeoutFn } from '@robonen/vue';
 import { computed, onScopeDispose, readonly, shallowRef, toValue, watch, watchEffect } from 'vue';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, useElement } from '../../../core/parts';
@@ -63,7 +64,7 @@ export function useScrollAreaViewport(options: UseScrollAreaViewportOptions) {
     if (!el)
       return;
 
-    const doc = el.ownerDocument?.head ? el.ownerDocument : globalThis.document;
+    const doc = getOwnerDocument(el);
     if (!doc?.head)
       return;
 
@@ -205,21 +206,22 @@ export function useScrollAreaScrollbar(options: UseScrollAreaScrollbarOptions) {
   let savedPointerEvents = '';
   let savedScrollBehavior = '';
   let isDragging = false;
-  let hideTimer: ReturnType<typeof setTimeout> | null = null;
+  let pendingHideCallback: (() => void) | undefined;
+  const hideTimer = useTimeoutFn(() => {
+    const fn = pendingHideCallback;
+    pendingHideCallback = undefined;
+    fn?.();
+  }, () => scrollArea.scrollHideDelay.value, { immediate: false });
 
   function clearHideTimer(): void {
-    if (hideTimer !== null) {
-      globalThis.clearTimeout(hideTimer);
-      hideTimer = null;
-    }
+    pendingHideCallback = undefined;
+    hideTimer.stop();
   }
 
   function scheduleHide(fn: () => void): void {
     clearHideTimer();
-    hideTimer = globalThis.setTimeout(() => {
-      hideTimer = null;
-      fn();
-    }, scrollArea.scrollHideDelay.value);
+    pendingHideCallback = fn;
+    hideTimer.start();
   }
 
   // Register axis enabled state on root
@@ -361,93 +363,76 @@ export function useScrollAreaScrollbar(options: UseScrollAreaScrollbarOptions) {
   }, 100);
 
   // Observe viewport & content sizes + native viewport scroll
-  watch(
-    [() => scrollArea.viewport.value, () => scrollArea.content.value, isHorizontal],
-    ([vp, co, horiz], _prev, onCleanup) => {
+  let prevAxisPos = 0;
+
+  useResizeObserver(() => [scrollArea.viewport.value, scrollArea.content.value, element.el.value], measureDebounced);
+
+  useEventListener(
+    () => scrollArea.viewport.value ?? undefined,
+    'scroll',
+    () => {
+      const vp = scrollArea.viewport.value;
       if (!vp)
         return;
+      const nextPos = isHorizontal.value ? vp.scrollLeft : vp.scrollTop;
+      const moved = nextPos !== prevAxisPos;
+      prevAxisPos = nextPos;
+      syncScroll();
 
-      let prevAxisPos = horiz ? vp.scrollLeft : vp.scrollTop;
-
-      const onViewportScroll = () => {
-        const nextPos = horiz ? vp.scrollLeft : vp.scrollTop;
-        const moved = nextPos !== prevAxisPos;
-        prevAxisPos = nextPos;
-        syncScroll();
-
-        if (moved) {
-          const mode = effectiveType.value;
-          if (mode === 'scroll') {
-            clearHideTimer();
-            if (scrollState.value !== 'interacting')
-              scrollState.value = 'scrolling';
-            debouncedScrollEnd();
-          }
-          else if (mode === 'glimpse') {
-            dispatchGlimpse('SCROLL');
-            debouncedScrollEnd();
-          }
+      if (moved) {
+        const mode = effectiveType.value;
+        if (mode === 'scroll') {
+          clearHideTimer();
+          if (scrollState.value !== 'interacting')
+            scrollState.value = 'scrolling';
+          debouncedScrollEnd();
         }
-      };
-
-      vp.addEventListener('scroll', onViewportScroll, { passive: true });
-
-      let ro: ResizeObserver | null = null;
-      if (typeof ResizeObserver !== 'undefined') {
-        ro = new ResizeObserver(measureDebounced);
-        ro.observe(vp);
-        if (co)
-          ro.observe(co);
+        else if (mode === 'glimpse') {
+          dispatchGlimpse('SCROLL');
+          debouncedScrollEnd();
+        }
       }
+    },
+    { passive: true },
+  );
 
+  watch(
+    [() => scrollArea.viewport.value, () => scrollArea.content.value, isHorizontal],
+    ([vp, _co, horiz]) => {
+      if (!vp)
+        return;
+      prevAxisPos = horiz ? vp.scrollLeft : vp.scrollTop;
       measure();
-
-      onCleanup(() => {
-        vp.removeEventListener('scroll', onViewportScroll);
-        ro?.disconnect();
-      });
     },
     { immediate: true, flush: 'post' },
   );
 
   // Hover & glimpse pointer listeners on the root element (only attached for those modes)
-  watch(
-    [() => scrollArea.element.value, effectiveType],
-    ([rootEl, mode], _prev, onCleanup) => {
-      if (!rootEl || (mode !== 'hover' && mode !== 'glimpse'))
-        return;
+  const pointerRoot = computed(() => {
+    const mode = effectiveType.value;
+    return mode === 'hover' || mode === 'glimpse' ? scrollArea.element.value ?? undefined : undefined;
+  });
 
-      const onRootEnter = () => {
-        if (mode === 'hover') {
-          clearHideTimer();
-          hoverVisible.value = true;
-        }
-        else {
-          dispatchGlimpse('POINTER_ENTER');
-        }
-      };
+  useEventListener(pointerRoot, 'pointerenter', () => {
+    if (effectiveType.value === 'hover') {
+      clearHideTimer();
+      hoverVisible.value = true;
+    }
+    else {
+      dispatchGlimpse('POINTER_ENTER');
+    }
+  });
 
-      const onRootLeave = () => {
-        if (mode === 'hover') {
-          scheduleHide(() => {
-            hoverVisible.value = false;
-          });
-        }
-        else {
-          dispatchGlimpse('POINTER_LEAVE');
-        }
-      };
-
-      rootEl.addEventListener('pointerenter', onRootEnter);
-      rootEl.addEventListener('pointerleave', onRootLeave);
-
-      onCleanup(() => {
-        rootEl.removeEventListener('pointerenter', onRootEnter);
-        rootEl.removeEventListener('pointerleave', onRootLeave);
+  useEventListener(pointerRoot, 'pointerleave', () => {
+    if (effectiveType.value === 'hover') {
+      scheduleHide(() => {
+        hoverVisible.value = false;
       });
-    },
-    { immediate: true, flush: 'post' },
-  );
+    }
+    else {
+      dispatchGlimpse('POINTER_LEAVE');
+    }
+  });
 
   function onWheel(event: WheelEvent): void {
     const sb = element.el.value;
@@ -472,7 +457,9 @@ export function useScrollAreaScrollbar(options: UseScrollAreaScrollbarOptions) {
     }
   }
 
-  // Register live scrollbar element on root + observe track resize + attach non-passive wheel
+  // Register live scrollbar element on root + attach non-passive wheel
+  useEventListener(() => element.el.value ?? undefined, 'wheel', onWheel, { passive: false });
+
   watch(
     [element.el, isHorizontal],
     ([sb, horiz], _prev, onCleanup) => {
@@ -484,19 +471,9 @@ export function useScrollAreaScrollbar(options: UseScrollAreaScrollbarOptions) {
       if (!sb)
         return;
 
-      sb.addEventListener('wheel', onWheel, { passive: false });
-
-      let sbRo: ResizeObserver | null = null;
-      if (typeof ResizeObserver !== 'undefined') {
-        sbRo = new ResizeObserver(measureDebounced);
-        sbRo.observe(sb);
-      }
-
       measure();
 
       onCleanup(() => {
-        sb.removeEventListener('wheel', onWheel);
-        sbRo?.disconnect();
         if (horiz && scrollArea.scrollbarX.value === sb)
           scrollArea.setScrollbarXElement(null);
         else if (!horiz && scrollArea.scrollbarY.value === sb)
@@ -512,7 +489,7 @@ export function useScrollAreaScrollbar(options: UseScrollAreaScrollbarOptions) {
     isDragging = false;
     dragRect.value = null;
     pointerOffset.value = 0;
-    const doc = element.el.value?.ownerDocument ?? globalThis.document;
+    const doc = getOwnerDocument(element.el.value);
     if (doc?.body)
       doc.body.style.webkitUserSelect = savedUserSelect;
     const vp = scrollArea.viewport.value;
@@ -538,12 +515,11 @@ export function useScrollAreaScrollbar(options: UseScrollAreaScrollbarOptions) {
   function onPointerDown(event: PointerEvent): void {
     if (event.defaultPrevented || event.button !== 0)
       return;
-    const target = event.target as HTMLElement | null;
-    target?.setPointerCapture?.(event.pointerId);
+    capturePointer(event.target as Element | null, event.pointerId);
     dragRect.value = element.el.value?.getBoundingClientRect() ?? null;
     isDragging = true;
 
-    const doc = element.el.value?.ownerDocument ?? globalThis.document;
+    const doc = getOwnerDocument(element.el.value);
     if (doc?.body) {
       savedUserSelect = doc.body.style.webkitUserSelect;
       doc.body.style.webkitUserSelect = 'none';
@@ -565,9 +541,7 @@ export function useScrollAreaScrollbar(options: UseScrollAreaScrollbarOptions) {
   }
 
   function onPointerUp(event: PointerEvent): void {
-    const target = event.target as HTMLElement | null;
-    if (target?.hasPointerCapture?.(event.pointerId))
-      target.releasePointerCapture(event.pointerId);
+    releasePointer(event.target as Element | null, event.pointerId);
     restoreDragStyles();
   }
 

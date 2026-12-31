@@ -1,9 +1,13 @@
 import type { Point } from '@robonen/stdlib';
+import { normalizeAngle, pointToAngle, rotatePoint, shortestAngleDelta } from '@robonen/stdlib';
 
 export type { Point };
-
-const TAU = Math.PI * 2;
-const DEG_TO_RAD = TAU / 360;
+export {
+  normalizeAngle as normalizeRotation,
+  pointToAngle as pointerAngle,
+  rotatePoint,
+  shortestAngleDelta,
+};
 
 export interface TransformBoxValue {
   x: number;
@@ -46,18 +50,6 @@ export function handleAxes(position: TransformBoxHandlePosition): HandleAxes {
 
 export function handleLabel(position: TransformBoxHandlePosition): string {
   return `Resize ${position}`;
-}
-
-export function rotatePoint(point: Point, angleDeg: number, origin: Point = { x: 0, y: 0 }): Point {
-  const rad = angleDeg * DEG_TO_RAD;
-  const cos = Math.cos(rad);
-  const sin = Math.sin(rad);
-  const dx = point.x - origin.x;
-  const dy = point.y - origin.y;
-  return {
-    x: origin.x + dx * cos - dy * sin,
-    y: origin.y + dx * sin + dy * cos,
-  };
 }
 
 export function rotateVector(vec: Point, angleDeg: number): Point {
@@ -232,40 +224,14 @@ export function moveBox(box: TransformBoxValue, delta: Point): TransformBoxValue
   return { ...box, x: box.x + delta.x, y: box.y + delta.y };
 }
 
-export function pointerAngle(point: Point, center: Point): number {
-  const dx = point.x - center.x;
-  const dy = point.y - center.y;
-  if (dx === 0 && dy === 0)
-    return 0;
-  const rad = Math.atan2(dx, -dy);
-  let deg = rad * (360 / TAU);
-  if (deg < 0)
-    deg += 360;
-  return deg;
-}
-
-export function shortestAngleDelta(from: number, to: number): number {
-  let d = (to - from) % 360;
-  if (d > 180)
-    d -= 360;
-  else if (d <= -180)
-    d += 360;
-  return d;
-}
-
 export function rotationFromPointer(
   point: Point,
   pivotWorld: Point,
   startPointerAngle: number,
   startRotation: number,
 ): number {
-  const current = pointerAngle(point, pivotWorld);
+  const current = pointToAngle(point, pivotWorld);
   return startRotation + shortestAngleDelta(startPointerAngle, current);
-}
-
-export function normalizeRotation(deg: number): number {
-  const r = deg % 360;
-  return r < 0 ? r + 360 : r;
 }
 
 export function snapRotation(deg: number, increment: number): number {
@@ -282,7 +248,7 @@ export function decomposeTransform(box: TransformBoxValue): {
 } {
   const norm = constrainRect(box, 0, 0);
   const center = { x: norm.x + norm.width / 2, y: norm.y + norm.height / 2 };
-  const rotation = normalizeRotation(box.rotation);
+  const rotation = normalizeAngle(box.rotation);
 
   const tl = rotatePoint({ x: norm.x, y: norm.y }, box.rotation, center);
   const tr = rotatePoint({ x: norm.x + norm.width, y: norm.y }, box.rotation, center);

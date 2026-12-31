@@ -1,6 +1,7 @@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseMenubarMenuReturn } from './useMenubarMenu';
 import { computed, shallowRef, toValue } from 'vue';
+import { useNativeButton } from '../../../core/behaviors/useNativeButton';
 import { definePart, mergeParts } from '../../../core/parts';
 import { usePopperAnchor } from '../../../overlays/popper/composables/usePopperAnchor';
 
@@ -38,10 +39,7 @@ export function useMenubarTrigger(options: UseMenubarTriggerOptions) {
     disabled: () => disabled.value,
   });
 
-  const native = computed(() => {
-    const el = menu.triggerElement.value;
-    return el ? el.tagName === 'BUTTON' : toValue(options.nativeButton) !== false;
-  });
+  const native = useNativeButton(menu.triggerElement, options.nativeButton);
 
   let lastPointerX = -1;
   let lastPointerY = -1;

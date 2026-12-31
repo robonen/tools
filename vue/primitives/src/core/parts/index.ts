@@ -1,3 +1,4 @@
+export { combineRefs } from '@robonen/vue';
 export { definePart, useElement } from './definePart';
 export { mergeOntoElement } from './mergeOntoElement';
 export { mergeParts } from './mergeParts';

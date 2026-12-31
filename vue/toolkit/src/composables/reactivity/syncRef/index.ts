@@ -4,24 +4,37 @@ import { watchIgnorable } from '@/composables/watch/watchIgnorable';
 
 export type SyncRefDirection = 'ltr' | 'rtl' | 'both';
 
+type Equal<A, B> = [A] extends [B] ? ([B] extends [A] ? true : false) : false;
+
+type LtrTransform<L, R> = [L] extends [R]
+  ? { ltr?: (left: L) => R }
+  : { ltr: (left: L) => R };
+
+type RtlTransform<L, R> = [R] extends [L]
+  ? { rtl?: (right: R) => L }
+  : { rtl: (right: R) => L };
+
 /**
  * Conversion functions used when the two refs hold different value types.
  *
- * - `ltr` maps a left value to a right value (used when the left ref changes).
- * - `rtl` maps a right value to a left value (used when the right ref changes).
+ * - `ltr` maps a left value to a right value (required for `ltr`/`both` when `L` is not assignable to `R`).
+ * - `rtl` maps a right value to a left value (required for `rtl`/`both` when `R` is not assignable to `L`).
  */
-export interface SyncRefTransform<L, R> {
-  /**
-   * Transform a left value into a right value. Required for `ltr`/`both` when `L !== R`.
-   */
-  ltr?: (left: L) => R;
-  /**
-   * Transform a right value into a left value. Required for `rtl`/`both` when `L !== R`.
-   */
-  rtl?: (right: R) => L;
-}
+export type SyncRefTransform<L, R, D extends SyncRefDirection = 'both'>
+  = [D] extends ['ltr']
+    ? LtrTransform<L, R> & { rtl?: (right: R) => L }
+    : [D] extends ['rtl']
+        ? RtlTransform<L, R> & { ltr?: (left: L) => R }
+        : LtrTransform<L, R> & RtlTransform<L, R>;
 
-export interface SyncRefOptions<L, R> extends ConfigurableFlush {
+type RequiresTransform<L, R, D extends SyncRefDirection>
+  = [D] extends ['ltr']
+    ? ([L] extends [R] ? false : true)
+    : [D] extends ['rtl']
+        ? ([R] extends [L] ? false : true)
+        : Equal<L, R> extends true ? false : true;
+
+export interface SyncRefBaseOptions<D extends SyncRefDirection = 'both'> extends ConfigurableFlush {
   /**
    * Watch the refs deeply.
    *
@@ -43,13 +56,26 @@ export interface SyncRefOptions<L, R> extends ConfigurableFlush {
    *
    * @default 'both'
    */
-  direction?: SyncRefDirection;
-  /**
-   * Conversion functions to apply when the refs hold different value types.
-   * Provide `ltr` and/or `rtl` matching the active {@link SyncRefOptions.direction}.
-   */
-  transform?: SyncRefTransform<L, R>;
+  direction?: D;
 }
+
+export type SyncRefOptions<L, R, D extends SyncRefDirection = 'both'>
+  = SyncRefBaseOptions<D> & (
+    RequiresTransform<L, R, D> extends true
+      ? {
+          /**
+           * Conversion functions to apply because the refs hold incompatible value types
+           * for the active {@link SyncRefBaseOptions.direction}.
+           */
+          transform: SyncRefTransform<L, R, D>;
+        }
+      : {
+          /**
+           * Optional conversion functions to map values between the two refs.
+           */
+          transform?: SyncRefTransform<L, R, D>;
+        }
+  );
 
 export interface SyncRefReturn {
   /**
@@ -65,11 +91,11 @@ const runDirect: IgnoredUpdater = updater => updater();
 /**
  * @name syncRef
  * @category Reactivity
- * @description Keeps two refs in sync (two-way by default, or one-way via `direction`), with optional value transforms.
+ * @description Keeps two refs in sync (two-way by default, or one-way via `direction`), with type-safe value transforms.
  *
  * @param {Ref<L>} left The left ref to synchronize
  * @param {Ref<R>} right The right ref to synchronize
- * @param {SyncRefOptions<L, R>} [options={}] `direction`, `transform`, `immediate`, `flush`, and `deep`
+ * @param {SyncRefOptions<L, R, D>} [options={}] `direction`, `transform`, `immediate`, `flush`, and `deep`
  * @returns {SyncRefReturn} `{ stop }` to tear down the synchronization
  *
  * @example
@@ -91,11 +117,16 @@ const runDirect: IgnoredUpdater = updater => updater();
  *
  * @since 0.0.14
  */
-export function syncRef<L, R = L>(
+export function syncRef<L, R = L, D extends SyncRefDirection = 'both'>(
   left: Ref<L>,
   right: Ref<R>,
-  options: SyncRefOptions<L, R> = {},
+  ...args: Equal<L, R> extends true
+    ? [options?: SyncRefOptions<L, R, D>]
+    : [options: SyncRefOptions<L, R, D>]
 ): SyncRefReturn {
+  const options = (args[0] ?? {}) as SyncRefBaseOptions<SyncRefDirection> & {
+    transform?: { ltr?: (left: L) => R; rtl?: (right: R) => L };
+  };
   const {
     flush = 'sync',
     deep = false,

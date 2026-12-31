@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import { ref, useTemplateRef } from 'vue';
+import { onMounted, ref, useTemplateRef } from 'vue';
 import { unrefElement } from './index';
 
 const boxRef = useTemplateRef<HTMLElement>('box');
-const width = ref(280);
+const width = ref(260);
 const tag = ref('—');
 const rect = ref<{ w: number; h: number } | null>(null);
 
@@ -18,16 +18,18 @@ function measure() {
   const { width: w, height: h } = el.getBoundingClientRect();
   rect.value = { w: Math.round(w), h: Math.round(h) };
 }
+
+onMounted(measure);
 </script>
 
 <template>
   <div class="demo-stack max-w-sm">
     <div
       ref="box"
-      class="flex items-center justify-center rounded-xl border border-dashed border-border-strong bg-bg-inset py-8 text-sm font-medium text-fg-muted transition-[width] duration-300 ease-out"
+      class="flex max-w-full items-center justify-center rounded-xl border border-dashed border-border-strong bg-bg-inset py-7 text-sm font-medium text-fg-muted"
       :style="{ width: `${width}px` }"
     >
-      Target element
+      Target element ({{ width }}px)
     </div>
 
     <label class="flex flex-col gap-1.5">
@@ -38,13 +40,15 @@ function measure() {
       <input
         v-model.number="width"
         type="range"
-        min="120"
+        min="140"
         max="340"
-        class="w-full accent-accent"
+        class="w-full cursor-pointer accent-accent"
+        @input="measure"
       >
     </label>
 
     <button
+      type="button"
       class="demo-btn-primary"
       @click="measure"
     >

@@ -45,7 +45,9 @@ export default defineNuxtModule({
       '@robonen/encoding': 'core/encoding/src',
       '@robonen/crdt': 'core/crdt/src',
       '@robonen/writekit': 'vue/writekit/src',
+      '@robonen/primitives/agent': 'vue/primitives/src/core/agent',
       '@robonen/primitives': 'vue/primitives/src',
+      '@robonen/vue-verify': 'vue/verify/src',
       '@robonen/vue': vueSrc,
     };
 

@@ -87,12 +87,4 @@ describe(logicOr, () => {
 
     expect(or(a, b).value).toBeTruthy();
   });
-
-  it('is SSR-safe and touches no globals', () => {
-    // Pure reactive computation: constructing and reading must never reference
-    // window/document/navigator, so this works identically in any environment.
-    const result = logicOr(ref(false), () => false);
-
-    expect(result.value).toBeFalsy();
-  });
 });

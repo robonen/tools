@@ -1,5 +1,5 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
-import { readonly, ref, toValue } from 'vue';
+import { readonly, shallowRef, toValue } from 'vue';
 import type { Point, SnapPriority, SnapResult1D, SnapResult2D, SnapTarget } from './types';
 import { findNearestTarget, isExcluded, isSameTarget } from './snap';
 
@@ -75,8 +75,8 @@ export interface UseSnappingReturn {
  * not flicker between adjacent targets.
  */
 export function useSnapping(options: SnappingOptions = {}): UseSnappingReturn {
-  const isSnappedRef = ref(false);
-  const activeTargetsRef = ref<SnapTarget[]>([]);
+  const isSnappedRef = shallowRef(false);
+  const activeTargetsRef = shallowRef<SnapTarget[]>([]);
 
   // The target each axis is locked to powers the hysteresis stickiness across
   // calls. The target itself, not its id: a rect's edges share their rect's id.

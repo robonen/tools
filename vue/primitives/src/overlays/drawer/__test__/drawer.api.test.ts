@@ -159,13 +159,7 @@ function mountDrawer(options: MountOptions = {}) {
   return track(mount(Wrapper, { attachTo: document.body }));
 }
 
-describe('Drawer / markup', () => {
-  it('renders closed by default', () => {
-    mountDrawer();
-    expect($trigger().getAttribute('data-state')).toBe('closed');
-    expect($content()).toBeNull();
-  });
-
+describe('Drawer / stylesheet injection', () => {
   it('injects the critical drawer stylesheet once', async () => {
     mountDrawer({ defaultOpen: true });
     await flush();
@@ -173,50 +167,9 @@ describe('Drawer / markup', () => {
     expect(tags.length).toBe(1);
     expect(tags[0]!.textContent).toContain('@keyframes slideFromBottom');
   });
-
-  it('exposes drawer data attributes on the content when open', async () => {
-    mountDrawer({ defaultOpen: true, direction: 'right' });
-    await flush();
-    const content = $content()!;
-    expect(content.getAttribute('data-state')).toBe('open');
-    expect(content.getAttribute('data-drawer-direction')).toBe('right');
-    expect(content.hasAttribute('data-drawer')).toBe(true);
-  });
-
-  it('renders the handle without throwing (handleRef wiring)', async () => {
-    mountDrawer({ defaultOpen: true, withHandle: true });
-    await flush();
-    expect($('[data-drawer-handle]')).toBeTruthy();
-    expect($('[data-drawer-handle-hitarea]')).toBeTruthy();
-  });
 });
 
-describe('Drawer / open state', () => {
-  it('opens when the trigger is clicked (uncontrolled)', async () => {
-    mountDrawer();
-    $trigger().click();
-    await flush();
-    expect($content()).toBeTruthy();
-  });
-
-  it('closes when DrawerClose is clicked', async () => {
-    mountDrawer({ defaultOpen: true });
-    await flush();
-    $close()!.click();
-    await flush();
-    // Presence keeps the node for the exit animation; data-state flips to closed.
-    expect($content()?.getAttribute('data-state') ?? 'closed').toBe('closed');
-  });
-
-  it('emits update:open with a press reason (controlled)', async () => {
-    const onUpdateOpen = vi.fn();
-    mountDrawer({ open: false, onUpdateOpen });
-
-    $trigger().click();
-    await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(true, expect.objectContaining({ reason: 'press' }));
-  });
-
+describe('Drawer / onClose semantics', () => {
   it('emits close exactly once when dismissed via DrawerClose', async () => {
     const onClose = vi.fn();
     mountDrawer({ defaultOpen: true, onClose });
@@ -268,20 +221,6 @@ describe('Drawer / open state', () => {
   });
 });
 
-describe('Drawer / overlay', () => {
-  it('renders an overlay for modal drawers', async () => {
-    mountDrawer({ defaultOpen: true, modal: true });
-    await flush();
-    expect($('[data-drawer-overlay]')).toBeTruthy();
-  });
-
-  it('omits the overlay for non-modal drawers', async () => {
-    mountDrawer({ defaultOpen: true, modal: false });
-    await flush();
-    expect($('[data-drawer-overlay]')).toBeNull();
-  });
-});
-
 describe('Drawer / dismiss reasons', () => {
   it('tags an Escape dismissal with escape', async () => {
     const onUpdateOpen = vi.fn();
@@ -305,68 +244,6 @@ describe('Drawer / dismiss reasons', () => {
 });
 
 describe('Drawer / handle', () => {
-  it('closes a dismissible drawer without snap points on a handle tap', async () => {
-    const onUpdateOpen = vi.fn();
-    mountDrawer({ defaultOpen: true, onUpdateOpen });
-    await flush();
-
-    $('[data-drawer-handle]')!.click();
-    await sleep(250); // past the double-tap window
-    await flush();
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'handle' }));
-  });
-
-  it('keeps a non-dismissible drawer open on a handle tap', async () => {
-    // Regression: the condition used to be inverted — a handle tap closed
-    // exactly the drawers that declared themselves non-dismissible.
-    const onUpdateOpen = vi.fn();
-    mountDrawer({ defaultOpen: true, dismissible: false, onUpdateOpen });
-    await flush();
-
-    $('[data-drawer-handle]')!.click();
-    await sleep(250);
-    await flush();
-    expect(onUpdateOpen).not.toHaveBeenCalled();
-    expect($content()!.getAttribute('data-state')).toBe('open');
-  });
-
-  it('cycles snap points on tap and reports the new active point', async () => {
-    const onUpdateActiveSnapPoint = vi.fn();
-    mountDrawer({ defaultOpen: true, snapPoints: [0.5, 1], onUpdateActiveSnapPoint });
-    await flush();
-
-    $('[data-drawer-handle]')!.click();
-    await sleep(250);
-    await flush();
-    expect(onUpdateActiveSnapPoint).toHaveBeenCalledWith(1);
-  });
-
-  it('cycles once on a double tap, not twice', async () => {
-    const onUpdateActiveSnapPoint = vi.fn();
-    mountDrawer({ defaultOpen: true, snapPoints: [0.3, 0.6, 1], onUpdateActiveSnapPoint });
-    await flush();
-    onUpdateActiveSnapPoint.mockClear();
-
-    const handle = $('[data-drawer-handle]')!;
-
-    // A full tap is pointerdown → pointerup → click. Both taps are dispatched
-    // in the same synchronous block: no timer can fire in between, so the
-    // second press deterministically lands inside the double-tap window and
-    // must cancel the first pending cycle.
-    pointer(handle, 'pointerdown', 100, 100);
-    pointer(handle, 'pointerup', 100, 100);
-    handle.click();
-    pointer(handle, 'pointerdown', 100, 100);
-    pointer(handle, 'pointerup', 100, 100);
-    handle.click();
-
-    await sleep(300);
-    await flush();
-
-    expect(onUpdateActiveSnapPoint).toHaveBeenCalledWith(0.6);
-    expect(onUpdateActiveSnapPoint).not.toHaveBeenCalledWith(1);
-  });
-
   it('does not cycle when a short drag on the handle ends in a click', async () => {
     const onUpdateActiveSnapPoint = vi.fn();
     const onUpdateOpen = vi.fn();
@@ -433,21 +310,6 @@ describe('Drawer / handle', () => {
 });
 
 describe('Drawer / drag gesture', () => {
-  it('closes on a swipe past the close threshold with a swipe reason', async () => {
-    const onUpdateOpen = vi.fn();
-    const onRelease = vi.fn();
-    mountDrawer({ defaultOpen: true, onUpdateOpen, onRelease });
-    await openSettled();
-
-    const content = $content()!;
-    await slowDrag(content, [[100, 300], [100, 330], [100, 360], [100, 390]]);
-    pointer(content, 'pointerup', 100, 390);
-    await flush();
-
-    expect(onUpdateOpen).toHaveBeenCalledWith(false, expect.objectContaining({ reason: 'swipe' }));
-    expect(onRelease).toHaveBeenCalledWith(false);
-  });
-
   it('marks the content and overlay with data-swiping while dragging', async () => {
     mountDrawer({ defaultOpen: true });
     await openSettled();

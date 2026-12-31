@@ -1,3 +1,42 @@
+import type { WeekDay } from '@robonen/stdlib';
+import { formatIntlDate, formatIntlNumber, getLocaleWeekStartsOn, getLocaleWeekdayLabels } from '@robonen/platform/multi';
+import {
+  addDays,
+  addMonths,
+  addYears,
+  clampDate,
+  endOfMonth,
+  getDaysInMonth,
+  isAfterDay,
+  isBeforeDay,
+  isSameDay,
+  isSameMonth,
+  parseIsoDate,
+  startOfMonth,
+  startOfWeek,
+  toDateOnly,
+  toIsoDate,
+} from '@robonen/stdlib';
+
+export {
+  addDays,
+  addMonths,
+  addYears,
+  clampDate as clamp,
+  endOfMonth,
+  getDaysInMonth,
+  getLocaleWeekStartsOn,
+  isAfterDay as isAfter,
+  isBeforeDay as isBefore,
+  isSameDay,
+  isSameMonth,
+  parseIsoDate,
+  startOfMonth,
+  startOfWeek,
+  toDateOnly,
+  toIsoDate,
+};
+
 export type WeekDayFormat = 'narrow' | 'short' | 'long';
 
 export interface DateRange {
@@ -15,142 +54,16 @@ export interface CalendarMonth<TDate = Date> {
 export interface CreateMonthsOptions<TDate = Date> {
   date: TDate;
   numberOfMonths: number;
-  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6;
+  weekStartsOn: WeekDay;
   /** Always render 6 weeks per month. @default true */
   fixedWeeks?: boolean;
-}
-
-export function toDateOnly(d: Date): Date {
-  const year = d.getFullYear();
-  const r = new Date(year, d.getMonth(), d.getDate(), 0, 0, 0, 0);
-  r.setFullYear(year);
-  return r;
-}
-
-/**
- * `YYYY-MM-DD` from local date fields — unlike `toISOString`, which shifts
- * local-midnight Dates to the previous UTC day in positive-offset timezones.
- */
-export function toIsoDate(d: Date): string {
-  const year = String(d.getFullYear()).padStart(4, '0');
-  const month = String(d.getMonth() + 1).padStart(2, '0');
-  const day = String(d.getDate()).padStart(2, '0');
-  return `${year}-${month}-${day}`;
-}
-
-/** Parse a local `YYYY-MM-DD` string into a local midnight `Date`, or `null`. */
-export function parseIsoDate(iso: string): Date | null {
-  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(iso.trim());
-  if (!match)
-    return null;
-  const year = Number(match[1]);
-  const month = Number(match[2]);
-  const day = Number(match[3]);
-  if (month < 1 || month > 12 || day < 1 || day > 31)
-    return null;
-  const d = new Date(year, month - 1, day, 0, 0, 0, 0);
-  d.setFullYear(year);
-  if (d.getFullYear() !== year || d.getMonth() !== month - 1 || d.getDate() !== day)
-    return null;
-  return d;
-}
-
-export function isSameDay(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear()
-    && a.getMonth() === b.getMonth()
-    && a.getDate() === b.getDate();
-}
-
-export function isSameMonth(a: Date, b: Date): boolean {
-  return a.getFullYear() === b.getFullYear() && a.getMonth() === b.getMonth();
-}
-
-export function isBefore(a: Date, b: Date): boolean {
-  return toDateOnly(a).getTime() < toDateOnly(b).getTime();
-}
-
-export function isAfter(a: Date, b: Date): boolean {
-  return toDateOnly(a).getTime() > toDateOnly(b).getTime();
-}
-
-export function addDays(d: Date, n: number): Date {
-  const r = toDateOnly(d);
-  r.setDate(r.getDate() + n);
-  return r;
-}
-
-export function addMonths(d: Date, n: number): Date {
-  const r = toDateOnly(d);
-  const day = r.getDate();
-  r.setDate(1);
-  r.setMonth(r.getMonth() + n);
-  const lastDay = new Date(r.getFullYear(), r.getMonth() + 1, 0).getDate();
-  r.setDate(Math.min(day, lastDay));
-  return r;
-}
-
-export function addYears(d: Date, n: number): Date {
-  return addMonths(d, n * 12);
-}
-
-export function startOfMonth(d: Date): Date {
-  const year = d.getFullYear();
-  const r = new Date(year, d.getMonth(), 1, 0, 0, 0, 0);
-  r.setFullYear(year);
-  return r;
-}
-
-export function endOfMonth(d: Date): Date {
-  const year = d.getFullYear();
-  const r = new Date(year, d.getMonth() + 1, 0, 0, 0, 0, 0);
-  r.setFullYear(year);
-  return r;
-}
-
-export function getDaysInMonth(d: Date): number {
-  return endOfMonth(d).getDate();
-}
-
-export function startOfWeek(d: Date, weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0): Date {
-  const r = toDateOnly(d);
-  const day = r.getDay();
-  const diff = (day - weekStartsOn + 7) % 7;
-  r.setDate(r.getDate() - diff);
-  return r;
-}
-
-const localeWeekStartsOnCache = new Map<string, 0 | 1 | 2 | 3 | 4 | 5 | 6>();
-
-/**
- * The locale's first day of week (`0 = Sun … 6 = Sat`). Uses `Intl.Locale`
- * `getWeekInfo()` / `weekInfo`, falling back to Sunday (`0`) when unavailable.
- */
-export function getLocaleWeekStartsOn(locale: string): 0 | 1 | 2 | 3 | 4 | 5 | 6 {
-  const cached = localeWeekStartsOnCache.get(locale);
-  if (cached !== undefined)
-    return cached;
-  let resolved: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0;
-  try {
-    const info = new Intl.Locale(locale) as Intl.Locale & {
-      weekInfo?: { firstDay?: number };
-      getWeekInfo?: () => { firstDay?: number };
-    };
-    const firstDay = info.getWeekInfo?.().firstDay ?? info.weekInfo?.firstDay;
-    if (typeof firstDay === 'number')
-      resolved = (firstDay % 7) as 0 | 1 | 2 | 3 | 4 | 5 | 6;
-  }
-  catch {
-    // Fall through
-  }
-  localeWeekStartsOnCache.set(locale, resolved);
-  return resolved;
 }
 
 /**
  * Returns a 6×7 matrix of dates for the month containing `month`,
  * padded with leading/trailing days from adjacent months.
  */
-export function getWeeks(month: Date, weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 0): Date[][] {
+export function getWeeks(month: Date, weekStartsOn: WeekDay = 0): Date[][] {
   const first = startOfMonth(month);
   const gridStart = startOfWeek(first, weekStartsOn);
   const weeks: Date[][] = [];
@@ -163,70 +76,37 @@ export function getWeeks(month: Date, weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6 = 
   return weeks;
 }
 
-export function clamp(date: Date, min?: Date, max?: Date): Date {
-  if (min && isBefore(date, min))
-    return toDateOnly(min);
-  if (max && isAfter(date, max))
-    return toDateOnly(max);
-  return toDateOnly(date);
-}
-
 export function isDateUnavailable(
   d: Date,
   predicate?: (d: Date) => boolean,
   min?: Date,
   max?: Date,
 ): boolean {
-  if (min && isBefore(d, min))
+  if (min && isBeforeDay(d, min))
     return true;
-  if (max && isAfter(d, max))
+  if (max && isAfterDay(d, max))
     return true;
   if (predicate?.(d))
     return true;
   return false;
 }
 
-const dateTimeFormatCache = new Map<string, Intl.DateTimeFormat>();
-const dateTimeFormatObjCache = new WeakMap<Intl.DateTimeFormatOptions, Map<string, Intl.DateTimeFormat>>();
 const WEEKDAY_FORMAT_OPTS: Record<WeekDayFormat, Intl.DateTimeFormatOptions> = {
   narrow: Object.freeze({ weekday: 'narrow' }),
   short: Object.freeze({ weekday: 'short' }),
   long: Object.freeze({ weekday: 'long' }),
 };
 
-function getDateTimeFormat(
-  locale: string,
-  opts: Intl.DateTimeFormatOptions,
-): Intl.DateTimeFormat {
-  let byLocale = dateTimeFormatObjCache.get(opts);
-  if (byLocale !== undefined) {
-    const hit = byLocale.get(locale);
-    if (hit !== undefined)
-      return hit;
-  }
-  const key = `${locale}|${JSON.stringify(opts)}`;
-  let fmt = dateTimeFormatCache.get(key);
-  if (fmt === undefined) {
-    fmt = new Intl.DateTimeFormat(locale, opts);
-    dateTimeFormatCache.set(key, fmt);
-  }
-  if (byLocale === undefined) {
-    byLocale = new Map();
-    dateTimeFormatObjCache.set(opts, byLocale);
-  }
-  byLocale.set(locale, fmt);
-  return fmt;
-}
-
-const dayNumberFormatCache = new Map<string, Intl.NumberFormat>();
+const MONTH_YEAR_FORMAT_OPTS: Intl.DateTimeFormatOptions = Object.freeze({ month: 'long', year: 'numeric' });
+const FULL_DATE_FORMAT_OPTS: Intl.DateTimeFormatOptions = Object.freeze({
+  weekday: 'long',
+  month: 'long',
+  day: 'numeric',
+  year: 'numeric',
+});
 
 export function formatDayNumber(day: number, locale: string): string {
-  let fmt = dayNumberFormatCache.get(locale);
-  if (fmt === undefined) {
-    fmt = new Intl.NumberFormat(locale);
-    dayNumberFormatCache.set(locale, fmt);
-  }
-  return fmt.format(day);
+  return formatIntlNumber(day, locale);
 }
 
 export function formatDate(
@@ -234,7 +114,7 @@ export function formatDate(
   opts: Intl.DateTimeFormatOptions,
   locale: string,
 ): string {
-  return getDateTimeFormat(locale, opts).format(d);
+  return formatIntlDate(d, opts, locale);
 }
 
 export function formatWeekday(
@@ -242,7 +122,7 @@ export function formatWeekday(
   locale: string,
   width: WeekDayFormat = 'short',
 ): string {
-  return getDateTimeFormat(locale, WEEKDAY_FORMAT_OPTS[width]).format(d);
+  return formatIntlDate(d, WEEKDAY_FORMAT_OPTS[width], locale);
 }
 
 const createMonthsCache = new Map<string, CalendarMonth[]>();
@@ -268,29 +148,8 @@ export function createMonths(opts: CreateMonthsOptions): CalendarMonth[] {
   return months;
 }
 
-const weekdayLabelsCache = new Map<string, string[]>();
-
 /** Localized short/narrow/long weekday names starting from `weekStartsOn`. */
-export function getWeekdayLabels(
-  weekStartsOn: 0 | 1 | 2 | 3 | 4 | 5 | 6,
-  locale: string,
-  width: WeekDayFormat,
-): string[] {
-  const key = `${weekStartsOn}|${locale}|${width}`;
-  const cached = weekdayLabelsCache.get(key);
-  if (cached !== undefined)
-    return cached;
-  const anchorSunday = new Date(1970, 0, 4);
-  const start = startOfWeek(anchorSunday, weekStartsOn);
-  const labels: string[] = [];
-  for (let i = 0; i < 7; i++) {
-    const d = new Date(start);
-    d.setDate(start.getDate() + i);
-    labels.push(formatWeekday(d, locale, width));
-  }
-  weekdayLabelsCache.set(key, labels);
-  return labels;
-}
+export const getWeekdayLabels = getLocaleWeekdayLabels;
 
 /**
  * The first in-view date that is neither disabled nor unavailable, scanning
@@ -316,13 +175,9 @@ export function findFirstFocusableDate(
 }
 
 export function formatMonthYear(d: Date, locale: string): string {
-  return formatDate(d, { month: 'long', year: 'numeric' }, locale);
+  return formatIntlDate(d, MONTH_YEAR_FORMAT_OPTS, locale);
 }
 
 export function formatFullDate(d: Date, locale: string): string {
-  return formatDate(
-    d,
-    { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' },
-    locale,
-  );
+  return formatIntlDate(d, FULL_DATE_FORMAT_OPTS, locale);
 }

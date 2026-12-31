@@ -2,12 +2,12 @@ import type { ChangeDetails, ChangeInit, ChangeSource, KeymapOverrides } from '@
 import type { MaybeRefOrGetter } from 'vue';
 import type { UseToastProviderReturn } from './useToastProvider';
 import type { SwipeEvent, ToastType } from './utils';
-import { focus, getActiveElement } from '@robonen/platform/browsers';
+import { capturePointer, focus, getActiveElement, releasePointer } from '@robonen/platform/browsers';
 import { isClient } from '@robonen/platform/multi';
-import { useControllable, useId, useKeymap } from '@robonen/vue';
+import { useControllable, useEventListener, useId, useKeymap } from '@robonen/vue';
 import { computed, onScopeDispose, shallowRef, toValue, watch } from 'vue';
 import { useAgentDescriptor } from '../../../core/agent/descriptor';
-import { HIDDEN_STYLE } from '../../../core/behaviors/useFormControl';
+import { HIDDEN_STYLE } from '../../../core/behaviors/hiddenStyle';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, useElement } from '../../../core/parts';
 import {
@@ -287,20 +287,9 @@ export function useToast(options: UseToastOptions) {
   );
 
   // Subscribe to viewport pause/resume regardless of mount order between ToastRoot and ToastViewport.
-  watch(
-    () => (element.el.value ? provider.viewportElement.value : null),
-    (viewport, _prev, onCleanup) => {
-      if (!viewport)
-        return;
-      viewport.addEventListener(VIEWPORT_PAUSE, pauseTimer);
-      viewport.addEventListener(VIEWPORT_RESUME, resumeTimer);
-      onCleanup(() => {
-        viewport.removeEventListener(VIEWPORT_PAUSE, pauseTimer);
-        viewport.removeEventListener(VIEWPORT_RESUME, resumeTimer);
-      });
-    },
-    { immediate: true, flush: 'post' },
-  );
+  const activeViewport = computed(() => (element.el.value ? provider.viewportElement.value ?? undefined : undefined));
+  useEventListener(activeViewport, VIEWPORT_PAUSE, pauseTimer);
+  useEventListener(activeViewport, VIEWPORT_RESUME, resumeTimer);
 
   // Deferred screen-reader live-region announcement (double-rAF + 1s fallback).
   const announceChunks = shallowRef<string[]>([]);
@@ -419,7 +408,7 @@ export function useToast(options: UseToastOptions) {
     else if (isDeltaInDirection(delta, direction, moveStartBuffer)) {
       swipeDelta = delta;
       handleAndDispatchCustomEvent(TOAST_SWIPE_START, onSwipeStart, detail, host);
-      (event.target as HTMLElement | null)?.setPointerCapture?.(event.pointerId);
+      capturePointer(event.target as Element | null, event.pointerId);
     }
     else if (Math.abs(x) > moveStartBuffer || Math.abs(y) > moveStartBuffer) {
       pointerStart = null;
@@ -431,9 +420,7 @@ export function useToast(options: UseToastOptions) {
       return;
 
     const delta = swipeDelta;
-    const target = event.target as HTMLElement | null;
-    if (target?.hasPointerCapture?.(event.pointerId))
-      target.releasePointerCapture?.(event.pointerId);
+    releasePointer(event.target as Element | null, event.pointerId);
 
     swipeDelta = null;
     pointerStart = null;

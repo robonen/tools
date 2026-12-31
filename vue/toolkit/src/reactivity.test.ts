@@ -4,7 +4,11 @@ import {
   expectReactiveChangeAsync,
   expectStableRef,
   expectStableRefAsync,
+  expectZeroListenerLeak,
+  expectZeroTimerLeak,
   verifyDerivedArrayContract,
+  verifyDifferential,
+  verifyObserverContractAsync,
 } from '@robonen/vue-verify';
 import { mount } from '@vue/test-utils';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -15,13 +19,18 @@ import {
   useArrayMap,
   useArrayUnique,
   useBreakpoints,
+  useEventListener,
   useField,
   useFieldArray,
   useForm,
   useForwardProps,
+  useIntersectionObserver,
+  useIntervalFn,
   useKeymap,
+  useMutationObserver,
   useResizeObserver,
   useStateMachine,
+  useTimeoutFn,
   useVirtualList,
 } from './index';
 
@@ -341,5 +350,229 @@ describe('@robonen/vue reactivity stability & leak gates', () => {
       changingUpdate: [1, 2, 3, 4],
     });
     expect(resolve(new KeyboardEvent('keydown', { key: 'ArrowDown' }))).toBe('prev');
+  });
+
+  it('useResizeObserver, useMutationObserver & useIntersectionObserver satisfy formal async observer lifecycle contract', async () => {
+    // 1. useResizeObserver
+    let roActive = 0;
+    let roEmit: (() => void) | null = null;
+    class ContractRO {
+      private count = 0;
+
+      constructor(private cb: ResizeObserverCallback) {}
+
+      observe() {
+        this.count++;
+        roActive++;
+        roEmit = () => this.cb([], this as unknown as ResizeObserver);
+      }
+
+      unobserve() {
+        if (this.count > 0) {
+          this.count--;
+          roActive--;
+        }
+      }
+
+      disconnect() {
+        roActive -= this.count;
+        this.count = 0;
+      }
+    }
+    vi.stubGlobal('ResizeObserver', ContractRO);
+
+    await verifyObserverContractAsync({
+      name: 'useResizeObserver',
+      create: (target, onEntry) => useResizeObserver(target, () => onEntry()),
+      activeCount: () => roActive,
+      emit: () => roEmit?.(),
+    });
+
+    // 2. useMutationObserver
+    let moActive = 0;
+    let moEmit: (() => void) | null = null;
+    class ContractMO {
+      private count = 0;
+
+      constructor(private cb: MutationCallback) {}
+
+      observe() {
+        this.count++;
+        moActive++;
+        moEmit = () => this.cb([], this as unknown as MutationObserver);
+      }
+
+      disconnect() {
+        moActive -= this.count;
+        this.count = 0;
+      }
+
+      takeRecords() { return []; }
+    }
+    vi.stubGlobal('MutationObserver', ContractMO);
+
+    await verifyObserverContractAsync({
+      name: 'useMutationObserver',
+      create: (target, onEntry) => useMutationObserver(target, () => onEntry(), { attributes: true }),
+      activeCount: () => moActive,
+      emit: () => moEmit?.(),
+    });
+
+    // 3. useIntersectionObserver
+    let ioActive = 0;
+    let ioEmit: (() => void) | null = null;
+    class ContractIO {
+      private count = 0;
+
+      constructor(private cb: IntersectionObserverCallback) {}
+
+      observe() {
+        this.count++;
+        ioActive++;
+        ioEmit = () => this.cb([], this as unknown as IntersectionObserver);
+      }
+
+      unobserve() {
+        if (this.count > 0) {
+          this.count--;
+          ioActive--;
+        }
+      }
+
+      disconnect() {
+        ioActive -= this.count;
+        this.count = 0;
+      }
+
+      takeRecords() { return []; }
+    }
+    vi.stubGlobal('IntersectionObserver', ContractIO);
+
+    await verifyObserverContractAsync({
+      name: 'useIntersectionObserver',
+      create: (target, onEntry) => useIntersectionObserver(target, () => onEntry()),
+      activeCount: () => ioActive,
+      emit: () => ioEmit?.(),
+    });
+
+    expect(roActive + moActive + ioActive).toBe(0);
+  });
+
+  it('useVirtualList Fenwick-tree layout matches O(N) linear prefix-sum oracle under differential verification', async () => {
+    const N = 60;
+    const GAP = 6;
+    const VIEWPORT = 180;
+    const OVERSCAN = 2;
+    const sizesInit = Array.from({ length: N }, (_, i) => 24 + ((i * 17) % 40));
+
+    interface LeftState {
+      scope: ReturnType<typeof effectScope>;
+      sizes: number[];
+      container: HTMLDivElement;
+      vl: ReturnType<typeof useVirtualList<{ id: number }>>;
+    }
+    interface RightOracle {
+      sizes: number[];
+      scrollTop: number;
+    }
+
+    const report = await verifyDifferential<LeftState, RightOracle>({
+      name: 'useVirtualList-vs-linear-oracle',
+      setupLeft() {
+        const sizes = [...sizesInit];
+        const data = shallowRef(Array.from({ length: N }, (_, i) => ({ id: i })));
+        const container = document.createElement('div');
+        Object.defineProperty(container, 'clientHeight', { value: VIEWPORT, configurable: true });
+        container.scrollTop = 0;
+
+        const scope = effectScope();
+        const vl = scope.run(() => useVirtualList(data, {
+          estimateSize: (_item, idx) => sizes[idx]!,
+          gap: GAP,
+          overscan: OVERSCAN,
+          initialContainerSize: VIEWPORT,
+          getItemKey: it => it.id,
+        }))!;
+        vl.containerRef.value = container;
+        return { scope, sizes, container, vl };
+      },
+      setupRight: () => ({ sizes: [...sizesInit], scrollTop: 0 }),
+      teardownLeft: l => l.scope.stop(),
+      equivalent(left, right) {
+        // Linear O(N) prefix-sum oracle:
+        const starts: number[] = [];
+        let cursor = 0;
+        for (let i = 0; i < right.sizes.length; i++) {
+          starts.push(cursor);
+          cursor += right.sizes[i]! + (i < right.sizes.length - 1 ? GAP : 0);
+        }
+        const expectedTotal = cursor;
+        if (left.vl.totalSize.value !== expectedTotal)
+          return `totalSize mismatch: fenwick=${left.vl.totalSize.value}, oracle=${expectedTotal}`;
+
+        for (const row of left.vl.list.value) {
+          const expStart = starts[row.index]!;
+          const expSize = right.sizes[row.index]!;
+          if (row.start !== expStart || row.size !== expSize || row.end !== expStart + expSize)
+            return `row[${row.index}] geometry mismatch: got [${row.start}, ${row.end}] (${row.size}), expected [${expStart}, ${expStart + expSize}] (${expSize})`;
+        }
+        return true;
+      },
+      transitions: [
+        {
+          name: 'scrollToOffset',
+          params: () => [0, 120, 480, 1100, 1800] as const,
+          runLeft(l, ctx) {
+            l.container.scrollTop = ctx.param;
+            l.container.dispatchEvent(new Event('scroll'));
+          },
+          runRight(r, ctx) {
+            r.scrollTop = ctx.param;
+          },
+        },
+        {
+          name: 'mutateEstimateAndRebuild',
+          runLeft(l, ctx) {
+            const idx = ctx.rng.int(0, N - 1);
+            const nextSize = ctx.rng.int(18, 96);
+            ctx.note(`row[${idx}]=${nextSize}px`);
+            l.sizes[idx] = nextSize;
+            l.vl.updateLayout();
+          },
+          runRight(r, ctx) {
+            const idx = ctx.rng.int(0, N - 1);
+            const nextSize = ctx.rng.int(18, 96);
+            r.sizes[idx] = nextSize;
+          },
+        },
+      ],
+    }, { seeds: 6, steps: 25 });
+
+    expect(report.totalSteps).toBe(150);
+  });
+
+  it('useEventListener, useIntervalFn & useTimeoutFn leave zero leaked global listeners or timers on scope disposal', async () => {
+    let disposedScopes = 0;
+    await expectZeroListenerLeak(() => {
+      const scope = effectScope();
+      scope.run(() => {
+        useEventListener(globalThis, 'resize', () => {});
+        useEventListener(document, 'keydown', () => {}, { capture: true });
+      });
+      scope.stop();
+      disposedScopes++;
+    }, 'useEventListener scope.stop()');
+
+    await expectZeroTimerLeak(() => {
+      const scope = effectScope();
+      scope.run(() => {
+        useIntervalFn(() => {}, 5000);
+        useTimeoutFn(() => {}, 5000);
+      });
+      scope.stop();
+      disposedScopes++;
+    }, 'useIntervalFn + useTimeoutFn scope.stop()');
+
+    expect(disposedScopes).toBe(2);
   });
 });

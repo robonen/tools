@@ -84,6 +84,7 @@ export function usePerformanceObserver(
   const isActive = ref(immediate);
 
   let observer: PerformanceObserver | undefined;
+  let stopped = false;
 
   const cleanup = () => {
     if (observer) {
@@ -109,7 +110,8 @@ export function usePerformanceObserver(
   );
 
   const resume = () => {
-    isActive.value = true;
+    if (!stopped)
+      isActive.value = true;
   };
 
   const pause = () => {
@@ -118,8 +120,10 @@ export function usePerformanceObserver(
   };
 
   const stop = () => {
+    stopped = true;
     cleanup();
     stopWatch();
+    isActive.value = false;
   };
 
   tryOnScopeDispose(stop);

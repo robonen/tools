@@ -109,23 +109,23 @@ await expectZeroListenerLeak(async () => {
 const guides = [
   {
     to: '/verify/state-machines',
-    title: 'State machines & shrinking',
-    desc: 'Randomized multi-seed exploration with verifyMachine, exhaustive BFS with exploreMachine, ddmin trace shrinking, and anti-vacuity gates.',
+    title: 'State machines, shrinking & oracles',
+    desc: 'Multi-seed PRNG walks (verifyMachine), parameterized exhaustive BFS (exploreMachine), 3-phase shrinking, and lockstep differential oracles (verifyDifferential).',
   },
   {
     to: '/verify/aria-laws',
     title: 'WAI-ARIA formal laws',
-    desc: 'Plug-and-play invariants for roving tabindex, selection coherence, disclosure state, ARIA IDREF graphs, and conserved numeric ranges.',
+    desc: 'Seven invariants for roving tabindex, strict ARIA/data-state selection coherence, disclosure, Teleport IDREF graphs, tree hierarchy, focus containment, and ranges.',
   },
   {
     to: '/verify/reactivity-and-leaks',
-    title: 'Reactivity budgets & leaks',
-    desc: 'Enforce Object.is reference stability, O(k) collection fanout under Vue 3.6 alien-signals, isolated tracking, and zero listener leaks.',
+    title: 'Reactivity, compute & leak budgets',
+    desc: 'Enforce Object.is stability, computed getter evaluation budgets, O(k) alien-signals fanout, AbortSignal/once listener balance, and zero timer leaks.',
   },
   {
     to: '/verify/composable-contracts',
     title: 'Composable & Vapor contracts',
-    desc: 'Run DOM-free composables in Node, prove observer & derived-array lifecycles, and share verification specs across VDOM and Vapor.',
+    desc: 'Run DOM-free composables in Node, prove async observer isActive/stop/resume lifecycles, and share verification specs across VDOM and Vapor.',
   },
 ] as const;
 </script>
@@ -291,8 +291,23 @@ const guides = [
           </NuxtLink>
         </li>
         <li>
+          <NuxtLink to="/verify/verify-differential" class="demo-btn font-mono text-xs">
+            verifyDifferential
+          </NuxtLink>
+        </li>
+        <li>
           <NuxtLink to="/verify/roving-tabstop-law" class="demo-btn font-mono text-xs">
             rovingTabstopLaw
+          </NuxtLink>
+        </li>
+        <li>
+          <NuxtLink to="/verify/tree-hierarchy-law" class="demo-btn font-mono text-xs">
+            treeHierarchyLaw
+          </NuxtLink>
+        </li>
+        <li>
+          <NuxtLink to="/verify/focus-containment-law" class="demo-btn font-mono text-xs">
+            focusContainmentLaw
           </NuxtLink>
         </li>
         <li>
@@ -301,8 +316,18 @@ const guides = [
           </NuxtLink>
         </li>
         <li>
+          <NuxtLink to="/verify/expect-compute-budget" class="demo-btn font-mono text-xs">
+            expectComputeBudget
+          </NuxtLink>
+        </li>
+        <li>
           <NuxtLink to="/verify/expect-zero-listener-leak" class="demo-btn font-mono text-xs">
             expectZeroListenerLeak
+          </NuxtLink>
+        </li>
+        <li>
+          <NuxtLink to="/verify/expect-zero-timer-leak" class="demo-btn font-mono text-xs">
+            expectZeroTimerLeak
           </NuxtLink>
         </li>
       </ul>

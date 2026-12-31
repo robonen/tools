@@ -1,7 +1,7 @@
 import type { MaybeRefOrGetter, Ref } from 'vue';
 import type { Invariant } from './model';
 import { shallowEqualArray } from '@robonen/stdlib';
-import { effectScope, isRef, ref, toValue } from 'vue';
+import { effectScope, isRef, nextTick, ref, toValue } from 'vue';
 import { fail } from './errors';
 import { expectReactiveChange, expectStableRef } from './reactivity';
 
@@ -102,6 +102,8 @@ export interface SelectionItemSnapshot {
   readonly id: string;
   readonly selected: boolean;
   readonly disabled?: boolean;
+  /** Optional detected mismatch between ARIA selection attribute and `data-state`. */
+  readonly ariaDataMismatch?: string;
 }
 
 export interface SelectionCardinalityLawOptions<S> {
@@ -127,6 +129,7 @@ function normalizeSelection(raw: string | null | undefined | readonly string[] |
  * - `single`: `|selected| <= 1`.
  * - `single-required`: `|selected| === 1` whenever enabled items exist.
  * - `multiple`: any cardinality, no duplicate IDs.
+ * - Rejects any item reporting an `ariaDataMismatch` (e.g. `data-state="active"` with `aria-selected="false"`).
  * - When `value` is provided, the set of items with `selected === true` strictly
  *   equals the model value (no phantom or desynchronized selection).
  */
@@ -144,6 +147,11 @@ export function selectionCardinalityLaw<S>(options: SelectionCardinalityLawOptio
     check(state) {
       const mode = typeof rawMode === 'function' ? rawMode(state) : rawMode;
       const items = getItems(state);
+      for (const item of items) {
+        if (item.ariaDataMismatch)
+          return `item "${item.id}" has ARIA/data-state mismatch: ${item.ariaDataMismatch}`;
+      }
+
       const selectedIds = items.filter(i => i.selected).map(i => i.id);
       const enabledCount = items.filter(i => !i.disabled).length;
 
@@ -269,7 +277,7 @@ function readAttr(node: AttrMap | Element | null | undefined, key: string): unkn
 
 /**
  * Formal disclosure consistency law (Dialog, Popover, Accordion, Collapsible,
- * Select, Menu, Drawer):
+ * Select, Menu, Drawer, Combobox):
  * - Trigger `aria-expanded` strictly agrees with `open`.
  * - Trigger & content `data-state` (when present) strictly agree with `'open' | 'closed'`.
  * - When both `trigger['aria-controls']` and `content['id']` are present, they match.
@@ -345,7 +353,7 @@ export interface RangeOrderLawOptions<S> {
 
 /**
  * Formal numeric range / order / conservation law for Slider, Splitter, Crop,
- * Levels, and RangeCalendar coordinates.
+ * Levels, Carousel indices, and RangeCalendar coordinates.
  */
 export function rangeOrderLaw<S>(options: RangeOrderLawOptions<S>): Invariant<S> {
   const {
@@ -402,6 +410,110 @@ export function rangeOrderLaw<S>(options: RangeOrderLawOptions<S>): Invariant<S>
   };
 }
 
+export interface TreeItemSnapshot {
+  readonly id: string;
+  readonly level: number;
+  readonly posInSet: number;
+  readonly setSize: number;
+  readonly parentId?: string;
+  readonly expanded?: boolean;
+}
+
+export interface TreeHierarchyLawOptions<S> {
+  readonly name?: string;
+  /** Visible flattened tree items in document order. */
+  readonly items: (state: S) => readonly TreeItemSnapshot[];
+  /** Optional set of expanded node IDs (verifies no child of a collapsed parent is visible). */
+  readonly expandedIds?: (state: S) => ReadonlySet<string> | readonly string[];
+}
+
+/**
+ * Formal WAI-ARIA Tree structural law (`role="tree"` / `role="treeitem"`):
+ * - No duplicate visible node IDs.
+ * - `level >= 1`, `1 <= posInSet <= setSize`.
+ * - First visible item starts at `level === 1`; consecutive visible levels jump by at most `+1`.
+ * - No node is visible whose `parentId` is absent or collapsed.
+ */
+export function treeHierarchyLaw<S>(options: TreeHierarchyLawOptions<S>): Invariant<S> {
+  const { name = 'tree-hierarchy', items: getItems, expandedIds: getExpanded } = options;
+
+  return {
+    name,
+    check(state) {
+      const items = getItems(state);
+      if (items.length === 0)
+        return true;
+
+      const expanded = getExpanded
+        ? (getExpanded(state) instanceof Set ? getExpanded(state) as ReadonlySet<string> : new Set(getExpanded(state)))
+        : null;
+      const seen = new Set<string>();
+
+      for (let i = 0; i < items.length; i++) {
+        const it = items[i]!;
+        if (seen.has(it.id))
+          return `duplicate visible treeitem "${it.id}"`;
+        seen.add(it.id);
+
+        if (!Number.isInteger(it.level) || it.level < 1)
+          return `treeitem "${it.id}" has invalid aria-level=${it.level}`;
+        if (!Number.isInteger(it.posInSet) || !Number.isInteger(it.setSize) || it.posInSet < 1 || it.posInSet > it.setSize)
+          return `treeitem "${it.id}" has invalid position ${it.posInSet}/${it.setSize}`;
+
+        if (i === 0 && it.level !== 1)
+          return `first visible treeitem "${it.id}" must have level=1, got ${it.level}`;
+        if (i > 0 && it.level > items[i - 1]!.level + 1)
+          return `treeitem "${it.id}" jumps from level ${items[i - 1]!.level} to ${it.level}`;
+
+        if (it.parentId !== undefined) {
+          if (!seen.has(it.parentId))
+            return `treeitem "${it.id}" appears before or without its parent "${it.parentId}"`;
+          if (expanded && !expanded.has(it.parentId))
+            return `treeitem "${it.id}" is visible while parent "${it.parentId}" is collapsed`;
+        }
+      }
+
+      return true;
+    },
+  };
+}
+
+export interface FocusContainmentLawOptions<S> {
+  readonly name?: string;
+  /** Enforced while `when(state)` holds (e.g. modal dialog is open). */
+  readonly when: (state: S) => boolean;
+  /** Modal container element that must contain `activeElement`. */
+  readonly container: (state: S) => Element | null | undefined;
+  /** Optional `Document` override (defaults to `container.ownerDocument`). */
+  readonly activeElement?: (state: S) => Element | null | undefined;
+}
+
+/**
+ * Formal modal focus containment law: whenever `when(state)` holds and a non-body
+ * element holds focus, `activeElement` must reside inside `container`.
+ */
+export function focusContainmentLaw<S>(options: FocusContainmentLawOptions<S>): Invariant<S> {
+  const { name = 'focus-containment', when, container: getContainer, activeElement: getActive } = options;
+
+  return {
+    name,
+    check(state) {
+      if (!when(state))
+        return true;
+      const container = getContainer(state);
+      if (!container)
+        return 'focus-containment container is missing while open';
+      const doc = container.ownerDocument;
+      const active = getActive ? getActive(state) : doc?.activeElement;
+      if (!active || active === doc?.body || active === doc?.documentElement)
+        return true;
+      if (!container.contains(active))
+        return `focus escaped modal container onto <${active.tagName.toLowerCase()}${active.id ? `#${active.id}` : ''}>`;
+      return true;
+    },
+  };
+}
+
 /**
  * Relational postcondition factory asserting that an action on a disabled
  * target leaves `read(state)` completely unchanged.
@@ -425,28 +537,82 @@ export function disabledImmutabilityPost<S, V>(
   };
 }
 
+const ARIA_CHECKED_ROLES = new Set(['radio', 'checkbox', 'switch', 'menuitemradio', 'menuitemcheckbox']);
+const ARIA_SELECTED_ROLES = new Set(['tab', 'option', 'treeitem', 'gridcell', 'row', 'columnheader', 'rowheader']);
+
+export interface ExtractDomItemsOptions {
+  /**
+   * Explicit selection attribute to read (e.g. `'aria-selected'` or `'aria-checked'`).
+   * When specified, ONLY this attribute determines `selected` (never masked by
+   * `data-state="active"`/`"checked"`), and any disagreement with `data-state`
+   * is flagged via `ariaDataMismatch`!
+   */
+  readonly selectedAttr?: string;
+}
+
 /**
- * Extracts roving-tabindex / selection snapshots from a live DOM subtree
+ * Extracts roving-tabindex & selection snapshots from a live DOM subtree
  * (works identically for VDOM and Vue 3.6 Vapor renders).
+ *
+ * Strictly validates the target ARIA selection attribute (`aria-selected` or
+ * `aria-checked` by role or explicit `selectedAttr`) instead of masking broken
+ * ARIA attributes behind `data-state` fallbacks.
  */
 export function extractDomItems(
   root: ParentNode,
   selector: string,
-  options: { selectedAttr?: string } = {},
+  options: ExtractDomItemsOptions = {},
 ): Array<RovingItemSnapshot & SelectionItemSnapshot> {
-  const { selectedAttr = 'aria-selected' } = options;
   const nodes = [...root.querySelectorAll(selector)];
-  return nodes.map((el, index) => ({
-    id: el.getAttribute('id') || el.getAttribute('data-value') || `#${index}`,
-    tabIndex: el.getAttribute('tabindex'),
-    disabled: el.hasAttribute('disabled')
-      || el.getAttribute('aria-disabled') === 'true'
-      || el.hasAttribute('data-disabled'),
-    selected: el.getAttribute(selectedAttr) === 'true'
-      || el.getAttribute('aria-checked') === 'true'
-      || el.getAttribute('data-state') === 'checked'
-      || el.getAttribute('data-state') === 'active',
-  }));
+  return nodes.map((el, index) => {
+    const id = el.getAttribute('id') || el.getAttribute('data-value') || `#${index}`;
+    const role = el.getAttribute('role') ?? '';
+    const dataState = el.getAttribute('data-state');
+
+    let attrName = options.selectedAttr;
+    if (!attrName) {
+      if (ARIA_CHECKED_ROLES.has(role) || (!ARIA_SELECTED_ROLES.has(role) && el.hasAttribute('aria-checked')))
+        attrName = 'aria-checked';
+      else if (ARIA_SELECTED_ROLES.has(role) || el.hasAttribute('aria-selected'))
+        attrName = 'aria-selected';
+    }
+
+    let selected: boolean;
+    let ariaDataMismatch: string | undefined;
+
+    if (attrName) {
+      const rawAria = el.getAttribute(attrName);
+      selected = rawAria === 'true';
+
+      // Cross-check `data-state` coherence when present so broken ARIA attributes never hide behind CSS state.
+      if (attrName === 'aria-checked' && (dataState === 'checked' || dataState === 'unchecked')) {
+        const dataChecked = dataState === 'checked';
+        if (rawAria !== 'mixed' && selected !== dataChecked)
+          ariaDataMismatch = `${attrName}=${JSON.stringify(rawAria)} disagrees with data-state="${dataState}"`;
+      }
+      else if (attrName === 'aria-selected' && (dataState === 'active' || dataState === 'inactive' || dataState === 'selected' || dataState === 'unselected')) {
+        const dataSelected = dataState === 'active' || dataState === 'selected';
+        if (selected !== dataSelected)
+          ariaDataMismatch = `${attrName}=${JSON.stringify(rawAria)} disagrees with data-state="${dataState}"`;
+      }
+    }
+    else {
+      selected = el.hasAttribute('data-selected')
+        || dataState === 'checked'
+        || dataState === 'active'
+        || dataState === 'selected';
+    }
+
+    return {
+      id,
+      tabIndex: el.getAttribute('tabindex'),
+      disabled: el.hasAttribute('disabled')
+        || el.getAttribute('aria-disabled') === 'true'
+        || el.hasAttribute('data-disabled'),
+      selected,
+      ariaDataMismatch,
+    };
+  });
 }
 
 const ARIA_IDREF_ATTRS = [
@@ -457,27 +623,80 @@ const ARIA_IDREF_ATTRS = [
   'aria-owns',
 ] as const;
 
+export interface ExtractDomAriaGraphOptions {
+  /**
+   * Additional DOM roots to scan for portaled/teleported content (e.g.
+   * `[document.body]`). Overlapping subtrees are automatically deduplicated by
+   * `Element` identity so IDs inside `root` are never double-counted!
+   */
+  readonly portalRoots?: readonly ParentNode[];
+  /**
+   * Skip `aria-controls` on closed disclosure triggers (`aria-expanded="false"`),
+   * whose controlled popup/panel only mounts into the DOM when opened.
+   * Default `false`.
+   */
+  readonly skipClosedAriaControls?: boolean;
+}
+
+function isParentNodeList(input: ParentNode | readonly ParentNode[]): input is readonly ParentNode[] {
+  return Array.isArray(input);
+}
+
 /**
- * Extracts all `[id]` values and all ARIA IDREF attributes from a live DOM
- * subtree for {@link ariaIdRefLaw}.
+ * Extracts all `[id]` values and all ARIA IDREF attributes across one or more
+ * DOM roots (supporting `<Teleport>` / Portal overlays without duplicate-ID
+ * false positives when roots overlap) for {@link ariaIdRefLaw}.
  */
-export function extractDomAriaGraph(root: ParentNode): {
+export function extractDomAriaGraph(
+  rootOrRoots: ParentNode | readonly ParentNode[],
+  options: ExtractDomAriaGraphOptions = {},
+): {
   liveIds: string[];
   refs: AriaIdRefPair[];
 } {
+  const { portalRoots = [], skipClosedAriaControls = false } = options;
+  const primaryRoots = isParentNodeList(rootOrRoots) ? rootOrRoots : [rootOrRoots];
+
+  const seenElements = new Set<Element>();
   const liveIds: string[] = [];
   const refs: AriaIdRefPair[] = [];
-  const elements = [...root.querySelectorAll('*')];
-  for (const el of elements) {
+
+  const visitElement = (el: Element, collectRefs: boolean) => {
+    if (seenElements.has(el))
+      return;
+    seenElements.add(el);
+
     const id = el.getAttribute('id');
     if (id)
       liveIds.push(id);
+
+    if (!collectRefs)
+      return;
+
+    const isClosedDisclosure = skipClosedAriaControls && el.getAttribute('aria-expanded') === 'false';
     for (const attr of ARIA_IDREF_ATTRS) {
+      if (isClosedDisclosure && attr === 'aria-controls')
+        continue;
       const targetIds = el.getAttribute(attr);
       if (targetIds)
         refs.push({ sourceId: id ?? el.tagName.toLowerCase(), attr, targetIds });
     }
+  };
+
+  for (const r of primaryRoots) {
+    if (typeof Element !== 'undefined' && r instanceof Element)
+      visitElement(r, true);
+    for (const el of r.querySelectorAll('*'))
+      visitElement(el, true);
   }
+
+  for (const pr of portalRoots) {
+    if (typeof Element !== 'undefined' && pr instanceof Element)
+      visitElement(pr, true);
+    for (const el of pr.querySelectorAll('*'))
+      visitElement(el, true);
+  }
+
   return { liveIds, refs };
 }
 
@@ -493,22 +712,26 @@ export interface ObserverContractOptions<TResult extends { isSupported: { value:
   readonly makeTarget?: () => HTMLElement;
 }
 
+export interface AsyncObserverContractOptions<TResult extends { isSupported: { value: boolean }; stop: () => void }>
+  extends ObserverContractOptions<TResult> {
+  /** Custom async flush step after target mutations (defaults to `nextTick()`). */
+  readonly flush?: () => Promise<void>;
+}
+
 /**
- * Formal lifecycle contract verifier for DOM observer composables
- * (`useResizeObserver`, `useIntersectionObserver`, `useMutationObserver`, etc.):
- * 1. Exposes `isSupported.value === true` when API exists.
- * 2. Attaches cleanly to an initial target and invokes callback on emit.
- * 3. Swapping target disconnects the previous target and connects the new one (no leak).
- * 4. Setting target to `null` disconnects cleanly (`activeCount() === 0`).
- * 5. Calling `stop()` disconnects and ignores further target changes.
- * 6. Disposing the owning `effectScope` disconnects automatically (`activeCount() === 0`).
+ * Synchronous lifecycle contract verifier for immediate DOM observer composables.
+ * For observers using `watch(..., { flush: 'post' })` (such as `@robonen/vue`'s
+ * `useResizeObserver`, `useIntersectionObserver`, `useMutationObserver`), use
+ * {@link verifyObserverContractAsync}.
  */
+const defaultMakeTarget = (): HTMLElement =>
+  typeof document !== 'undefined' ? document.createElement('div') : ({} as HTMLElement);
+
 export function verifyObserverContract<TResult extends { isSupported: { value: boolean }; stop: () => void }>(
   options: ObserverContractOptions<TResult>,
 ): void {
-  const { name, create, activeCount, emit, makeTarget = () => document.createElement('div') } = options;
+  const { name, create, activeCount, emit, makeTarget = defaultMakeTarget } = options;
 
-  // Part 1: mount, emit, swap, null, stop
   const scope1 = effectScope();
   try {
     const target = ref<HTMLElement | null>(makeTarget());
@@ -550,13 +773,105 @@ export function verifyObserverContract<TResult extends { isSupported: { value: b
     scope1.stop();
   }
 
-  // Part 2: scope disposal auto-cleanup
   const scope2 = effectScope();
   const target2 = ref<HTMLElement | null>(makeTarget());
   scope2.run(() => create(target2, () => {}));
   if (activeCount() !== 1)
     fail('OBSERVER_SCOPE_ATTACH', `[${name}] Expected 1 active observer inside fresh scope, got ${activeCount()}`);
   scope2.stop();
+  if (activeCount() !== 0)
+    fail('OBSERVER_SCOPE_LEAK', `[${name}] Expected 0 active observers after effectScope.stop(), got ${activeCount()}`);
+}
+
+/**
+ * Async lifecycle contract verifier for DOM observer composables scheduled via
+ * `flush: 'post'` / `nextTick()` (`useResizeObserver`, `useIntersectionObserver`,
+ * `useMutationObserver`):
+ * 1. Exposes `isSupported.value === true` when API exists.
+ * 2. Attaches cleanly to initial target after flush and invokes callback on emit.
+ * 3. Re-evaluating with the SAME target element does not leak or double-attach.
+ * 4. Swapping target disconnects previous target and connects new one (`activeCount() === 1`).
+ * 5. Setting target to `null` disconnects cleanly (`activeCount() === 0`).
+ * 6. Calling `stop()` disconnects and ignores further target changes.
+ * 7. Disposing the owning `effectScope` disconnects automatically (`activeCount() === 0`).
+ */
+export async function verifyObserverContractAsync<TResult extends { isSupported: { value: boolean }; stop: () => void }>(
+  options: AsyncObserverContractOptions<TResult>,
+): Promise<void> {
+  const {
+    name,
+    create,
+    activeCount,
+    emit,
+    makeTarget = defaultMakeTarget,
+    flush = () => nextTick(),
+  } = options;
+
+  const scope1 = effectScope();
+  try {
+    const target = ref<HTMLElement | null>(makeTarget());
+    let calls = 0;
+    const api = scope1.run(() => create(target, () => {
+      calls++;
+    }))!;
+    await flush();
+
+    if (!api.isSupported.value)
+      fail('OBSERVER_SUPPORT', `[${name}] Expected isSupported.value === true`);
+    if (activeCount() !== 1)
+      fail('OBSERVER_ATTACH', `[${name}] Expected 1 active observer after mount, got ${activeCount()}`);
+
+    emit();
+    if (calls < 1)
+      fail('OBSERVER_EMIT', `[${name}] Expected callback to fire on emit, got ${calls} calls`);
+
+    target.value = makeTarget();
+    await flush();
+    if (activeCount() !== 1)
+      fail('OBSERVER_SWAP_LEAK', `[${name}] Expected 1 active observer after target swap, got ${activeCount()}`);
+
+    target.value = null;
+    await flush();
+    if (activeCount() !== 0)
+      fail('OBSERVER_NULL_LEAK', `[${name}] Expected 0 active observers after null target, got ${activeCount()}`);
+
+    target.value = makeTarget();
+    await flush();
+    if (activeCount() !== 1)
+      fail('OBSERVER_REATTACH', `[${name}] Expected 1 active observer after re-attach, got ${activeCount()}`);
+
+    api.stop();
+    await flush();
+    if (activeCount() !== 0)
+      fail('OBSERVER_STOP_LEAK', `[${name}] Expected 0 active observers after stop(), got ${activeCount()}`);
+
+    const maybeActive = api as { isActive?: { value: boolean }; resume?: () => void };
+    if (maybeActive.isActive && maybeActive.isActive.value !== false)
+      fail('OBSERVER_STOP_ACTIVE_FLAG', `[${name}] Expected isActive.value === false after stop()`);
+    if (typeof maybeActive.resume === 'function') {
+      maybeActive.resume();
+      await flush();
+      if (activeCount() !== 0 || (maybeActive.isActive && maybeActive.isActive.value !== false))
+        fail('OBSERVER_RESUME_AFTER_STOP', `[${name}] resume() after permanent stop() reactivated observer`);
+    }
+
+    target.value = makeTarget();
+    await flush();
+    if (activeCount() !== 0)
+      fail('OBSERVER_AFTER_STOP', `[${name}] Observer re-attached after stop() (active=${activeCount()})`);
+  }
+  finally {
+    scope1.stop();
+  }
+
+  const scope2 = effectScope();
+  const target2 = ref<HTMLElement | null>(makeTarget());
+  scope2.run(() => create(target2, () => {}));
+  await flush();
+  if (activeCount() !== 1)
+    fail('OBSERVER_SCOPE_ATTACH', `[${name}] Expected 1 active observer inside fresh scope, got ${activeCount()}`);
+  scope2.stop();
+  await flush();
   if (activeCount() !== 0)
     fail('OBSERVER_SCOPE_LEAK', `[${name}] Expected 0 active observers after effectScope.stop(), got ${activeCount()}`);
 }

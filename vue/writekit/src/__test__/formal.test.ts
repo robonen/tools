@@ -7,6 +7,7 @@ import {
   splitBlock,
   toggleMark,
 } from '../commands';
+import { bindCrdt, createNativeProvider } from '../crdt';
 import {
   blockById,
   caret,
@@ -279,5 +280,237 @@ describe('Formal State-Machine Verification — @robonen/writekit', () => {
     }, { seeds: 10, steps: 60 });
 
     expect(report.totalSteps).toBe(600);
+  });
+
+  it('3-peer CRDT network satisfies Strong Eventual Consistency (SEC), idempotence & schema invariants under out-of-order delivery', async () => {
+    const registry = createDefaultRegistry();
+    const WORDS = ['alpha', 'beta', 'gamma', 'Z'] as const;
+    const MARKS = ['bold', 'italic', 'code'] as const;
+    const BLOCK_TYPES = ['paragraph', 'heading', 'blockquote', 'code-block'] as const;
+
+    interface Packet {
+      readonly from: number;
+      readonly to: number;
+      readonly bytes: Uint8Array;
+    }
+
+    interface Peer {
+      readonly site: string;
+      readonly writekit: ReturnType<typeof createWritekit>;
+      readonly provider: ReturnType<typeof createNativeProvider>;
+      readonly detach: () => void;
+    }
+
+    const report = await verifyMachine({
+      name: 'writekit-3peer-crdt-sec',
+      setup() {
+        const packets: Packet[] = [];
+        const deliveredHistory: Packet[] = [];
+        const seedDoc = createDoc([
+          createNode('paragraph', { id: 'b0', content: [{ text: 'shared doc', marks: [] }] }),
+          createNode('paragraph', { id: 'b1', content: [{ text: 'line two', marks: [] }] }),
+        ]);
+
+        const peers: Peer[] = ['site-a', 'site-b', 'site-c'].map((site, idx) => {
+          const state = createWritekitState({
+            registry,
+            doc: idx === 0
+              ? seedDoc
+              : createDoc([createNode('paragraph', { id: 'boot', content: [] })]),
+          });
+          const writekit = createWritekit({ state });
+          const provider = createNativeProvider({
+            schema: writekit.state.schema,
+            site,
+            doc: idx === 0 ? seedDoc : undefined,
+          });
+          const binding = bindCrdt(writekit, provider);
+          provider.onLocalOps((bytes) => {
+            for (let target = 0; target < 3; target++) {
+              if (target !== idx)
+                packets.push({ from: idx, to: target, bytes });
+            }
+          });
+          return { site, writekit, provider, detach: () => binding.detach() };
+        });
+
+        // Initial sync from peer 0 to peers 1 and 2 so all 3 start on the seeded document:
+        const fullFrom0 = peers[0]!.provider.encodeDelta();
+        peers[1]!.provider.applyUpdate(fullFrom0);
+        peers[2]!.provider.applyUpdate(fullFrom0);
+        // Remove boot block on peers 1 & 2 via provider load reconciliation (already reconciled by applyUpdate)
+        packets.length = 0;
+
+        return { peers, packets, deliveredHistory };
+      },
+      teardown(s) {
+        for (const p of s.peers) {
+          p.detach();
+          p.writekit.destroy();
+        }
+      },
+      invariants: [
+        {
+          name: 'every-peer-schema-and-inline-valid',
+          check(s) {
+            for (const p of s.peers) {
+              const doc = p.writekit.state.doc;
+              if (doc.content.length < 1)
+                return `${p.site}: document became empty`;
+              const v = validateDocument(doc, p.writekit.state.schema);
+              if (!v.valid)
+                return `${p.site}: schema invalid: ${v.errors.join('; ')}`;
+              for (const b of doc.content) {
+                const spec = p.writekit.state.schema.nodeSpec(b.type);
+                const runs = nodeInline(b);
+                for (let i = 0; i < runs.length; i++) {
+                  const run = runs[i]!;
+                  if (run.text.length === 0)
+                    return `${p.site}: empty inline run in ${b.id}`;
+                  if (i > 0 && marksEq(runs[i - 1]!.marks, run.marks))
+                    return `${p.site}: unmerged runs in ${b.id}`;
+                  if (spec?.content.kind === 'text' && spec.content.marks === 'none' && run.marks.length > 0)
+                    return `${p.site}: block ${b.id} (${b.type}) contains forbidden marks ${JSON.stringify(run.marks)}`;
+                  if (run.marks.some(m => m.type === 'code') && run.marks.length > 1)
+                    return `${p.site}: block ${b.id} combines exclusive 'code' mark with ${JSON.stringify(run.marks)}`;
+                }
+              }
+            }
+            return true;
+          },
+        },
+        {
+          name: 'strong-eventual-consistency-when-quiesced',
+          check(s) {
+            if (s.packets.length > 0)
+              return true;
+            const snap0 = snapshotDoc(s.peers[0]!.writekit);
+            const snap1 = snapshotDoc(s.peers[1]!.writekit);
+            const snap2 = snapshotDoc(s.peers[2]!.writekit);
+            if (snap0 !== snap1)
+              return `SEC violation (site-a != site-b):\nA=${snap0}\nB=${snap1}`;
+            if (snap0 !== snap2)
+              return `SEC violation (site-a != site-c):\nA=${snap0}\nC=${snap2}`;
+            return true;
+          },
+        },
+      ],
+      transitions: [
+        {
+          name: 'peerInsertText',
+          weight: 3,
+          run(s, ctx) {
+            const p = ctx.rng.pick(s.peers);
+            const block = ctx.rng.pick(p.writekit.state.doc.content);
+            const len = nodeText(block).length;
+            const offset = ctx.rng.int(0, len);
+            const word = ctx.rng.pick(WORDS);
+            ctx.note(`${p.site}:${block.id}@${offset}+"${word}"`);
+            p.writekit.dispatch(
+              createTransaction(p.writekit.state)
+                .insertText({ blockId: block.id, offset }, word)
+                .setSelection(caret(block.id, offset + word.length)),
+            );
+          },
+        },
+        {
+          name: 'peerDeleteText',
+          weight: 2,
+          guard: s => s.peers.some(p => p.writekit.state.doc.content.some(b => nodeText(b).length > 0)),
+          run(s, ctx) {
+            const candidates = s.peers.filter(p => p.writekit.state.doc.content.some(b => nodeText(b).length > 0));
+            const p = ctx.rng.pick(candidates);
+            const nonEmpty = p.writekit.state.doc.content.filter(b => nodeText(b).length > 0);
+            const block = ctx.rng.pick(nonEmpty);
+            const len = nodeText(block).length;
+            const a = ctx.rng.int(0, len - 1);
+            const b = ctx.rng.int(a + 1, len);
+            ctx.note(`${p.site}:${block.id}[${a}..${b}]`);
+            p.writekit.dispatch(
+              createTransaction(p.writekit.state)
+                .deleteText(block.id, a, b)
+                .setSelection(caret(block.id, a)),
+            );
+          },
+        },
+        {
+          name: 'peerToggleMark',
+          guard: s => s.peers.some(p => p.writekit.state.doc.content.some(b => nodeText(b).length > 1)),
+          run(s, ctx) {
+            const candidates = s.peers.filter(p => p.writekit.state.doc.content.some(b => nodeText(b).length > 1));
+            const p = ctx.rng.pick(candidates);
+            const nonEmpty = p.writekit.state.doc.content.filter(b => nodeText(b).length > 1);
+            const block = ctx.rng.pick(nonEmpty);
+            const len = nodeText(block).length;
+            const from = ctx.rng.int(0, len - 1);
+            const to = ctx.rng.int(from + 1, len);
+            const mark = ctx.rng.pick(MARKS);
+            ctx.note(`${p.site}:${mark}@${block.id}[${from}..${to}]`);
+            p.writekit.dispatch(
+              createTransaction(p.writekit.state).setSelection(
+                textSelection({ blockId: block.id, offset: from }, { blockId: block.id, offset: to }),
+              ),
+            );
+            p.writekit.command(toggleMark(mark));
+          },
+        },
+        {
+          name: 'peerChangeBlockType',
+          run(s, ctx) {
+            const p = ctx.rng.pick(s.peers);
+            const block = ctx.rng.pick(p.writekit.state.doc.content);
+            const target = ctx.rng.pick(BLOCK_TYPES);
+            ctx.note(`${p.site}:${block.id}->${target}`);
+            p.writekit.dispatch(createTransaction(p.writekit.state).setSelection(caret(block.id, 0)));
+            p.writekit.command(setBlockType(target, target === 'heading' ? { level: 2 } : undefined));
+          },
+        },
+        {
+          name: 'deliverOutOfOrderPacket',
+          weight: 3,
+          guard: s => s.packets.length > 0,
+          run(s, ctx) {
+            const idx = ctx.rng.int(0, s.packets.length - 1);
+            const [pkt] = s.packets.splice(idx, 1);
+            ctx.note(`${pkt!.from}->${pkt!.to}`);
+            s.peers[pkt!.to]!.provider.applyUpdate(pkt!.bytes);
+            s.deliveredHistory.push(pkt!);
+          },
+        },
+        {
+          name: 'replayDuplicatePacket',
+          guard: s => s.deliveredHistory.length > 0,
+          run(s, ctx) {
+            const pkt = ctx.rng.pick(s.deliveredHistory);
+            ctx.note(`dup:${pkt.from}->${pkt.to}`);
+            s.peers[pkt.to]!.provider.applyUpdate(pkt.bytes);
+          },
+        },
+        {
+          name: 'flushNetworkAndAntiEntropy',
+          weight: 2,
+          run(s, ctx) {
+            // Shuffle remaining in-flight packets and deliver all, then run state-vector anti-entropy
+            while (s.packets.length > 0) {
+              const idx = ctx.rng.int(0, s.packets.length - 1);
+              const [pkt] = s.packets.splice(idx, 1);
+              s.peers[pkt!.to]!.provider.applyUpdate(pkt!.bytes);
+              s.deliveredHistory.push(pkt!);
+            }
+            for (let i = 0; i < 3; i++) {
+              for (let j = 0; j < 3; j++) {
+                if (i === j)
+                  continue;
+                const sv = s.peers[j]!.provider.encodeStateVector();
+                const delta = s.peers[i]!.provider.encodeDelta(sv);
+                s.peers[j]!.provider.applyUpdate(delta);
+              }
+            }
+          },
+        },
+      ],
+    }, { seeds: 8, steps: 45 });
+
+    expect(report.totalSteps).toBe(360);
   });
 });

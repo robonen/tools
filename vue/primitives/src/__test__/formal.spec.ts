@@ -1,8 +1,10 @@
 import {
   ariaIdRefLaw,
   disclosureConsistencyLaw,
+  expectZeroListenerLeak,
   extractDomAriaGraph,
   extractDomItems,
+  focusContainmentLaw,
   rovingTabstopLaw,
   selectionCardinalityLaw,
   verifyMachine,
@@ -261,53 +263,167 @@ describe(`Formal DOM Invariant Verification [${__RENDERER__}]`, () => {
     expect(report.totalSteps).toBe(20);
   });
 
-  it('Dialog: disclosure consistency & ARIA IDREF integrity across open/Escape/close cycles', async () => {
+  it('Dialog: disclosure consistency, portal ARIA IDREF integrity, focus containment & zero listener leak', async () => {
+    await expectZeroListenerLeak(async () => {
+      const report = await verifyMachine({
+        name: `DialogDOM[${__RENDERER__}]`,
+        async setup() {
+          const mounted = await mountFixture(FormalFixture, { widget: 'dialog' });
+          await settle();
+          return mounted;
+        },
+        teardown: m => m.unmount(),
+        invariants: [
+          disclosureConsistencyLaw({
+            open: () => Boolean(document.querySelector('[role="dialog"]')),
+            trigger: m => m.el.querySelector('[aria-haspopup="dialog"]'),
+            content: () => document.querySelector('[role="dialog"]'),
+          }),
+          focusContainmentLaw({
+            when: () => Boolean(document.querySelector('[role="dialog"]')),
+            container: () => document.querySelector('[role="dialog"]'),
+          }),
+          ariaIdRefLaw({
+            liveIds: m => extractDomAriaGraph(m.el, {
+              portalRoots: [document.body],
+              skipClosedAriaControls: true,
+            }).liveIds,
+            refs: m => extractDomAriaGraph(m.el, {
+              portalRoots: [document.body],
+              skipClosedAriaControls: true,
+            }).refs,
+          }),
+        ],
+        transitions: [
+          {
+            name: 'openViaTrigger',
+            guard: () => !document.querySelector('[role="dialog"]'),
+            async run(m) {
+              const trigger = m.el.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
+              await userEvent.click(trigger);
+              await settle();
+            },
+          },
+          {
+            name: 'closeViaEscape',
+            guard: () => Boolean(document.querySelector('[role="dialog"]')),
+            async run() {
+              await userEvent.keyboard('{Escape}');
+              await settle();
+            },
+          },
+        ],
+      }, { seeds: 1, steps: 6 });
+
+      expect(report.totalSteps).toBe(6);
+    }, `DialogDOM[${__RENDERER__}] global listeners`);
+  });
+
+  it('Popover: portaled disclosure consistency, cross-portal ARIA IDREF integrity & zero listener leak', async () => {
+    await expectZeroListenerLeak(async () => {
+      const report = await verifyMachine({
+        name: `PopoverDOM[${__RENDERER__}]`,
+        async setup() {
+          const mounted = await mountFixture(FormalFixture, { widget: 'popover' });
+          await settle();
+          return mounted;
+        },
+        teardown: m => m.unmount(),
+        invariants: [
+          disclosureConsistencyLaw({
+            open: () => Boolean(document.querySelector('[role="dialog"][aria-label="Inspector settings"]')),
+            trigger: m => m.el.querySelector('button[aria-expanded]'),
+            content: () => document.querySelector('[role="dialog"][aria-label="Inspector settings"]'),
+          }),
+          ariaIdRefLaw({
+            liveIds: m => extractDomAriaGraph(m.el, {
+              portalRoots: [document.body],
+              skipClosedAriaControls: true,
+            }).liveIds,
+            refs: m => extractDomAriaGraph(m.el, {
+              portalRoots: [document.body],
+              skipClosedAriaControls: true,
+            }).refs,
+          }),
+        ],
+        transitions: [
+          {
+            name: 'clickTrigger',
+            guard: () => !document.querySelector('[role="dialog"][aria-label="Inspector settings"]'),
+            async run(m) {
+              const trigger = m.el.querySelector<HTMLElement>('button[aria-expanded]')!;
+              await userEvent.click(trigger);
+              await settle();
+            },
+          },
+          {
+            name: 'closePopover',
+            guard: () => Boolean(document.querySelector('[role="dialog"][aria-label="Inspector settings"]')),
+            async run(_m, ctx) {
+              if (ctx.rng.bool()) {
+                await userEvent.keyboard('{Escape}');
+              }
+              else {
+                const closeBtn = document.querySelector<HTMLElement>('[role="dialog"][aria-label="Inspector settings"] button')!;
+                await userEvent.click(closeBtn);
+              }
+              await settle();
+            },
+          },
+        ],
+      }, { seeds: 2, steps: 6 });
+
+      expect(report.totalSteps).toBe(12);
+    }, `PopoverDOM[${__RENDERER__}] global listeners`);
+  });
+
+  it('Virtualized Carousel (1,000 slides): bounded DOM node budget & slide ARIA invariants', async () => {
     const report = await verifyMachine({
-      name: `DialogDOM[${__RENDERER__}]`,
+      name: `CarouselVirtualDOM[${__RENDERER__}]`,
       async setup() {
-        const mounted = await mountFixture(FormalFixture, { widget: 'dialog' });
+        const mounted = await mountFixture(FormalFixture, { widget: 'carousel' });
         await settle();
         return mounted;
       },
       teardown: m => m.unmount(),
       invariants: [
-        disclosureConsistencyLaw({
-          open: () => Boolean(document.querySelector('[role="dialog"]')),
-          trigger: m => m.el.querySelector('[aria-haspopup="dialog"]'),
-          content: () => document.querySelector('[role="dialog"]'),
-        }),
-        ariaIdRefLaw({
-          liveIds: () => extractDomAriaGraph(document.body).liveIds,
-          refs: () => {
-            const dialog = document.querySelector('[role="dialog"]');
-            if (!dialog)
-              return [];
-            return extractDomAriaGraph(dialog.parentElement ?? document.body).refs
-              .filter(r => r.attr === 'aria-labelledby' || r.attr === 'aria-describedby');
+        {
+          name: 'bounded-virtual-dom-window-and-slide-aria',
+          check(m) {
+            const slides = [...m.el.querySelectorAll<HTMLElement>('[data-carousel-slide]')];
+            if (slides.length === 0)
+              return 'virtualized carousel rendered 0 slides';
+            // Out of 1,000 total slides, DOM must never mount more than a small overscan window!
+            if (slides.length > 20)
+              return `virtualization leak: rendered ${slides.length} DOM slides out of 1,000`;
+            for (const sl of slides) {
+              if (sl.getAttribute('role') !== 'group' || sl.getAttribute('aria-roledescription') !== 'slide')
+                return 'virtual slide missing role="group" or aria-roledescription="slide"';
+            }
+            return true;
           },
-        }),
+        },
       ],
       transitions: [
         {
-          name: 'openViaTrigger',
-          guard: () => !document.querySelector('[role="dialog"]'),
+          name: 'clickNext',
+          guard: m => !m.el.querySelector<HTMLButtonElement>('button[aria-label="Next slide"]')?.disabled,
           async run(m) {
-            const trigger = m.el.querySelector<HTMLElement>('[aria-haspopup="dialog"]')!;
-            await userEvent.click(trigger);
+            await userEvent.click(m.el.querySelector<HTMLElement>('button[aria-label="Next slide"]')!);
             await settle();
           },
         },
         {
-          name: 'closeViaEscape',
-          guard: () => Boolean(document.querySelector('[role="dialog"]')),
-          async run() {
-            await userEvent.keyboard('{Escape}');
+          name: 'clickPrev',
+          guard: m => !m.el.querySelector<HTMLButtonElement>('button[aria-label="Previous slide"]')?.disabled,
+          async run(m) {
+            await userEvent.click(m.el.querySelector<HTMLElement>('button[aria-label="Previous slide"]')!);
             await settle();
           },
         },
       ],
-    }, { seeds: 1, steps: 6 });
+    }, { seeds: 2, steps: 8 });
 
-    expect(report.totalSteps).toBe(6);
+    expect(report.totalSteps).toBe(16);
   });
 });

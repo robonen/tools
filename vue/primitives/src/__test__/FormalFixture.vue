@@ -18,6 +18,11 @@ import {
   CalendarNext,
   CalendarPrev,
   CalendarRoot,
+  CarouselNext,
+  CarouselPrev,
+  CarouselRoot,
+  CarouselViewport,
+  CarouselVirtualizer,
   DialogClose,
   DialogContent,
   DialogDescription,
@@ -26,6 +31,11 @@ import {
   DialogRoot,
   DialogTitle,
   DialogTrigger,
+  PopoverClose,
+  PopoverContent,
+  PopoverPortal,
+  PopoverRoot,
+  PopoverTrigger,
   RadioGroupItem,
   RadioGroupRoot,
   TabsContent,
@@ -37,8 +47,13 @@ import {
 } from '../index';
 
 defineProps<{
-  widget: 'tabs' | 'radio' | 'accordion' | 'calendar' | 'tree' | 'dialog';
+  widget: 'tabs' | 'radio' | 'accordion' | 'calendar' | 'tree' | 'dialog' | 'popover' | 'carousel';
 }>();
+
+const virtualSlides = Array.from({ length: 1000 }, (_, i) => ({
+  id: `slide-${i}`,
+  label: `Slide ${i + 1}`,
+}));
 
 const calendarVal = ref<Date | Date[] | undefined>(new Date(2026, 5, 15));
 const calendarPlaceholder = ref<Date>(new Date(2026, 5, 1));
@@ -160,4 +175,31 @@ const treeItems: NodeItem[] = [
       </DialogContent>
     </DialogPortal>
   </DialogRoot>
+
+  <PopoverRoot v-else-if="widget === 'popover'">
+    <PopoverTrigger>Toggle popover</PopoverTrigger>
+    <PopoverPortal>
+      <PopoverContent aria-label="Inspector settings">
+        <div>Popover body</div>
+        <PopoverClose>Done</PopoverClose>
+      </PopoverContent>
+    </PopoverPortal>
+  </PopoverRoot>
+
+  <CarouselRoot v-else-if="widget === 'carousel'" aria-label="Virtualized gallery">
+    <CarouselPrev aria-label="Previous slide">Prev</CarouselPrev>
+    <CarouselNext aria-label="Next slide">Next</CarouselNext>
+    <CarouselViewport style="width: 320px; height: 120px">
+      <CarouselVirtualizer
+        v-slot="{ item }"
+        :items="virtualSlides"
+        :estimate-size="160"
+        :gap="8"
+        :overscan="2"
+        :get-item-key="it => it.id"
+      >
+        <div style="width: 160px; height: 100px">{{ item.label }}</div>
+      </CarouselVirtualizer>
+    </CarouselViewport>
+  </CarouselRoot>
 </template>

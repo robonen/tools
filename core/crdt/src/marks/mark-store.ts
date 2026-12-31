@@ -43,27 +43,24 @@ export class MarkStore {
   }
 
   /**
-   * Active marks for each character, given the character ids in document order.
-   * Returns one `type → value` map per index.
+   * Active marks and their winning op ids for each character, given character
+   * ids in document order.
    */
-  resolve(order: readonly OpId[]): Array<Map<string, MarkValue>> {
-    if (this.spans.length === 0) {
-      const empty: Array<Map<string, MarkValue>> = Array.from({ length: order.length });
-      for (let i = 0; i < order.length; i++)
-        empty[i] = new Map();
-      return empty;
-    }
+  resolveDetailed(order: readonly OpId[]): Array<Map<string, { readonly value: MarkValue; readonly winner: OpId }>> {
+    const out: Array<Map<string, { readonly value: MarkValue; readonly winner: OpId }>> = Array.from({ length: order.length });
+    for (let i = 0; i < order.length; i++)
+      out[i] = new Map();
+
+    if (this.spans.length === 0)
+      return out;
 
     const indexOf = new Map<string, number>();
     for (let i = 0; i < order.length; i++)
       indexOf.set(opIdToString(order[i]!), i);
 
-    const active: Array<Map<string, MarkValue>> = Array.from({ length: order.length });
     const winner: Array<Map<string, OpId>> = Array.from({ length: order.length });
-    for (let i = 0; i < order.length; i++) {
-      active[i] = new Map();
+    for (let i = 0; i < order.length; i++)
       winner[i] = new Map();
-    }
 
     for (const span of this.spans) {
       const startIndex = indexOf.get(opIdToString(span.start));
@@ -82,12 +79,25 @@ export class MarkStore {
 
         winner[i]!.set(span.type, span.id);
         if (span.value === null || span.value === false)
-          active[i]!.delete(span.type);
+          out[i]!.delete(span.type);
         else
-          active[i]!.set(span.type, span.value);
+          out[i]!.set(span.type, { value: span.value, winner: span.id });
       }
     }
 
-    return active;
+    return out;
+  }
+
+  /**
+   * Active marks for each character, given the character ids in document order.
+   * Returns one `type → value` map per index.
+   */
+  resolve(order: readonly OpId[]): Array<Map<string, MarkValue>> {
+    return this.resolveDetailed(order).map((cell) => {
+      const map = new Map<string, MarkValue>();
+      for (const [type, entry] of cell)
+        map.set(type, entry.value);
+      return map;
+    });
   }
 }

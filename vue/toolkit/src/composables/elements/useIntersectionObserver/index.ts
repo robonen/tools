@@ -104,36 +104,35 @@ export function useIntersectionObserver(
   const resumeTick = shallowRef(0);
 
   let cleanup = noop;
+  let stopped = false;
 
-  const stopWatch = isSupported.value
-    ? watch(
-        [targets, resolvedRoot, resolvedMargin, resolvedThreshold, isActive, resumeTick],
-        ([els, rootEl, margin, thresh, active]) => {
-          cleanup();
+  const stopWatch = watch(
+    [targets, resolvedRoot, resolvedMargin, resolvedThreshold, isActive, isSupported, resumeTick],
+    ([els, rootEl, margin, thresh, active, supported]) => {
+      cleanup();
 
-          if (!active || !els.length)
-            return;
+      if (!active || !supported || !window || !els.length)
+        return;
 
-          const observer = new IntersectionObserver(callback, {
-            root: (rootEl as Element | null) ?? (root as Document | undefined),
-            rootMargin: margin,
-            threshold: thresh,
-          });
+      const observer = new IntersectionObserver(callback, {
+        root: (rootEl as Element | null) ?? (root as Document | undefined),
+        rootMargin: margin,
+        threshold: thresh,
+      });
 
-          for (const el of els)
-            observer.observe(el);
+      for (const el of els)
+        observer.observe(el);
 
-          cleanup = () => {
-            observer.disconnect();
-            cleanup = noop;
-          };
-        },
-        { immediate: true, flush: 'post' },
-      )
-    : noop;
+      cleanup = () => {
+        observer.disconnect();
+        cleanup = noop;
+      };
+    },
+    { immediate: true, flush: 'post' },
+  );
 
   const resume = (): void => {
-    if (!isActive.value) {
+    if (!stopped && !isActive.value) {
       isActive.value = true;
       resumeTick.value++;
     }
@@ -145,6 +144,7 @@ export function useIntersectionObserver(
   };
 
   const stop = (): void => {
+    stopped = true;
     cleanup();
     stopWatch();
     isActive.value = false;

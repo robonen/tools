@@ -1,5 +1,5 @@
 import type { OpId } from '../clock';
-import { VersionVector } from '../clock';
+import { VersionVector, opIdToString } from '../clock';
 
 /** Anything carrying an op id can live in the log. */
 export interface HasOpId {
@@ -7,25 +7,28 @@ export interface HasOpId {
 }
 
 /**
- * An append-only log of operations with a version vector for deduplication and
- * delta computation. The op shape is domain-specific; the log only reads `id`.
+ * An append-only log of operations with exact `OpId` deduplication and a
+ * gap-aware version vector for delta computation across out-of-order networks.
  */
 export class OpLog<Op extends HasOpId> {
   private readonly ops: Op[] = [];
+  private readonly seen = new Set<string>();
   private readonly vv = new VersionVector();
 
   /** Append an op unless already seen. Returns `true` if appended. */
   append(op: Op): boolean {
-    if (this.vv.has(op.id))
+    const key = opIdToString(op.id);
+    if (this.seen.has(key))
       return false;
 
+    this.seen.add(key);
     this.ops.push(op);
-    this.vv.observe(op.id);
+    this.vv.observeSparse(op.id);
     return true;
   }
 
   has(id: OpId): boolean {
-    return this.vv.has(id);
+    return this.seen.has(opIdToString(id));
   }
 
   get version(): VersionVector {

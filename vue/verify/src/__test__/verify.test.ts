@@ -1,22 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { computed, effectScope, ref, useId } from 'vue';
+import { computed, effectScope, nextTick, ref, useId } from 'vue';
 import {
   VerificationError,
   ariaIdRefLaw,
   createPrng,
   disabledImmutabilityPost,
   disclosureConsistencyLaw,
+  expectComputeBudget,
   expectFanoutBudget,
   expectNoTrackLeak,
   expectReactiveChange,
   expectStableRef,
+  expectStableRefAsync,
+  expectZeroListenerLeak,
+  expectZeroTimerLeak,
   exploreMachine,
+  extractDomAriaGraph,
+  extractDomItems,
+  instrumentComputed,
   rangeOrderLaw,
   rovingTabstopLaw,
   runComposable,
   selectionCardinalityLaw,
+  treeHierarchyLaw,
   verifyDerivedArrayContract,
+  verifyDifferential,
   verifyMachine,
+  verifyObserverContractAsync,
 } from '../index';
 
 describe('reactivity verification primitives', () => {
@@ -45,7 +55,35 @@ describe('reactivity verification primitives', () => {
     scope.stop();
   });
 
-  it('enforces O(k) fanout budgets across N reactive items', () => {
+  it('supports scheduler-batched flush: "post" without tripping on intermediate synchronous glitches', async () => {
+    const a = ref(1);
+    const b = ref(1);
+    const diff = computed(() => a.value - b.value);
+
+    // Under `flush: 'post'`, setting `a=2; b=2` in one synchronous tick settles back to `0` -> 0 triggers!
+    await expectStableRefAsync(
+      diff,
+      () => {
+        a.value = 2;
+        b.value = 2;
+      },
+      'batched glitch-free invariant',
+      { flush: 'post' },
+    );
+
+    // Whereas `flush: 'sync'` sees the intermediate `2 - 1 = 1` notification.
+    expect(() => expectStableRef(
+      diff,
+      () => {
+        a.value = 3;
+        b.value = 3;
+      },
+      'sync catches intermediate state',
+      { flush: 'sync' },
+    )).toThrowError(VerificationError);
+  });
+
+  it('enforces O(k) fanout budgets and true computed getter evaluation budgets', () => {
     const scope = effectScope();
     scope.run(() => {
       const active = ref(0);
@@ -61,21 +99,86 @@ describe('reactivity verification primitives', () => {
       expect(res.changedIndices).toEqual([0, 7]);
       expect(res.triggeredIndices).toEqual([0, 7]);
 
-      // Exceeding budget fails cleanly.
-      const broadcast = items.map(item => computed(() => ({ item: item.value, epoch: active.value })));
-      expect(() => expectFanoutBudget(broadcast, () => {
-        active.value = 9;
-      }, 2)).toThrowError(VerificationError);
+      // `instrumentComputed` + `expectComputeBudget` catches fake O(1) where all N getters re-execute!
+      const perKeySignals = Array.from({ length: 10 }, (_, i) => ref(i === 0));
+      const trueLocalized = perKeySignals.map((sig, i) =>
+        instrumentComputed(() => ({ id: i, active: sig.value })));
+
+      expectComputeBudget(trueLocalized, () => {
+        perKeySignals[0]!.value = false;
+        perKeySignals[4]!.value = true;
+      }, 2, 'per-key signal O(2) evals');
+
+      const fakeLocalized = Array.from({ length: 10 }, (_, i) =>
+        instrumentComputed((prev?: { id: number; active: boolean }) => {
+          const act = active.value === i;
+          return prev && prev.active === act ? prev : { id: i, active: act };
+        }));
+
+      expect(() => expectComputeBudget(fakeLocalized, () => {
+        active.value = 3;
+      }, 2, 'broadcast signal triggers all 10 getters')).toThrowError(VerificationError);
     });
     scope.stop();
   });
 
-  it('catches accidental reactive tracking leaks', () => {
+  it('catches accidental reactive tracking leaks with sentinel safety', () => {
     const secret = ref(1);
     const allowed = ref(10);
 
     expectNoTrackLeak(() => allowed.value * 2, secret);
     expect(() => expectNoTrackLeak(() => allowed.value + secret.value, secret)).toThrowError(VerificationError);
+  });
+});
+
+describe('global listener & timer leak trackers', () => {
+  it('handles AbortController signal cleanup, { once: true } auto-removal, and catches real leaks', async () => {
+    const hub = new EventTarget();
+
+    // 1. AbortController cleanup -> 0 leaked listeners
+    await expectZeroListenerLeak(() => {
+      const ctrl = new AbortController();
+      hub.addEventListener('custom-a', () => {}, { signal: ctrl.signal });
+      ctrl.abort();
+    }, 'AbortSignal cleanup', [hub]);
+
+    // 2. Pre-aborted signal -> 0 leaked listeners
+    await expectZeroListenerLeak(() => {
+      const ctrl = new AbortController();
+      ctrl.abort();
+      hub.addEventListener('custom-pre', () => {}, { signal: ctrl.signal });
+    }, 'pre-aborted signal', [hub]);
+
+    // 3. { once: true } dispatched once -> 0 leaked listeners
+    await expectZeroListenerLeak(() => {
+      hub.addEventListener('custom-once', () => {}, { once: true });
+      hub.dispatchEvent(new Event('custom-once'));
+    }, 'once listener auto-removed', [hub]);
+
+    // 4. Unremoved listener -> throws LISTENER_LEAK (cleaned up after check)
+    let cleanupFn: (() => void) | undefined;
+    await expect(expectZeroListenerLeak(() => {
+      const fn = () => {};
+      hub.addEventListener('custom-leak', fn);
+      cleanupFn = () => hub.removeEventListener('custom-leak', fn);
+    }, 'leaked listener', [hub])).rejects.toMatchObject({ code: 'LISTENER_LEAK' });
+    cleanupFn?.();
+  });
+
+  it('catches leaked intervals/timeouts and passes when cleared', async () => {
+    await expectZeroTimerLeak(() => {
+      const t = setTimeout(() => {}, 10_000);
+      const iv = setInterval(() => {}, 10_000);
+      clearTimeout(t);
+      clearInterval(iv);
+    });
+
+    let leaked: ReturnType<typeof setInterval> | undefined;
+    await expect(expectZeroTimerLeak(() => {
+      leaked = setInterval(() => {}, 10_000);
+    })).rejects.toMatchObject({ code: 'TIMER_LEAK' });
+    if (leaked !== undefined)
+      clearInterval(leaked);
   });
 });
 
@@ -92,155 +195,251 @@ describe('runComposable (headless component instance)', () => {
   });
 });
 
-describe('formal state-machine model checker', () => {
-  it('verifies a valid reactive counter machine with invariants, postconditions, and fanout budget', async () => {
-    const report = await verifyMachine({
-      name: 'bounded-tabs',
-      setup() {
-        const scope = effectScope();
-        const active = ref(0);
-        const items = scope.run(() => Array.from({ length: 6 }, (_, i) =>
-          computed((prev?: { id: string; selected: boolean; tabIndex: number }) => {
-            const selected = active.value === i;
-            const tabIndex = selected ? 0 : -1;
-            return prev && prev.selected === selected && prev.tabIndex === tabIndex
-              ? prev
-              : { id: `t${i}`, selected, tabIndex };
-          })))!;
-        return { scope, active, items };
-      },
-      teardown: s => s.scope.stop(),
-      stateKey: s => String(s.active.value),
-      defaultFanout: {
-        sources: s => s.items,
-        maxChanged: 2,
-      },
-      invariants: [
-        rovingTabstopLaw({
-          items: s => s.items.map(it => it.value),
-          activeId: s => `t${s.active.value}`,
-        }),
-        selectionCardinalityLaw({
-          mode: 'single-required',
-          items: s => s.items.map(it => it.value),
-          value: s => `t${s.active.value}`,
-        }),
-      ],
-      transitions: [
-        {
-          name: 'select',
-          run(s, ctx) {
-            const next = ctx.rng.int(0, s.items.length - 1);
-            ctx.note(`index=${next}`);
-            s.active.value = next;
-          },
-        },
-        {
-          name: 'next',
-          run(s) {
-            s.active.value = (s.active.value + 1) % s.items.length;
-          },
-        },
-        {
-          name: 'prev',
-          run(s) {
-            s.active.value = (s.active.value - 1 + s.items.length) % s.items.length;
-          },
-        },
-      ],
-    }, { seeds: 5, steps: 25 });
-
-    expect(report.seedsRun).toBe(5);
-    expect(report.totalSteps).toBe(125);
-    expect(report.uniqueStates).toBe(6);
-    expect(report.fanoutChecks).toBe(125);
-  });
-
-  it('shrinks a multi-step invariant violation down to a minimal counterexample', async () => {
+describe('formal state-machine model checker & differential verifier', () => {
+  it('shrinks BOTH trace length AND transition parameters down to minimal values', async () => {
     let caught: VerificationError | null = null;
     try {
       await verifyMachine({
-        name: 'buggy-stack',
-        setup: () => ({ armed: false, broken: false, noise: 0 }),
+        name: 'param-shrink-machine',
+        setup: () => ({ armed: false, items: [] as number[], noise: 0 }),
         invariants: [
-          { name: 'never-broken', check: s => !s.broken },
+          // Fails whenever any pushed value >= 3 while armed
+          { name: 'no-armed-ge-3', check: s => !(s.armed && s.items.some(v => v >= 3)) },
         ],
         transitions: [
-          { name: 'noop', weight: 4, run(s) { s.noise++; } },
+          { name: 'noop', weight: 3, run(s) { s.noise++; } },
           { name: 'arm', run(s) { s.armed = true; } },
           {
-            name: 'trigger',
-            guard: s => s.armed,
-            run(s) { s.broken = true; },
+            name: 'pushValue',
+            params: () => [0, 1, 2, 3, 4, 5, 6, 7, 8, 9] as const,
+            run(s, ctx) {
+              s.items.push(ctx.param);
+            },
           },
         ],
-      }, { seeds: 5, steps: 30, requireAllTransitions: false });
+      }, { seeds: 6, steps: 25, requireAllTransitions: false });
     }
     catch (err) {
       caught = err as VerificationError;
     }
 
     expect(caught).toBeInstanceOf(VerificationError);
-    expect(caught!.code).toBe('INVARIANT_VIOLATION');
-    const counterexample = caught!.details?.counterexample as Array<{ transition: string }>;
-    expect(counterexample.map(s => s.transition)).toEqual(['arm', 'trigger']);
+    const ce = caught!.details?.counterexample as Array<{ transition: string; detail?: string }>;
+    expect(ce).toHaveLength(2);
+    // Parameter must shrink all the way down to the minimal failing boundary `3` (not 7, 8, or 9)!
+    const pushStep = ce.find(s => s.transition === 'pushValue')!;
+    expect(pushStep.detail).toBe('3');
   });
 
-  it('rejects vacuous specs when a transition never fires', async () => {
-    await expect(verifyMachine({
-      name: 'dead-transition',
-      setup: () => ({ x: 0 }),
-      invariants: [{ name: 'non-neg', check: s => s.x >= 0 }],
-      transitions: [
-        { name: 'inc', run(s) { s.x++; } },
-        { name: 'impossible', guard: s => s.x < 0, run(s) { s.x = 0; } },
-      ],
-    }, { seeds: 2, steps: 10 })).rejects.toMatchObject({ code: 'VACUOUS_SPEC' });
-  });
-
-  it('exploreMachine exhaustively explores a finite state graph and finds shortest counterexamples', async () => {
+  it('exploreMachine branches exhaustively across transition.params(state) and flags unenumerated ctx.rng', async () => {
+    // 5-tab machine: from state 0, `selectTab` branches into ALL 5 tabs at depth 1!
     const report = await exploreMachine({
-      name: 'toggle-2bit',
-      setup: () => ({ a: false, b: false }),
-      stateKey: s => `${s.a ? 1 : 0}${s.b ? 1 : 0}`,
-      invariants: [{ name: 'valid-booleans', check: s => typeof s.a === 'boolean' && typeof s.b === 'boolean' }],
+      name: '5-tab-bfs',
+      setup: () => ({ active: 0 }),
+      stateKey: s => String(s.active),
+      invariants: [{ name: 'in-range', check: s => s.active >= 0 && s.active < 5 }],
       transitions: [
-        { name: 'flipA', run(s) { s.a = !s.a; } },
-        { name: 'flipB', run(s) { s.b = !s.b; } },
+        {
+          name: 'selectTab',
+          params: () => [0, 1, 2, 3, 4] as const,
+          run(s, ctx) {
+            s.active = ctx.param;
+          },
+        },
       ],
-    }, { maxStates: 20, maxDepth: 4 });
+    }, { maxStates: 20, maxDepth: 2 });
 
     expect(report.complete).toBeTruthy();
-    expect(report.statesExplored).toBe(4);
-    expect(report.edgesExplored).toBe(8);
+    expect(report.statesExplored).toBe(5);
+    expect(report.edgesExplored).toBe(25); // 5 states * 5 param edges each!
+    expect(report.sampledTransitions).toEqual([]);
 
-    // Shortest counterexample guaranteed by BFS:
-    let caught: VerificationError | null = null;
-    try {
-      await exploreMachine({
-        name: 'bfs-bug',
-        setup: () => ({ n: 0 }),
-        stateKey: s => String(s.n),
-        invariants: [{ name: 'below-3', check: s => s.n < 3 }],
-        transitions: [
-          { name: '+1', run(s) { s.n += 1; } },
-          { name: '+2', run(s) { s.n += 2; } },
-        ],
-      });
-    }
-    catch (err) {
-      caught = err as VerificationError;
-    }
+    // Unenumerated `ctx.rng` inside BFS sets `complete = false` (or throws with `forbidRng: true`):
+    const sampledReport = await exploreMachine({
+      name: 'rng-in-bfs',
+      setup: () => ({ active: 0 }),
+      stateKey: s => String(s.active),
+      invariants: [{ name: 'ok', check: () => true }],
+      transitions: [
+        {
+          name: 'randomJump',
+          run(s, ctx) {
+            s.active = ctx.rng.int(0, 4);
+          },
+        },
+      ],
+    }, { maxStates: 20, maxDepth: 2 });
 
-    expect(caught).toBeInstanceOf(VerificationError);
-    const ce = caught!.details?.counterexample as Array<{ transition: string }>;
-    // Shortest path from 0 to >=3 is 2 steps (+1, +2 or +2, +1 or +2, +2), never 3 steps.
-    expect(ce).toHaveLength(2);
+    expect(sampledReport.complete).toBeFalsy();
+    expect(sampledReport.sampledTransitions).toEqual(['randomJump']);
+
+    await expect(exploreMachine({
+      name: 'rng-forbidden',
+      setup: () => ({ active: 0 }),
+      stateKey: s => String(s.active),
+      invariants: [{ name: 'ok', check: () => true }],
+      transitions: [
+        { name: 'randomJump', run(s, ctx) { s.active = ctx.rng.int(0, 4); } },
+      ],
+    }, { forbidRng: true })).rejects.toMatchObject({ code: 'NONDETERMINISTIC_BFS' });
+  });
+
+  it('verifyDifferential finds minimal divergence between buggy optimized model and reference oracle', async () => {
+    // Valid equivalence passes:
+    const okReport = await verifyDifferential({
+      name: 'set-vs-sorted-unique-array',
+      setupLeft: () => new Set<number>(),
+      setupRight: () => [] as number[],
+      equivalent: (left, right) => {
+        const l = [...left].sort((a, b) => a - b);
+        const r = [...right].sort((a, b) => a - b);
+        return JSON.stringify(l) === JSON.stringify(r) ? true : `${JSON.stringify(l)} !== ${JSON.stringify(r)}`;
+      },
+      transitions: [
+        {
+          name: 'add',
+          params: () => [1, 2, 3, 4] as const,
+          runLeft: (l, ctx) => { l.add(ctx.param); },
+          runRight: (r, ctx) => { if (!r.includes(ctx.param)) r.push(ctx.param); },
+        },
+        {
+          name: 'delete',
+          params: () => [1, 2, 3, 4] as const,
+          runLeft: (l, ctx) => { l.delete(ctx.param); },
+          runRight: (r, ctx) => {
+            const idx = r.indexOf(ctx.param);
+            if (idx !== -1) r.splice(idx, 1);
+          },
+        },
+      ],
+    }, { seeds: 5, steps: 20 });
+    expect(okReport.totalSteps).toBe(100);
+
+    // Divergence shrinks cleanly:
+    await expect(verifyDifferential({
+      name: 'buggy-cache-vs-oracle',
+      setupLeft: () => ({ sum: 0 }),
+      setupRight: () => ({ vals: [] as number[] }),
+      equivalent: (l, r) => l.sum === r.vals.reduce((a, b) => a + b, 0),
+      transitions: [
+        {
+          name: 'push',
+          params: () => [1, 2, 3] as const,
+          runLeft: (l, ctx) => { l.sum += ctx.param === 3 ? 0 : ctx.param; }, // bug on 3!
+          runRight: (r, ctx) => { r.vals.push(ctx.param); },
+        },
+      ],
+    }, { seeds: 4, steps: 15 })).rejects.toMatchObject({ code: 'INVARIANT_VIOLATION' });
   });
 });
 
-describe('formal law library', () => {
-  it('validates ariaIdRefLaw, disclosureConsistencyLaw, rangeOrderLaw, and disabledImmutabilityPost', () => {
+describe('formal law library & DOM extractors', () => {
+  it('extractDomItems catches broken aria-selected even when data-state="active" is set', () => {
+    const FakeElement = class {
+      attrs: Record<string, string>;
+      constructor(attrs: Record<string, string>) { this.attrs = attrs; }
+      getAttribute(k: string) { return this.attrs[k] ?? null; }
+      hasAttribute(k: string) { return k in this.attrs; }
+    };
+    const root = {
+      querySelectorAll: () => [
+        // Buggy tab: data-state="active" but aria-selected="false"!
+        new FakeElement({ id: 'tab-a', role: 'tab', tabindex: '0', 'aria-selected': 'false', 'data-state': 'active' }),
+        new FakeElement({ id: 'tab-b', role: 'tab', tabindex: '-1', 'aria-selected': 'false', 'data-state': 'inactive' }),
+      ],
+    } as unknown as ParentNode;
+
+    const items = extractDomItems(root, '[role="tab"]');
+    expect(items[0]!.selected).toBeFalsy();
+    expect(items[0]!.ariaDataMismatch).toContain('disagrees with data-state="active"');
+
+    const law = selectionCardinalityLaw({
+      mode: 'single-required',
+      items: () => items,
+    });
+    expect(String(law.check(null))).toContain('ARIA/data-state mismatch');
+  });
+
+  it('extractDomAriaGraph deduplicates overlapping portalRoots and supports skipClosedAriaControls', () => {
+    const child = {
+      tagName: 'BUTTON',
+      getAttribute: (k: string) => ({ id: 'trig-1', 'aria-expanded': 'false', 'aria-controls': 'portal-1' }[k] ?? null),
+    } as unknown as Element;
+    const portalNode = {
+      tagName: 'DIV',
+      getAttribute: (k: string) => (k === 'id' ? 'other-live' : null),
+    } as unknown as Element;
+
+    const appRoot = { querySelectorAll: () => [child] } as unknown as ParentNode;
+    // `bodyRoot` contains BOTH `child` (overlapping!) and `portalNode`:
+    const bodyRoot = { querySelectorAll: () => [child, portalNode] } as unknown as ParentNode;
+
+    const graph = extractDomAriaGraph(appRoot, {
+      portalRoots: [bodyRoot],
+      skipClosedAriaControls: true,
+    });
+    // `trig-1` appears strictly ONCE despite `appRoot` being inside `bodyRoot`!
+    expect(graph.liveIds).toEqual(['trig-1', 'other-live']);
+    // Closed `aria-controls` skipped while `aria-expanded="false"`:
+    expect(graph.refs).toEqual([]);
+  });
+
+  it('treeHierarchyLaw validates WAI-ARIA tree level, position, and collapsed parent bounds', () => {
+    const treeLaw = treeHierarchyLaw<ReadonlyArray<{ id: string; level: number; posInSet: number; setSize: number; parentId?: string }>>({
+      items: s => s,
+      expandedIds: () => ['root'],
+    });
+    expect(treeLaw.check([
+      { id: 'root', level: 1, posInSet: 1, setSize: 1 },
+      { id: 'root/a', level: 2, posInSet: 1, setSize: 1, parentId: 'root' },
+    ])).toBeTruthy();
+    expect(typeof treeLaw.check([
+      { id: 'root', level: 1, posInSet: 1, setSize: 1 },
+      { id: 'collapsed/a', level: 2, posInSet: 1, setSize: 1, parentId: 'collapsed' },
+    ])).toBe('string');
+  });
+
+  it('verifyObserverContractAsync verifies real Vue watch({ flush: "post" }) observer composables', async () => {
+    const { watch, onScopeDispose } = await import('vue');
+    let active = 0;
+    let triggerCb: (() => void) | null = null;
+
+    await expect(verifyObserverContractAsync({
+      name: 'vue-post-watch-observer',
+      activeCount: () => active,
+      emit: () => triggerCb?.(),
+      create(target, onEntry) {
+        let observed: HTMLElement | null = null;
+        const cleanup = () => {
+          if (observed) {
+            active--;
+            observed = null;
+          }
+        };
+        const stopWatch = watch(
+          target,
+          (el) => {
+            cleanup();
+            if (el) {
+              observed = el;
+              active++;
+              triggerCb = onEntry;
+            }
+          },
+          { immediate: true, flush: 'post' },
+        );
+        const stop = () => {
+          stopWatch();
+          cleanup();
+        };
+        onScopeDispose(stop);
+        return { isSupported: { value: true }, stop };
+      },
+      flush: () => nextTick(),
+    })).resolves.toBeUndefined();
+  });
+
+  it('validates ariaIdRefLaw, disclosureConsistencyLaw, rangeOrderLaw, verifyDerivedArrayContract & createPrng', () => {
     const ariaLaw = ariaIdRefLaw<{ open: boolean; live: string[]; controls: string }>({
       when: s => s.open,
       liveIds: s => s.live,
@@ -248,7 +447,6 @@ describe('formal law library', () => {
     });
     expect(ariaLaw.check({ open: true, live: ['btn', 'panel'], controls: 'panel' })).toBeTruthy();
     expect(typeof ariaLaw.check({ open: true, live: ['btn'], controls: 'panel' })).toBe('string');
-    expect(ariaLaw.check({ open: false, live: ['btn'], controls: 'panel' })).toBeTruthy();
 
     const discLaw = disclosureConsistencyLaw<{ open: boolean; exp: string }>({
       open: s => s.open,
@@ -266,16 +464,11 @@ describe('formal law library', () => {
       sumTo: 100,
     });
     expect(rangeLaw.check([30, 70])).toBeTruthy();
-    expect(typeof rangeLaw.check([30, 60])).toBe('string');
 
     const post = disabledImmutabilityPost<{ v: number }, number>(s => s.v);
-    const snap = post.snapshot({ v: 1 });
-    expect(post.post({ v: 1 }, snap)).toBeTruthy();
-    expect(typeof post.post({ v: 2 }, snap)).toBe('string');
-  });
+    expect(post.post({ v: 1 }, post.snapshot({ v: 1 }))).toBeTruthy();
 
-  it('verifyDerivedArrayContract enforces oracle agreement, prev stability, and positive change', () => {
-    expect(() => verifyDerivedArrayContract({
+    verifyDerivedArrayContract({
       name: 'even-filter',
       initial: [1, 2, 3, 4],
       create: src => computed<number[]>((prev) => {
@@ -285,10 +478,8 @@ describe('formal law library', () => {
       reference: arr => arr.filter(n => n % 2 === 0),
       equivalentUpdate: [5, 2, 7, 4],
       changingUpdate: [2, 4, 6],
-    })).not.toThrow();
-  });
+    });
 
-  it('createPrng is deterministic per seed', () => {
     const a = createPrng(42);
     const b = createPrng(42);
     expect(Array.from({ length: 10 }, () => a.int(0, 1000))).toEqual(

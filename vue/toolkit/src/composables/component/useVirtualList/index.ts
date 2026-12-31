@@ -602,6 +602,15 @@ export function useVirtualList<T = unknown>(
   // Compensation writes must land AFTER the DOM patch: the wrapper still has
   // its old size here, so an immediate write could be clamped by the stale
   // scrollHeight. nextTick runs after the render flush but before paint.
+  function writeElementScroll(element: HTMLElement, value: number, behavior?: ScrollBehavior): void {
+    if (typeof element.scrollTo === 'function') {
+      element.scrollTo(horizontal ? { left: value, behavior } : { top: value, behavior });
+    }
+    else {
+      element[scrollProp] = value;
+    }
+  }
+
   // `behavior: 'instant'` bypasses any `scroll-behavior: smooth` CSS on the
   // scroller, which would animate the correction and desync `scrollOffset`.
   function requestScrollWrite(target: number): void {
@@ -618,7 +627,7 @@ export function useVirtualList<T = unknown>(
       const element = getScrollEl();
       if (!element)
         return;
-      element.scrollTo(horizontal ? { left: value, behavior: 'instant' } : { top: value, behavior: 'instant' });
+      writeElementScroll(element, value, 'instant');
       scrollOffset = element[scrollProp]; // re-read: the browser clamp is authoritative
       programmaticOffset = scrollOffset;
       updateRange();
@@ -838,9 +847,7 @@ export function useVirtualList<T = unknown>(
       anchorSuppressed = true;
       armSmoothIdleTimer();
     }
-    element.scrollTo(horizontal
-      ? { left: offset, behavior: scrollOptions.behavior }
-      : { top: offset, behavior: scrollOptions.behavior });
+    writeElementScroll(element, offset, scrollOptions.behavior);
   }
 
   function scrollTo(index: number, scrollOptions: UseVirtualListScrollToOptions = {}): void {
@@ -870,7 +877,7 @@ export function useVirtualList<T = unknown>(
     const attempt = (triesLeft: number): void => {
       const target = getOffsetForIndex(i, align);
       chaseTarget = target;
-      element.scrollTo(horizontal ? { left: target, behavior } : { top: target, behavior });
+      writeElementScroll(element, target, behavior);
       if (behavior === 'smooth' || triesLeft <= 0)
         return;
       scrollToRaf = requestAnimationFrame(() => {

@@ -108,24 +108,34 @@ await verifyMachine({
 });`;
 
 const leakCode = `import {
+  expectComputeBudget,
   expectNoTrackLeak,
   expectZeroListenerLeak,
+  expectZeroTimerLeak,
+  instrumentComputed,
 } from '@robonen/vue-verify';
 
-// 1. Prove controlled computed / peek() does NOT subscribe outer effects
+// 1. Count actual computed getter evaluations (not just downstream wakeups!)
+const tracked = instrumentComputed((prev) => computeVisibleSlice(prev));
+expectComputeBudget(tracked, () => { unrelatedRef.value++; }, 0, 'zero recomputations');
+
+// 2. Sentinel-guarded tracking isolation (proves outer effect is live, yet forbiddenTarget is untracked)
 expectNoTrackLeak(
   () => controlledTotal.peek(),
   untrackedTaxRef,
   'peek() must not leak tracking into outer computed',
 );
 
-// 2. Prove mounting, interacting with, and unmounting an overlay leaves 0 global listeners
-await expectZeroListenerLeak(async () => {
-  const dialog = mountDialog();
-  await dialog.open();
-  await dialog.pressEscape();
-  dialog.unmount();
-}, 'Dialog global keydown/pointerdown cleanup');`;
+// 3. Prove 0 leaked EventTarget listeners (handles AbortController.abort(), { once: true }, & capture)
+//    AND 0 leaked setTimeout / setInterval / requestAnimationFrame handles on unmount:
+await expectZeroTimerLeak(async () => {
+  await expectZeroListenerLeak(async () => {
+    const dialog = mountDialog();
+    await dialog.open();
+    await dialog.pressEscape();
+    dialog.unmount();
+  }, 'Dialog global keydown/pointerdown cleanup');
+}, 'Dialog transition & focus timers');`;
 </script>
 
 <template>
@@ -259,21 +269,34 @@ await expectZeroListenerLeak(async () => {
 
     <!-- Tracking leaks & Global listener balance -->
     <div class="prose-docs">
-      <h2>Tracking leaks &amp; global listener balance</h2>
+      <h2>Computed getter budgets, tracking isolation &amp; leak gates</h2>
       <ul>
         <li>
-          <NuxtLink to="/verify/expect-no-track-leak"><code>expectNoTrackLeak(readIsolated, forbiddenTarget)</code></NuxtLink>
-          — wraps <code>readIsolated()</code> inside a probe <code>computed</code> with an
-          <code>onTrack</code> hook and fails if <code>forbiddenTarget</code> is subscribed.
-          Essential when building primitives like <code>computedWithControl</code>,
-          <code>watchIgnorable</code>, or untracked event dispatchers.
+          <NuxtLink to="/verify/instrument-computed"><code>instrumentComputed</code></NuxtLink> &amp;
+          <NuxtLink to="/verify/expect-compute-budget"><code>expectComputeBudget</code></NuxtLink>
+          — count actual getter evaluations separately from downstream subscriber wakeups (which
+          <code>computed(prev)</code> suppresses when returning <code>prev</code>), and use
+          <code>measureReactivityAsync</code> / <code>measureFanoutAsync</code> when verifying
+          <code>flush: 'pre' | 'post'</code> pipelines.
         </li>
         <li>
-          <NuxtLink to="/verify/expect-zero-listener-leak"><code>expectZeroListenerLeak(run)</code></NuxtLink>
-          — patches <code>EventTarget.prototype.addEventListener</code> and
-          <code>removeEventListener</code> across <code>globalThis</code>, <code>document</code>,
-          and <code>document.body</code>, keying listeners by <code>(target, type, capture)</code>.
-          Any net positive balance after unmount fails with <code>LISTENER_LEAK</code>.
+          <NuxtLink to="/verify/expect-no-track-leak"><code>expectNoTrackLeak(readIsolated, forbiddenTarget)</code></NuxtLink>
+          — pairs <code>readIsolated()</code> with an internal positive-control sentinel ref inside
+          a live probe <code>computed</code> so a dead probe can never pass vacuously, failing if
+          mutating <code>forbiddenTarget</code> invalidates the outer computation.
+        </li>
+        <li>
+          <NuxtLink to="/verify/expect-zero-listener-leak"><code>expectZeroListenerLeak(run, label?, extraTargets?)</code></NuxtLink>
+          — tracks listener identity across <code>globalThis</code>, <code>document</code>,
+          <code>document.body</code>, and custom targets, accurately accounting for
+          <code>{ signal: AbortSignal }</code> (including pre-aborted signals) and
+          <code>{ once: true }</code> auto-removal upon dispatch.
+        </li>
+        <li>
+          <NuxtLink to="/verify/expect-zero-timer-leak"><code>expectZeroTimerLeak(run, label?)</code></NuxtLink>
+          — tracks pending <code>setTimeout</code>, <code>setInterval</code>, and
+          <code>requestAnimationFrame</code> handles and fails with <code>TIMER_LEAK</code> if
+          autoplay, debounce, or polling composables leave active timers behind after unmount.
         </li>
       </ul>
     </div>

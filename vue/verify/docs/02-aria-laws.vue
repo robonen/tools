@@ -131,6 +131,7 @@ const domBridgeCode = `import {
   disclosureConsistencyLaw,
   extractDomAriaGraph,
   extractDomItems,
+  focusContainmentLaw,
   rovingTabstopLaw,
   selectionCardinalityLaw,
 } from '@robonen/vue-verify';
@@ -142,25 +143,36 @@ const invariants = [
     activeId: s => s.focusedId.value,
   }),
 
-  // 2. Model value strictly matches DOM aria-selected / data-state="checked"
+  // 2. Strict role-aware ARIA selection + data-state cross-check
   selectionCardinalityLaw({
     mode: 'single',
     items: s => extractDomItems(s.container, '[role="option"]'),
     value: s => s.selectedValue.value,
   }),
 
-  // 3. Trigger & popup panel stay coherent across open/close transitions
+  // 3. Trigger & portaled popup panel stay coherent across open/close transitions
   disclosureConsistencyLaw({
     open: s => s.isOpen.value,
     trigger: s => s.container.querySelector('[role="combobox"]'),
-    content: s => s.container.querySelector('[role="listbox"]'),
+    content: () => document.body.querySelector('[role="listbox"]'),
   }),
 
-  // 4. Every aria-controls / aria-labelledby / aria-activedescendant resolves
+  // 4. Multi-root ARIA IDREF graph across container + <Teleport to="body"> portals
   ariaIdRefLaw({
-    when: s => s.isOpen.value,
-    liveIds: s => extractDomAriaGraph(s.container).liveIds,
-    refs: s => extractDomAriaGraph(s.container).refs,
+    liveIds: s => extractDomAriaGraph(s.container, {
+      portalRoots: [document.body],
+      skipClosedAriaControls: true,
+    }).liveIds,
+    refs: s => extractDomAriaGraph(s.container, {
+      portalRoots: [document.body],
+      skipClosedAriaControls: true,
+    }).refs,
+  }),
+
+  // 5. Modal dialog focus containment when open
+  focusContainmentLaw({
+    active: s => s.isDialogOpen.value,
+    container: () => document.body.querySelector('[role="dialog"]'),
   }),
 ];`;
 
@@ -191,8 +203,8 @@ const splitterLaw = rangeOrderLaw({
     <div class="prose-docs">
       <h1>WAI-ARIA formal laws</h1>
       <p class="text-lg text-fg-muted">
-        Five composable accessibility and geometric invariants that plug straight into
-        <code>verifyMachine</code> and <code>exploreMachine</code>.
+        Seven composable accessibility, hierarchy, focus, and geometric invariants that plug
+        straight into <code>verifyMachine</code> and <code>exploreMachine</code>.
       </p>
       <p>
         Instead of scattering brittle <code>expect(el.getAttribute('aria-expanded')).toBe('true')</code>
@@ -239,6 +251,16 @@ const splitterLaw = rangeOrderLaw({
             <td><NuxtLink to="/verify/range-order-law"><code>rangeOrderLaw</code></NuxtLink></td>
             <td>Finite bounds <code>[min, max]</code>, monotonic thumb ordering, <code>minGap</code>, <code>step</code> grid snapping, and <code>sumTo</code> conservation</td>
             <td>Slider, Splitter, RangeCalendar, Crop, Levels</td>
+          </tr>
+          <tr>
+            <td><NuxtLink to="/verify/tree-hierarchy-law"><code>treeHierarchyLaw</code></NuxtLink></td>
+            <td>Root level <code>1</code>, bounded parent→child depth step (<code>+1</code>), visible ancestor expand invariant, and leaf <code>aria-expanded</code> prohibition</td>
+            <td>Tree, FileTree, Outline, Nested Menu</td>
+          </tr>
+          <tr>
+            <td><NuxtLink to="/verify/focus-containment-law"><code>focusContainmentLaw</code></NuxtLink></td>
+            <td>Active element stays inside the modal container while open (no body escape or inert leak)</td>
+            <td>Dialog, AlertDialog, Drawer, Modal Sheet</td>
           </tr>
         </tbody>
       </table>
@@ -462,15 +484,19 @@ const splitterLaw = rangeOrderLaw({
           <NuxtLink to="/verify/extract-dom-items"><code>extractDomItems(root, selector)</code></NuxtLink>
           — reads <code>id</code> / <code>data-value</code>, <code>tabindex</code>,
           <code>disabled</code> / <code>aria-disabled</code> / <code>data-disabled</code>, and
-          <code>aria-selected</code> / <code>aria-checked</code> / <code>data-state</code> into a
-          combined <code>RovingItemSnapshot &amp; SelectionItemSnapshot</code> array.
+          evaluates role-appropriate ARIA selection (<code>aria-selected</code> for
+          <code>tab|option|treeitem</code>, <code>aria-checked</code> for
+          <code>checkbox|radio|switch|menuitemcheckbox|menuitemradio</code>,
+          <code>aria-pressed</code> for toggles) while flagging any
+          <code>data-state</code> disagreement as <code>ariaDataMismatch</code> so broken ARIA
+          attributes can never hide behind styling attributes.
         </li>
         <li>
-          <NuxtLink to="/verify/extract-dom-aria-graph"><code>extractDomAriaGraph(root)</code></NuxtLink>
-          — walks the subtree once and returns <code>{ liveIds, refs }</code> ready for
-          <code>ariaIdRefLaw</code>. Pass <code>when: s =&gt; s.isOpen.value</code> when popup
-          portals mount lazily so closed triggers referencing unmounted popup IDs are only enforced
-          while open (or configure your trigger to omit <code>aria-controls</code> while closed).
+          <NuxtLink to="/verify/extract-dom-aria-graph"><code>extractDomAriaGraph(root, options?)</code></NuxtLink>
+          — walks the local root plus any <code>portalRoots: [document.body]</code> (deduplicating
+          nested roots automatically) so <code>&lt;Teleport&gt;</code> overlays are verified
+          end-to-end, with <code>skipClosedAriaControls: true</code> for triggers whose popup
+          unmounts when <code>aria-expanded="false"</code>.
         </li>
       </ul>
     </div>

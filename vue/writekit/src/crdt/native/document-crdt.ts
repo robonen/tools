@@ -1,8 +1,9 @@
-import type { MarkValue, OpId, VersionVector } from '@robonen/crdt';
-import { LwwRegister, MarkStore, Rga, keyBetween, opIdEq, opIdToString } from '@robonen/crdt';
+import type { MarkValue, OpId, RgaNode, VersionVector } from '@robonen/crdt';
+import { LwwRegister, MarkStore, Rga, compareOpId, keyBetween, opIdEq, opIdToString } from '@robonen/crdt';
 import type { Attrs, Inline, InlineNode, Mark, Node, Selection, WritekitDocument } from '../../model';
 import { createDoc, nodeSelection, normalizeInline, normalizeMarks, textSelection } from '../../model';
 import type { Schema } from '../../schema';
+import { marksAllowed } from '../../schema';
 import type { Step } from '../../state';
 import type { SelectionAnchor } from '../types';
 
@@ -36,6 +37,16 @@ function markToValue(mark: Mark): MarkValue {
 
 function valueToMark(type: string, value: MarkValue): Mark {
   return value && typeof value === 'object' ? { type, attrs: value as Attrs } : { type };
+}
+
+function marksExcludeEachOther(schema: Schema, a: string, b: string): boolean {
+  if (a === b)
+    return false;
+  const exA = schema.markSpec(a)?.excludes;
+  if (exA === '_all' || (Array.isArray(exA) && exA.includes(b)))
+    return true;
+  const exB = schema.markSpec(b)?.excludes;
+  return exB === '_all' || (Array.isArray(exB) && exB.includes(a));
 }
 
 /**
@@ -129,7 +140,7 @@ export class DocumentCrdt {
       }
       case 'mark-add': {
         const block = this.blocks.get(op.blockId);
-        if (!block)
+        if (!block || !block.rga.has(op.startId) || !block.rga.has(op.endId))
           return false;
         block.marks.add({ id: op.id, type: op.markType, value: op.value, start: op.startId, end: op.endId });
         return true;
@@ -143,11 +154,14 @@ export class DocumentCrdt {
     const content: Node[] = [];
     for (const blockId of this.orderedBlockIds()) {
       const block = this.blocks.get(blockId)!;
+      const type = block.type.get();
+      const spec = this.schema.nodeSpec(type);
+      const isText = spec ? spec.content.kind === 'text' : block.isText;
       content.push({
         id: blockId,
-        type: block.type.get(),
-        attrs: block.attrs.get(),
-        content: block.isText ? this.materialize(block) : null,
+        type,
+        attrs: this.schema.coerceAttrs(type, block.attrs.get()),
+        content: isText ? this.materialize(block) : null,
       });
     }
     return createDoc(content);
@@ -166,14 +180,60 @@ export class DocumentCrdt {
       .map(([id]) => id);
   }
 
+  /**
+   * Visible RGA nodes paired with their schema-valid, exclusion-resolved marks.
+   * Resolves spans against `rga.all()` (including tombstoned start/end anchors)
+   * so deleting a span boundary never drops formatting on surviving characters,
+   * and deterministically resolves `MarkSpec.excludes` by highest winning `OpId`.
+   */
+  private effectiveVisibleChars(block: BlockState): Array<{ readonly node: RgaNode<string>; readonly marks: Map<string, MarkValue> }> {
+    const allNodes = block.rga.all();
+    const spec = this.schema.nodeSpec(block.type.get());
+    const detailed = block.marks.resolveDetailed(allNodes.map(node => node.id));
+    const result: Array<{ readonly node: RgaNode<string>; readonly marks: Map<string, MarkValue> }> = [];
+
+    for (let i = 0; i < allNodes.length; i++) {
+      const node = allNodes[i]!;
+      if (node.deleted)
+        continue;
+
+      const cell = detailed[i]!;
+      const resolved = new Map<string, MarkValue>();
+      if (cell.size > 0 && spec) {
+        const candidates: Array<[string, { readonly value: MarkValue; readonly winner: OpId }]> = [];
+        for (const [type, entry] of cell) {
+          if (this.schema.markSpec(type) !== undefined && marksAllowed(spec, type))
+            candidates.push([type, entry]);
+        }
+        if (candidates.length === 1) {
+          resolved.set(candidates[0]![0], candidates[0]![1].value);
+        }
+        else if (candidates.length > 1) {
+          // Highest winning OpId first — total deterministic LWW order across all replicas
+          candidates.sort((a, b) => compareOpId(b[1].winner, a[1].winner));
+          const acceptedTypes: string[] = [];
+          for (const [type, entry] of candidates) {
+            if (acceptedTypes.some(existing => marksExcludeEachOther(this.schema, existing, type)))
+              continue;
+            acceptedTypes.push(type);
+            resolved.set(type, entry.value);
+          }
+        }
+      }
+
+      result.push({ node, marks: resolved });
+    }
+
+    return result;
+  }
+
   private materialize(block: BlockState): Inline {
-    const nodes = block.rga.visible();
-    const marksPerChar = block.marks.resolve(nodes.map(node => node.id));
+    const chars = this.effectiveVisibleChars(block);
     const runs: InlineNode[] = [];
 
-    for (let i = 0; i < nodes.length; i++) {
-      const marks = normalizeMarks([...marksPerChar[i]!].map(([type, value]) => valueToMark(type, value)));
-      runs.push({ text: nodes[i]!.value, marks });
+    for (let i = 0; i < chars.length; i++) {
+      const marks = normalizeMarks([...chars[i]!.marks].map(([type, value]) => valueToMark(type, value)));
+      runs.push({ text: chars[i]!.node.value, marks });
     }
 
     return normalizeInline(runs);
@@ -439,20 +499,22 @@ export class DocumentCrdt {
     const ops: WritekitOp[] = [{ id: this.nextId(), kind: 'block-insert', blockId: newId, blockType: type, attrs, posKey, isText }];
 
     // Re-create the tail (offset..end) in the new block, then tombstone it in the old.
-    const tail = block.rga.visible().slice(offset);
-    const marksPerChar = block.marks.resolve(block.rga.visible().map(node => node.id));
+    const tail = this.effectiveVisibleChars(block).slice(offset);
+    const newSpec = this.schema.nodeSpec(type);
     let after: OpId | null = null;
 
     for (let k = 0; k < tail.length; k++) {
       const id = this.nextId();
-      ops.push({ id, kind: 'text-insert', blockId: newId, afterId: after, ch: tail[k]!.value });
+      ops.push({ id, kind: 'text-insert', blockId: newId, afterId: after, ch: tail[k]!.node.value });
       after = id;
-      for (const [markType, value] of marksPerChar[offset + k]!)
-        ops.push({ id: this.nextId(), kind: 'mark-add', blockId: newId, markType, value, startId: id, endId: id });
+      for (const [markType, value] of tail[k]!.marks) {
+        if (!newSpec || marksAllowed(newSpec, markType))
+          ops.push({ id: this.nextId(), kind: 'mark-add', blockId: newId, markType, value, startId: id, endId: id });
+      }
     }
 
-    for (const node of tail)
-      ops.push({ id: this.nextId(), kind: 'text-delete', blockId, charId: node.id });
+    for (const item of tail)
+      ops.push({ id: this.nextId(), kind: 'text-delete', blockId, charId: item.node.id });
 
     return ops;
   }
@@ -464,16 +526,18 @@ export class DocumentCrdt {
       return [];
 
     const ops: WritekitOp[] = [];
-    const sourceChars = source.rga.visible();
-    const marksPerChar = source.marks.resolve(sourceChars.map(node => node.id));
+    const sourceChars = this.effectiveVisibleChars(source);
+    const targetSpec = this.schema.nodeSpec(target.type.get());
     let after = target.rga.idAt(target.rga.length - 1);
 
     for (let k = 0; k < sourceChars.length; k++) {
       const id = this.nextId();
-      ops.push({ id, kind: 'text-insert', blockId: intoId, afterId: after, ch: sourceChars[k]!.value });
+      ops.push({ id, kind: 'text-insert', blockId: intoId, afterId: after, ch: sourceChars[k]!.node.value });
       after = id;
-      for (const [markType, value] of marksPerChar[k]!)
-        ops.push({ id: this.nextId(), kind: 'mark-add', blockId: intoId, markType, value, startId: id, endId: id });
+      for (const [markType, value] of sourceChars[k]!.marks) {
+        if (!targetSpec || marksAllowed(targetSpec, markType))
+          ops.push({ id: this.nextId(), kind: 'mark-add', blockId: intoId, markType, value, startId: id, endId: id });
+      }
     }
 
     ops.push({ id: this.nextId(), kind: 'block-remove', blockId });

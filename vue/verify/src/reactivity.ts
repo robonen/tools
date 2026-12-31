@@ -1,6 +1,17 @@
-import type { MaybeRefOrGetter, Ref } from 'vue';
-import { computed, effectScope, toValue, watch } from 'vue';
+import type { ComputedRef, MaybeRefOrGetter, Ref } from 'vue';
+import { computed, effectScope, nextTick, ref, toValue, watch } from 'vue';
 import { fail } from './errors';
+
+export type ReactivityFlushMode = 'sync' | 'pre' | 'post';
+
+export interface ReactivityMeasureOptions {
+  /**
+   * Watcher flush timing.
+   * - `'sync'` (default): counts every immediate dirty notification, catching transient glitches.
+   * - `'pre'` / `'post'`: batches notifications through Vue's scheduler like templates & Vapor `RenderEffect`.
+   */
+  readonly flush?: ReactivityFlushMode;
+}
 
 export interface StabilityResult<T> {
   readonly before: T;
@@ -22,11 +33,82 @@ export interface TriggerCounter {
   readonly stop: () => void;
 }
 
+export interface InstrumentedComputed<T> {
+  readonly ref: ComputedRef<T>;
+  readonly evaluations: () => number;
+  readonly reset: () => void;
+}
+
 /**
- * Watches any reactive source (ref, computed, or getter) synchronously and
- * counts downstream notifications. Useful inside component `setup()` probes.
+ * Wraps a `computed` getter (with optional `prev` value) and records exact
+ * getter evaluation counts alongside Vue's push-pull dirty caching. Use with
+ * {@link expectComputeBudget} to prove that unchanged items do not even
+ * re-run their getter, rather than re-running O(N) getters that return `prev`.
  */
-export function countTriggers<T>(source: MaybeRefOrGetter<T>): TriggerCounter {
+export function instrumentComputed<T>(getter: (oldValue: T | undefined) => T): InstrumentedComputed<T> {
+  let evals = 0;
+  const c = computed<T>((prev) => {
+    evals++;
+    return getter(prev);
+  });
+  return {
+    ref: c,
+    evaluations: () => evals,
+    reset: () => {
+      evals = 0;
+    },
+  };
+}
+
+/**
+ * Asserts that at most `maxEvaluations` instrumented computeds re-executed
+ * their getter body during `mutate()`.
+ */
+export function expectComputeBudget(
+  probes: ReadonlyArray<InstrumentedComputed<unknown>>,
+  mutate: () => void,
+  maxEvaluations: number,
+  label?: string,
+): number {
+  // Prime lazy computeds before resetting counters so initial reads aren't counted as mutation work.
+  for (const p of probes) {
+    void p.ref.value;
+    p.reset();
+  }
+  mutate();
+  for (const p of probes)
+    void p.ref.value;
+
+  let total = 0;
+  const evaluatedIndices: number[] = [];
+  for (let i = 0; i < probes.length; i++) {
+    const count = probes[i]!.evaluations();
+    if (count > 0) {
+      total += count;
+      evaluatedIndices.push(i);
+    }
+  }
+
+  if (total > maxEvaluations) {
+    const ctx = label ? ` (${label})` : '';
+    fail(
+      'COMPUTE_BUDGET',
+      `Expected <= ${maxEvaluations} computed getter evaluations${ctx}, got ${total} (indices: [${evaluatedIndices.join(', ')}])`,
+      { maxEvaluations, total, evaluatedIndices },
+    );
+  }
+  return total;
+}
+
+/**
+ * Watches any reactive source (ref, computed, or getter) and counts downstream
+ * notifications. Useful inside component `setup()` probes.
+ */
+export function countTriggers<T>(
+  source: MaybeRefOrGetter<T>,
+  options: ReactivityMeasureOptions = {},
+): TriggerCounter {
+  const { flush = 'sync' } = options;
   let triggers = 0;
   const scope = effectScope(true);
   scope.run(() => {
@@ -35,7 +117,7 @@ export function countTriggers<T>(source: MaybeRefOrGetter<T>): TriggerCounter {
       () => {
         triggers++;
       },
-      { flush: 'sync' },
+      { flush },
     );
   });
 
@@ -52,9 +134,13 @@ export function countTriggers<T>(source: MaybeRefOrGetter<T>): TriggerCounter {
  * Measures whether `source` preserves reference identity (`Object.is`) and
  * avoids waking downstream subscribers across a synchronous `mutate()`.
  */
-export function measureReactivity<T>(source: MaybeRefOrGetter<T>, mutate: () => void): StabilityResult<T> {
+export function measureReactivity<T>(
+  source: MaybeRefOrGetter<T>,
+  mutate: () => void,
+  options: ReactivityMeasureOptions = {},
+): StabilityResult<T> {
   const before = toValue(source);
-  const counter = countTriggers(source);
+  const counter = countTriggers(source, options);
 
   try {
     mutate();
@@ -73,17 +159,21 @@ export function measureReactivity<T>(source: MaybeRefOrGetter<T>, mutate: () => 
 
 /**
  * Async variant of {@link measureReactivity} for mutations requiring `nextTick()`
- * or animation frames to settle.
+ * or animation frames to settle. Automatically flushes Vue's scheduler when
+ * `options.flush` is `'pre'` or `'post'`.
  */
 export async function measureReactivityAsync<T>(
   source: MaybeRefOrGetter<T>,
   mutate: () => void | Promise<void>,
+  options: ReactivityMeasureOptions = {},
 ): Promise<StabilityResult<T>> {
   const before = toValue(source);
-  const counter = countTriggers(source);
+  const counter = countTriggers(source, options);
 
   try {
     await mutate();
+    if (options.flush && options.flush !== 'sync')
+      await nextTick();
     const after = toValue(source);
     return {
       before,
@@ -105,8 +195,9 @@ export function expectStableRef<T>(
   source: MaybeRefOrGetter<T>,
   mutate: () => void,
   label?: string,
+  options?: ReactivityMeasureOptions,
 ): StabilityResult<T> {
-  const result = measureReactivity(source, mutate);
+  const result = measureReactivity(source, mutate, options);
   assertStable(result, label);
   return result;
 }
@@ -118,8 +209,9 @@ export async function expectStableRefAsync<T>(
   source: MaybeRefOrGetter<T>,
   mutate: () => void | Promise<void>,
   label?: string,
+  options?: ReactivityMeasureOptions,
 ): Promise<StabilityResult<T>> {
-  const result = await measureReactivityAsync(source, mutate);
+  const result = await measureReactivityAsync(source, mutate, options);
   assertStable(result, label);
   return result;
 }
@@ -150,8 +242,9 @@ export function expectReactiveChange<T>(
   source: MaybeRefOrGetter<T>,
   mutate: () => void,
   label?: string,
+  options?: ReactivityMeasureOptions,
 ): StabilityResult<T> {
-  const result = measureReactivity(source, mutate);
+  const result = measureReactivity(source, mutate, options);
   assertChanged(result, label);
   return result;
 }
@@ -163,8 +256,9 @@ export async function expectReactiveChangeAsync<T>(
   source: MaybeRefOrGetter<T>,
   mutate: () => void | Promise<void>,
   label?: string,
+  options?: ReactivityMeasureOptions,
 ): Promise<StabilityResult<T>> {
-  const result = await measureReactivityAsync(source, mutate);
+  const result = await measureReactivityAsync(source, mutate, options);
   assertChanged(result, label);
   return result;
 }
@@ -193,7 +287,9 @@ export const expectNonInterference = expectStableRef;
 export function measureFanout<T>(
   sources: ReadonlyArray<MaybeRefOrGetter<T>>,
   mutate: () => void,
+  options: ReactivityMeasureOptions = {},
 ): FanoutResult {
+  const { flush = 'sync' } = options;
   const before = sources.map(s => toValue(s));
   let downstreamTriggers = 0;
   const triggered = new Set<number>();
@@ -208,7 +304,7 @@ export function measureFanout<T>(
           downstreamTriggers++;
           triggered.add(i);
         },
-        { flush: 'sync' },
+        { flush },
       );
     }
   });
@@ -228,7 +324,9 @@ export function measureFanout<T>(
 export async function measureFanoutAsync<T>(
   sources: ReadonlyArray<MaybeRefOrGetter<T>>,
   mutate: () => void | Promise<void>,
+  options: ReactivityMeasureOptions = {},
 ): Promise<FanoutResult> {
+  const { flush = 'sync' } = options;
   const before = sources.map(s => toValue(s));
   let downstreamTriggers = 0;
   const triggered = new Set<number>();
@@ -243,13 +341,15 @@ export async function measureFanoutAsync<T>(
           downstreamTriggers++;
           triggered.add(i);
         },
-        { flush: 'sync' },
+        { flush },
       );
     }
   });
 
   try {
     await mutate();
+    if (flush !== 'sync')
+      await nextTick();
     return collectFanout(sources, before, triggered, downstreamTriggers);
   }
   finally {
@@ -286,8 +386,9 @@ export function expectFanoutBudget<T>(
   mutate: () => void,
   maxChanged: number,
   label?: string,
+  options?: ReactivityMeasureOptions,
 ): FanoutResult {
-  const result = measureFanout(sources, mutate);
+  const result = measureFanout(sources, mutate, options);
   assertFanout(result, maxChanged, label);
   return result;
 }
@@ -300,8 +401,9 @@ export async function expectFanoutBudgetAsync<T>(
   mutate: () => void | Promise<void>,
   maxChanged: number,
   label?: string,
+  options?: ReactivityMeasureOptions,
 ): Promise<FanoutResult> {
-  const result = await measureFanoutAsync(sources, mutate);
+  const result = await measureFanoutAsync(sources, mutate, options);
   assertFanout(result, maxChanged, label);
   return result;
 }
@@ -327,7 +429,9 @@ function assertFanout(result: FanoutResult, maxChanged: number, label?: string):
 /**
  * Asserts that evaluating `readIsolated()` inside an outer `computed` does NOT
  * track `forbiddenTarget` (catches tracking leaks in controlled computeds and
- * non-reactive guards).
+ * non-reactive guards). Includes a positive control sentinel so running against
+ * a production Vue bundle (where `onTrack` is stripped) fails loudly rather than
+ * passing vacuously.
  */
 export function expectNoTrackLeak(
   readIsolated: () => unknown,
@@ -335,10 +439,14 @@ export function expectNoTrackLeak(
   label?: string,
 ): void {
   const tracked: unknown[] = [];
+  const sentinel = ref(0);
   const scope = effectScope(true);
   scope.run(() => {
     const probe = computed(
-      () => readIsolated(),
+      () => {
+        void sentinel.value;
+        return readIsolated();
+      },
       {
         onTrack(event) {
           tracked.push(event.target);
@@ -349,8 +457,15 @@ export function expectNoTrackLeak(
   });
   scope.stop();
 
+  const ctx = label ? ` (${label})` : '';
+  if (!tracked.includes(sentinel)) {
+    fail(
+      'TRACK_HOOK_UNAVAILABLE',
+      `Vue onTrack debug hook did not fire${ctx}; run expectNoTrackLeak against a development Vue build`,
+    );
+  }
+
   if (tracked.includes(forbiddenTarget)) {
-    const ctx = label ? ` (${label})` : '';
     fail(
       'TRACK_LEAK',
       `Unexpected reactive tracking leak${ctx}: forbidden target was tracked by outer effect`,

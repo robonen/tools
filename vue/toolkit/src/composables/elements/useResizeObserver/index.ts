@@ -97,6 +97,7 @@ export function useResizeObserver(
   const resumeTick = shallowRef(0);
 
   let observer: ResizeObserver | undefined;
+  let stopped = false;
 
   const targets = computed<Element[]>((prev) => {
     const value = toArray(toValue(target));
@@ -132,7 +133,7 @@ export function useResizeObserver(
   );
 
   const resume = () => {
-    if (!isActive.value) {
+    if (!stopped && !isActive.value) {
       isActive.value = true;
       resumeTick.value++;
     }
@@ -144,8 +145,10 @@ export function useResizeObserver(
   };
 
   const stop = () => {
+    stopped = true;
     cleanup();
     stopWatch();
+    isActive.value = false;
   };
 
   tryOnScopeDispose(stop);

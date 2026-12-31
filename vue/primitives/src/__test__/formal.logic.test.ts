@@ -5,11 +5,13 @@ import {
   disclosureConsistencyLaw,
   expectReactiveChange,
   expectStableRef,
+  expectZeroTimerLeak,
   exploreMachine,
   rangeOrderLaw,
   rovingTabstopLaw,
   runComposable,
   selectionCardinalityLaw,
+  treeHierarchyLaw,
   verifyMachine,
 } from '@robonen/vue-verify';
 import { describe, expect, it } from 'vitest';
@@ -17,6 +19,7 @@ import { ref } from 'vue';
 import { useAccordion, useAccordionItem } from '../disclosure/accordion';
 import { useTabs, useTabsContent, useTabsTrigger } from '../disclosure/tabs';
 import { useCalendar } from '../display/calendar';
+import { useCarousel } from '../display/carousel';
 import { useRangeCalendar, useRangeCalendarCell } from '../display/range-calendar';
 import { useSplitterGroup, useSplitterPanel, useSplitterResizeHandle } from '../display/splitter';
 import { useDateField, useDateFieldSegment } from '../forms/date-field';
@@ -25,6 +28,8 @@ import { useSwitch } from '../forms/switch';
 import { useTimeField, useTimeFieldSegment } from '../forms/time-field';
 import { useTree, useTreeItem } from '../navigation/tree';
 import { useDialog } from '../overlays/dialog';
+import { usePopover, usePopoverContent } from '../overlays/popover';
+import { useCombobox, useComboboxItem } from '../selection/combobox';
 import { useListbox, useListboxOption } from '../selection/listbox';
 
 describe('Formal State-Machine & Reactivity Verification — @robonen/primitives', () => {
@@ -145,6 +150,54 @@ describe('Formal State-Machine & Reactivity Verification — @robonen/primitives
 
     expect(report.uniqueStates).toBe(5);
     expect(report.fanoutChecks).toBe(report.totalSteps);
+
+    // Exhaustive parameterized BFS across all 5 enabled tabs with `forbidRng: true`:
+    const ENABLED_KEYS = TAB_KEYS.filter(k => k !== DISABLED_KEY);
+    const bfsReport = await exploreMachine({
+      name: 'useTabs(BFS)',
+      setup() {
+        const { result, stop } = runComposable(() => {
+          const tabs = useTabs({ defaultValue: 't0' });
+          const triggers = TAB_KEYS.map(key => useTabsTrigger({
+            tabs,
+            value: key,
+            disabled: key === DISABLED_KEY,
+          }));
+          return { tabs, triggers };
+        });
+        return { ...result, stop };
+      },
+      teardown: s => s.stop(),
+      stateKey: s => String(s.tabs.value.value),
+      defaultFanout: {
+        sources: s => s.triggers.map(t => t.parts.trigger),
+        maxChanged: 2,
+      },
+      invariants: [
+        rovingTabstopLaw({
+          items: s => s.triggers.map((t, i) => ({
+            id: TAB_KEYS[i]!,
+            tabIndex: t.parts.trigger.value.tabindex as number,
+            disabled: t.disabled.value,
+          })),
+          activeId: s => s.tabs.value.value as string | undefined,
+        }),
+      ],
+      transitions: [
+        {
+          name: 'clickTab',
+          params: () => ENABLED_KEYS,
+          run(s, ctx) {
+            const idx = TAB_KEYS.indexOf(ctx.param);
+            (s.triggers[idx]!.parts.trigger.value.onClick as (e: Event) => void)(new Event('click'));
+          },
+        },
+      ],
+    }, { maxStates: 16, maxDepth: 2, forbidRng: true });
+
+    expect(bfsReport.complete).toBe(true);
+    expect(bfsReport.statesExplored).toBe(5);
+    expect(bfsReport.edgesExplored).toBe(25);
   });
 
   it('useListbox (single & multiple): selection cardinality, aria-activedescendant integrity & O(2) fanout', async () => {
@@ -322,23 +375,16 @@ describe('Formal State-Machine & Reactivity Verification — @robonen/primitives
           })),
           value: s => s.tree.selectedKeys.value,
         }),
-        {
-          name: 'flattened-hierarchy-visibility-and-aria-bounds',
-          check(s) {
-            const expanded = new Set(s.tree.expandedKeys.value);
-            const seen = new Set<string>();
-            for (const fi of s.tree.flatItems.value) {
-              if (seen.has(fi.key))
-                return `duplicate flatItem key "${fi.key}"`;
-              seen.add(fi.key);
-              if (fi.parentKey !== undefined && !expanded.has(fi.parentKey))
-                return `child "${fi.key}" visible while parent "${fi.parentKey}" is collapsed`;
-              if (fi.level < 1 || fi.posInSet < 1 || fi.posInSet > fi.setSize)
-                return `invalid aria position on "${fi.key}": level=${fi.level} pos=${fi.posInSet}/${fi.setSize}`;
-            }
-            return true;
-          },
-        },
+        treeHierarchyLaw({
+          items: s => s.tree.flatItems.value.map(fi => ({
+            id: fi.key,
+            level: fi.level,
+            posInSet: fi.posInSet,
+            setSize: fi.setSize,
+            parentId: fi.parentKey,
+          })),
+          expandedIds: s => s.tree.expandedKeys.value,
+        }),
         {
           name: 'bubble-and-indeterminate-consistency',
           check(s) {
@@ -1050,5 +1096,221 @@ describe('Formal State-Machine & Reactivity Verification — @robonen/primitives
 
     expect(switchReport.complete).toBe(true);
     expect(switchReport.statesExplored).toBe(4);
+  });
+
+  it('useCarousel: index bounds, loop vs non-loop navigation, disabled lock & zero autoplay timer leak', async () => {
+    for (const isLoop of [false, true]) {
+      await verifyMachine({
+        name: `useCarousel(loop=${String(isLoop)})`,
+        setup() {
+          const disabled = ref(false);
+          const { result, stop } = runComposable(() => useCarousel({
+            slideCount: 8,
+            defaultValue: 0,
+            loop: isLoop,
+            disabled,
+          }));
+          return { carousel: result, disabled, stop };
+        },
+        teardown: s => s.stop(),
+        stateKey: s => `${s.carousel.activeIndex.value}|dis=${String(s.disabled.value)}`,
+        invariants: [
+          rangeOrderLaw({
+            values: s => [s.carousel.activeIndex.value],
+            min: 0,
+            max: 7,
+            step: 1,
+          }),
+          {
+            name: 'canPrev-canNext-boundary-coherence',
+            check(s) {
+              const idx = s.carousel.activeIndex.value;
+              const dis = s.disabled.value;
+              const expPrev = !dis && (isLoop || idx > 0);
+              const expNext = !dis && (isLoop || idx < 7);
+              if (s.carousel.canPrev.value !== expPrev)
+                return `canPrev=${String(s.carousel.canPrev.value)} != ${String(expPrev)} at idx=${idx}, disabled=${String(dis)}`;
+              if (s.carousel.canNext.value !== expNext)
+                return `canNext=${String(s.carousel.canNext.value)} != ${String(expNext)} at idx=${idx}, disabled=${String(dis)}`;
+              return true;
+            },
+          },
+        ],
+        transitions: [
+          {
+            name: 'next',
+            guard: s => !s.disabled.value,
+            run(s) { s.carousel.next(); },
+          },
+          {
+            name: 'prev',
+            guard: s => !s.disabled.value,
+            run(s) { s.carousel.prev(); },
+          },
+          {
+            name: 'scrollTo',
+            guard: s => !s.disabled.value,
+            params: () => [-2, 0, 3, 7, 12] as const,
+            run(s, ctx) { s.carousel.scrollTo(ctx.param); },
+          },
+          {
+            name: 'toggleDisabled',
+            run(s) { s.disabled.value = !s.disabled.value; },
+          },
+        ],
+      }, { seeds: 6, steps: 30 });
+    }
+
+    // Autoplay interval must clean up completely on unmount with 0 lingering timers:
+    await expectZeroTimerLeak(() => {
+      const { stop } = runComposable(() => useCarousel({
+        slideCount: 5,
+        autoplay: { delay: 2000 },
+      }));
+      stop();
+    }, 'useCarousel autoplay unmount');
+  });
+
+  it('usePopover: exhaustive BFS over open/close, custom anchor ref-counting & cancel veto', async () => {
+    const report = await exploreMachine({
+      name: 'usePopover(BFS)',
+      setup() {
+        const veto = ref(false);
+        const unsubAnchors: Array<() => void> = [];
+        const { result, stop } = runComposable(() => {
+          const popover = usePopover({
+            onBeforeChange: (_next, details) => {
+              if (veto.value)
+                details.cancel();
+            },
+          });
+          const content = usePopoverContent({ popover });
+          return { popover, content };
+        });
+        return { ...result, veto, unsubAnchors, stop };
+      },
+      teardown: s => s.stop(),
+      stateKey: s => `open=${String(s.popover.open.value)}|veto=${String(s.veto.value)}|anchors=${s.unsubAnchors.length}`,
+      invariants: [
+        disclosureConsistencyLaw({
+          open: s => s.popover.open.value,
+          trigger: s => s.popover.parts.trigger.value,
+          content: s => (s.content.rendered.value ? s.content.parts.content.value : null),
+        }),
+        {
+          name: 'custom-anchor-flag-matches-registrations',
+          check: s => s.popover.hasCustomAnchor.value === (s.unsubAnchors.length > 0),
+        },
+      ],
+      transitions: [
+        {
+          name: 'toggleOpen',
+          run(s) { s.popover.toggle(); },
+        },
+        {
+          name: 'flipVeto',
+          run(s) { s.veto.value = !s.veto.value; },
+        },
+        {
+          name: 'addAnchor',
+          guard: s => s.unsubAnchors.length < 2,
+          run(s) { s.unsubAnchors.push(s.popover.registerAnchor()); },
+        },
+        {
+          name: 'removeAnchor',
+          guard: s => s.unsubAnchors.length > 0,
+          run(s) { s.unsubAnchors.pop()!(); },
+        },
+      ],
+    }, { maxStates: 40, maxDepth: 5, forbidRng: true });
+
+    expect(report.complete).toBe(true);
+    expect(report.statesExplored).toBe(12); // 2 open * 2 veto * 3 anchor counts (0, 1, 2) = 12 states!
+  });
+
+  it('useCombobox: single & multiple selection cardinality, accent-insensitive filtering & disabled immutability', async () => {
+    const ITEMS = [
+      { value: 'cafe', label: 'Café Crème', disabled: false },
+      { value: 'matcha', label: 'Matcha Latte', disabled: false },
+      { value: 'oob', label: 'Out of Stock', disabled: true },
+      { value: 'hojicha', label: 'Hōjicha', disabled: false },
+    ] as const;
+
+    for (const multiple of [false, true]) {
+      await verifyMachine({
+        name: `useCombobox(multiple=${String(multiple)})`,
+        setup() {
+          const { result, stop } = runComposable(() => {
+            const cb = useCombobox<string>({
+              multiple,
+              items: ITEMS,
+              defaultValue: multiple ? ['cafe'] : 'cafe',
+            });
+            const options = ITEMS.map(it => useComboboxItem({
+              combobox: cb,
+              value: it.value,
+              textValue: it.label,
+              disabled: it.disabled,
+            }));
+            return { cb, options };
+          });
+          return { ...result, stop };
+        },
+        teardown: s => s.stop(),
+        invariants: [
+          selectionCardinalityLaw({
+            mode: multiple ? 'multiple' : 'single',
+            items: s => ITEMS.map(it => ({
+              id: it.value,
+              selected: s.cb.isSelected(it.value),
+              disabled: it.disabled,
+            })),
+            value: s => s.cb.values.value,
+          }),
+          {
+            name: 'filtered-count-bounded-and-coherent',
+            check(s) {
+              const count = s.cb.filteredCount.value;
+              if (count < 0 || count > ITEMS.length)
+                return `filteredCount=${count} out of [0, ${ITEMS.length}]`;
+              return true;
+            },
+          },
+        ],
+        transitions: [
+          {
+            name: 'togglePopup',
+            run(s) { s.cb.setOpen(!s.cb.open.value); },
+          },
+          {
+            name: 'searchQuery',
+            params: () => ['', 'cafe', 'hojicha', 'latte', 'zzz-none'] as const,
+            run(s, ctx) {
+              s.cb.setOpen(true);
+              s.cb.setSearchTerm(ctx.param);
+            },
+          },
+          {
+            name: 'selectEnabledOption',
+            params: () => ['cafe', 'matcha', 'hojicha'] as const,
+            run(s, ctx) {
+              s.cb.select(ctx.param);
+            },
+          },
+          {
+            name: 'clickDisabledOption',
+            ...disabledImmutabilityPost(
+              s => JSON.stringify(s.cb.value.value ?? null),
+              Object.is,
+              'combobox.value',
+            ),
+            run(s) {
+              const disabledOpt = s.options[2]!;
+              (disabledOpt.parts.item.value.onClick as (e: MouseEvent) => void)(new Event('click') as unknown as MouseEvent);
+            },
+          },
+        ],
+      }, { seeds: 6, steps: 30 });
+    }
   });
 });

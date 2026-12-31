@@ -66,17 +66,18 @@ expect(result.theme).toBe('carbon');
 stop(); // unmounts the host app and triggers onUnmounted + onScopeDispose
 expect(result.isCleaned()).toBe(true);`;
 
-const observerContractCode = `import { verifyObserverContract } from '@robonen/vue-verify';
+const observerContractCode = `import { verifyObserverContractAsync } from '@robonen/vue-verify';
 import { useResizeObserver } from './index';
 
-// Proves all 6 lifecycle laws in one call:
-// 1. isSupported === true
+// Proves all 7 lifecycle & pause/resume laws (supports both sync and flush: 'pre' watchers):
+// 1. isSupported === true & isActive === true on attach
 // 2. Attaches to initial target & fires callback on emit()
 // 3. Swapping targetRef.value disconnects old target & connects new one (activeCount === 1)
 // 4. Setting targetRef.value = null disconnects cleanly (activeCount === 0)
-// 5. stop() disconnects permanently (further target mutations are ignored)
-// 6. Disposing parent effectScope auto-disconnects (activeCount === 0)
-verifyObserverContract({
+// 5. pause() -> activeCount === 0 & isActive === false; resume() -> re-observes target
+// 6. stop() disconnects permanently (isActive === false, subsequent resume() & target swaps ignored)
+// 7. Disposing parent effectScope auto-disconnects (activeCount === 0)
+await verifyObserverContractAsync({
   name: 'useResizeObserver',
   create: (target, onEntry) => useResizeObserver(target, () => onEntry()),
   activeCount: () => MockResizeObserver.activeTargets.size,
@@ -242,9 +243,13 @@ it.each([
         Every observer composable (<code>useResizeObserver</code>,
         <code>useIntersectionObserver</code>, <code>useMutationObserver</code>,
         <code>usePerformanceObserver</code>) can leak native browser observers when a reactive
-        <code>target</code> ref swaps elements or flips to <code>null</code>.
+        <code>target</code> ref swaps elements, flips to <code>null</code>, or calls
+        <code>resume()</code> after <code>stop()</code>.
         <NuxtLink to="/verify/verify-observer-contract"><code>verifyObserverContract</code></NuxtLink>
-        proves all six lifecycle transitions in one declarative call:
+        and
+        <NuxtLink to="/verify/verify-observer-contract-async"><code>verifyObserverContractAsync</code></NuxtLink>
+        prove target retargeting, <code>isActive</code> transitions, permanent <code>stop()</code>
+        finality, and scope disposal in one declarative call:
       </p>
     </div>
     <DocsCode :code="observerContractCode" lang="ts" />

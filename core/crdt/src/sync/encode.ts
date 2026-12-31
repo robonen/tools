@@ -17,11 +17,11 @@ export function decodeJson<T>(bytes: Uint8Array): T {
 
 /** Encode a version vector for a "what do you have?" sync handshake. */
 export function encodeStateVector(vv: VersionVector): Uint8Array {
-  return encodeJson(vv.toJSON());
+  return encodeJson(vv.toStateSnapshot());
 }
 
 export function decodeStateVector(bytes: Uint8Array): VersionVector {
-  return VersionVector.fromJSON(decodeJson(bytes));
+  return VersionVector.fromStateSnapshot(decodeJson(bytes));
 }
 
 /** Encode a batch of ops (the delta or a full snapshot). */

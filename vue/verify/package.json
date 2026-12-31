@@ -1,6 +1,6 @@
 {
   "name": "@robonen/vue-verify",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "license": "Apache-2.0",
   "description": "Formal logic model-checker, invariant law library, and reactivity verification framework for Vue 3.5+ and Vue 3.6 Vapor",
   "keywords": [

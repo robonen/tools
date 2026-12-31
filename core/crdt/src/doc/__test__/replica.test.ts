@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OpId } from '../../clock';
 import { Rga } from '../../sequence';
+import { decodeStateVector, encodeStateVector } from '../../sync';
 import { Replica } from '..';
 
 interface CharOp {
@@ -57,5 +58,31 @@ describe('replica', () => {
     // Now deliver the dependency — both integrate.
     b.replica.receive([op1!]);
     expect(b.rga.toArray().join('')).toBe('ab');
+  });
+
+  it('never drops independent lower-clock ops arriving out of order or recovered via state-vector delta', () => {
+    const a = makeReplica('a');
+    // Two independent inserts at originLeft = null (op2 does NOT causally depend on op1)
+    const id1 = a.replica.nextId();
+    const op1: CharOp = { id: id1, originLeft: null, value: 'X' };
+    a.replica.commitLocal(op1);
+
+    const id2 = a.replica.nextId();
+    const op2: CharOp = { id: id2, originLeft: null, value: 'Y' };
+    a.replica.commitLocal(op2);
+
+    // Peer B receives op2 (clock=2) first while op1 (clock=1) is delayed/dropped
+    const b = makeReplica('b');
+    b.replica.receive([op2]);
+    expect(b.rga.toArray().join('')).toBe('Y');
+
+    // 1. State-vector handshake must accurately report clock=1 as missing despite maxClock=2
+    const bStateVec = decodeStateVector(encodeStateVector(b.replica.version));
+    const missingForB = a.replica.delta(bStateVec);
+    expect(missingForB).toEqual([op1]);
+
+    // 2. Receiving op1 after op2 must integrate instead of being falsely deduplicated
+    b.replica.receive(missingForB);
+    expect(b.rga.toArray().join('')).toBe(a.rga.toArray().join(''));
   });
 });

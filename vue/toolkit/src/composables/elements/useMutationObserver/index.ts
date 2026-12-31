@@ -73,6 +73,7 @@ export function useMutationObserver(
   const isSupported = useSupported(() => window && 'MutationObserver' in window);
 
   let observer: MutationObserver | undefined;
+  let stopped = false;
 
   const isActive = ref(immediate);
   const resumeTick = shallowRef(0);
@@ -115,7 +116,7 @@ export function useMutationObserver(
   );
 
   const resume = () => {
-    if (!isActive.value) {
+    if (!stopped && !isActive.value) {
       isActive.value = true;
       resumeTick.value++;
     }
@@ -127,8 +128,10 @@ export function useMutationObserver(
   };
 
   const stop = () => {
+    stopped = true;
     cleanup();
     stopWatch();
+    isActive.value = false;
   };
 
   tryOnScopeDispose(stop);

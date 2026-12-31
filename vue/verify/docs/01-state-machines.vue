@@ -264,16 +264,45 @@ const report = await verifyMachine(spec, { seeds: 12, steps: 45 });`;
 
 const bfsCode = `import { exploreMachine } from '@robonen/vue-verify';
 
-// Exhaustively visits every reachable state up to depth 6.
-// Requires spec.stateKey so equivalent states are deduplicated.
+// Exhaustively branches over EVERY finite parameter from transition.params(state).
+// forbidRng: true guarantees zero silent PRNG sampling during exhaustive BFS,
+// while stateKey replay verification rejects lossy state abstractions.
 const report = await exploreMachine(spec, {
   maxStates: 250,
   maxDepth: 6,
+  forbidRng: true,
   requireAllTransitions: true,
-});
+});`;
 
-// Any counterexample thrown by exploreMachine is mathematically guaranteed
-// to be a shortest-path trace from setup() to the violation.`;
+const differentialCode = `import { verifyDifferential } from '@robonen/vue-verify';
+
+// Drives an optimized implementation (e.g. O(log N) Fenwick-tree virtualizer)
+// in lockstep against a trivial O(N) reference oracle, shrinking both the step
+// trace and chosen parameters on any observable divergence:
+await verifyDifferential(
+  {
+    name: 'virtual-list-vs-linear-oracle',
+    setupSubject: () => createFenwickVirtualList(80),
+    setupOracle: () => createLinearPrefixOracle(80),
+    projectSubject: s => ({ totalSize: s.totalSize.value, window: s.visibleIndices() }),
+    projectOracle: o => ({ totalSize: o.totalSize(), window: o.visibleIndices() }),
+    commands: [
+      {
+        name: 'scroll',
+        params: () => [0, 120, 480, 1600],
+        runSubject: (s, offset) => s.scrollToOffset(offset),
+        runOracle: (o, offset) => o.scrollToOffset(offset),
+      },
+      {
+        name: 'resizeRow',
+        runSubject: (s, { idx, h }) => s.measureIndex(idx, h),
+        runOracle: (o, { idx, h }) => o.resize(idx, h),
+        params: undefined,
+      },
+    ],
+  },
+  { seeds: 10, steps: 50 },
+);`;
 </script>
 
 <template>
@@ -445,11 +474,12 @@ const report = await exploreMachine(spec, {
 
     <!-- How shrinking works -->
     <div class="prose-docs">
-      <h2>Two-phase trace shrinking &amp; anti-vacuity</h2>
+      <h2>Three-phase trace &amp; parameter shrinking</h2>
       <p>
-        When <code>verifyMachine</code> hits an invariant, postcondition, or fanout failure at step
-        37 of seed 5, dumping a 37-step log is hard to debug. With <code>shrink: true</code>
-        (enabled by default), the engine replays candidate subsequences from scratch in two phases:
+        When <code>verifyMachine</code> (or <code>verifyDifferential</code>) hits an invariant,
+        postcondition, oracle divergence, or fanout failure at step 37 of seed 5, dumping a 37-step
+        log is hard to debug. With <code>shrink: true</code> (enabled by default), the engine
+        replays candidate subsequences from scratch in three phases:
       </p>
       <ol>
         <li>
@@ -463,12 +493,21 @@ const report = await exploreMachine(spec, {
           remaining steps from back to front until removing any single step no longer reproduces the
           bug.
         </li>
+        <li>
+          <strong>Phase 3 (parameter &amp; PRNG draw minimization)</strong> — minimizes explicit
+          <code>transition.params(state)</code> choices toward earlier/smaller candidates and
+          shrinks recorded <code>ctx.rng</code> draws toward <code>0</code> so counterexamples pick
+          <code>index 0</code> instead of <code>index 47</code>.
+        </li>
       </ol>
       <p>
-        Equally important is the <strong>anti-vacuity gate</strong>
-        (<code>requireAllTransitions: true</code> by default): if a typo in a <code>guard</code>
-        prevents a transition from ever firing across all seeds, <code>verifyMachine</code> fails
-        with <code>VACUOUS_SPEC</code> instead of silently passing.
+        Equally important are the <strong>anti-vacuity gate</strong>
+        (<code>requireAllTransitions: true</code> by default, catching dead guards via
+        <code>VACUOUS_SPEC</code>) and <strong>replay determinism checks</strong>: during BFS,
+        <code>exploreMachine</code> branches over every value returned by
+        <code>transition.params(state)</code>, supports <code>forbidRng: true</code> to reject
+        accidental random sampling, and fails with <code>NONDETERMINISTIC_REPLAY</code> if replaying
+        a prefix lands on a different <code>stateKey</code>.
       </p>
     </div>
 
@@ -498,5 +537,19 @@ const report = await exploreMachine(spec, {
       </table>
     </div>
     <DocsCode :code="bfsCode" lang="ts" />
+
+    <!-- Differential / Reference-Oracle Verification -->
+    <div class="prose-docs">
+      <h2>Lockstep differential verification (<code>verifyDifferential</code>)</h2>
+      <p>
+        Complex data structures — Fenwick-tree virtualizers, CRDT sequence indices, incremental
+        filters — are easiest to prove correct by running them in lockstep against a trivial
+        <code>O(N)</code> reference model.
+        <NuxtLink to="/verify/verify-differential"><code>verifyDifferential</code></NuxtLink>
+        applies the same command and parameter stream to both subject and oracle, compares their
+        projected snapshots after every step, and runs full 3-phase shrinking on divergence:
+      </p>
+    </div>
+    <DocsCode :code="differentialCode" lang="ts" />
   </div>
 </template>

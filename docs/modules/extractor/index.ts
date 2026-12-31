@@ -6,7 +6,7 @@
  * pages/components via `import metadata from '#docs/metadata'`.
  */
 
-import { addTemplate, createResolver, defineNuxtModule } from '@nuxt/kit';
+import { addTemplate, addTypeTemplate, createResolver, defineNuxtModule } from '@nuxt/kit';
 import { dirname, resolve } from 'node:path';
 import type { DocsMetadata } from './types';
 
@@ -51,41 +51,35 @@ export default defineNuxtModule({
       '@robonen/vue': vueSrc,
     };
 
+    // Prepend `vue/toolkit`'s `@/*` aliases and `@robonen/*` workspace source
+    // aliases BEFORE Nuxt's own `@` → `docs/app` entry in `nuxt.options.alias`.
+    // In Nuxt 5 + Vite 8 / Rolldown, object insertion order in `resolve.alias`
+    // (populated from `nuxt.options.alias`) determines prefix match priority.
+    nuxt.options.alias = {
+      '@/composables': resolve(vueSrc, 'composables'),
+      '@/types': resolve(vueSrc, 'types'),
+      '@/utils': resolve(vueSrc, 'utils'),
+      ...Object.fromEntries(Object.entries(workspaceSrc).map(([find, rel]) => [find, resolve(ROOT, rel)])),
+      ...nuxt.options.alias,
+    };
+
     nuxt.hook('vite:extendConfig', (config) => {
       // Workspace SOURCE (e.g. @robonen/primitives) references the `__DEV__`
       // compile-time flag (each package defines it in its own vitest/tsdown
       // config). The docs bundle consumes that source directly via the aliases
-      // below, so it must define `__DEV__` too — otherwise it throws
+      // above, so it must define `__DEV__` too — otherwise it throws
       // "ReferenceError: __DEV__ is not defined" at runtime (e.g. in the
       // Primitive `as="template"` / Slot path), silently blanking every demo
-      // that hits it. `import.meta.env.DEV` resolves correctly in dev & prod.
-      config.define ??= {};
+      // that hits it.
+      const mutableConfig = config as { define?: Record<string, unknown> };
+      mutableConfig.define ??= {};
       // Inline a STATIC boolean, not `import.meta.env.DEV`: a define value is
       // inserted verbatim and is NOT re-scanned for Vite's `import.meta.env`
       // replacement, so in a prod build it shipped a literal `import.meta.env.DEV`
       // into chunks where `import.meta.env` is undefined at runtime →
       // "Cannot read properties of undefined (reading 'DEV')". A literal
       // true/false has no runtime dependency and tree-shakes the dev branches.
-      (config.define as Record<string, unknown>).__DEV__ ??= JSON.stringify(nuxt.options.dev);
-
-      const existing = config.resolve?.alias;
-      const sourceAliases = [
-        { find: '@/composables', replacement: resolve(vueSrc, 'composables') },
-        { find: '@/types', replacement: resolve(vueSrc, 'types') },
-        { find: '@/utils', replacement: resolve(vueSrc, 'utils') },
-        ...Object.entries(workspaceSrc).map(([find, rel]) => ({ find, replacement: resolve(ROOT, rel) })),
-      ];
-
-      if (Array.isArray(existing)) {
-        existing.unshift(...sourceAliases);
-      }
-      else {
-        config.resolve ??= {};
-        config.resolve.alias = [
-          ...sourceAliases,
-          ...Object.entries(existing ?? {}).map(([find, replacement]) => ({ find, replacement: replacement as string })),
-        ];
-      }
+      mutableConfig.define.__DEV__ ??= JSON.stringify(nuxt.options.dev);
     });
 
     // Provide metadata as a virtual template
@@ -125,7 +119,7 @@ export default JSON.parse(decodePayload(${JSON.stringify(encoded)}));
 
     // Expose the same metadata to Nitro so server routes (e.g. the MCP endpoint
     // at `server/routes/mcp.post.ts`) can import it without re-running extraction.
-    nuxt.hook('nitro:config', (nitroConfig: { virtual?: Record<string, string | (() => string)> }) => {
+    nuxt.hook('nitro:config', (nitroConfig) => {
       nitroConfig.virtual ??= {};
       // Base64-encode the payload so Nitro's build-time text replacements (e.g.
       // `typeof window` → "undefined") can't corrupt source snippets embedded in
@@ -134,10 +128,9 @@ export default JSON.parse(decodePayload(${JSON.stringify(encoded)}));
       nitroConfig.virtual['#docs/server-metadata'] = () => `export default JSON.parse(Buffer.from(${JSON.stringify(encoded)}, 'base64').toString('utf8'))`;
     });
 
-    // Add types reference
-    addTemplate({
-      filename: 'docs-metadata-types.d.ts',
-      write: true,
+    // Add types reference for both app (`#docs/metadata`) and server (`#docs/server-metadata`)
+    addTypeTemplate({
+      filename: 'types/docs-metadata.d.ts',
       getContents: () => {
         const typesPath = resolveModule('./types');
         return `
@@ -146,9 +139,13 @@ declare module '#docs/metadata' {
   const metadata: DocsMetadata;
   export default metadata;
 }
+declare module '#docs/server-metadata' {
+  const metadata: DocsMetadata;
+  export default metadata;
+}
 `;
       },
-    });
+    }, { nuxt: true, nitro: true });
 
     // Register prerender routes from metadata — one detail route per documented
     // leaf, regardless of package kind (api items / components / guide sections).

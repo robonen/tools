@@ -56,7 +56,7 @@ async function copyImport() {
 
 if (!entry.value) {
   throw createError({
-    statusCode: 404,
+    status: 404,
     message: `"${utilitySlug.value}" not found in package "${packageSlug.value}"`,
   });
 }

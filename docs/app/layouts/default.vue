@@ -6,7 +6,7 @@ const route = useRoute();
 const isSidebarOpen = ref(false);
 
 const currentPackageSlug = computed(() => {
-  const param = route.params.package;
+  const param = 'package' in route.params ? route.params.package : undefined;
   return typeof param === 'string' ? param : undefined;
 });
 

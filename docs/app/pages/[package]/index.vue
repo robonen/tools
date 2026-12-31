@@ -7,7 +7,7 @@ const slug = computed(() => route.params.package as string);
 const pkg = computed(() => getPackage(slug.value));
 
 if (!pkg.value) {
-  throw createError({ statusCode: 404, message: `Package "${slug.value}" not found` });
+  throw createError({ status: 404, message: `Package "${slug.value}" not found` });
 }
 
 // Hand-authored intro (docs/intro.vue) renders as the package hero when present.

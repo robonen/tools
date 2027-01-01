@@ -7,6 +7,7 @@ import { useDismissable } from '../../../core/behaviors/useDismissable';
 import { useFocusScope } from '../../../core/behaviors/useFocusScope';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, useElement } from '../../../core/parts';
+import { useConfig } from '../../../utilities/config-provider';
 
 type OutsideEvent = PointerEvent | MouseEvent | FocusEvent;
 
@@ -158,9 +159,11 @@ export function useDialogContent(options: UseDialogContentOptions) {
       onWatcherCleanup(hideOthers(el));
   }, { immediate: true, flush: 'post' });
 
+  const { scrollBody } = useConfig();
+
   watch(() => modal.value && dialog.open.value && active.value !== null, (locked) => {
     if (locked)
-      onWatcherCleanup(useBodyScrollLock());
+      onWatcherCleanup(useBodyScrollLock(scrollBody.value));
   }, { immediate: true, flush: 'post' });
 
   const content = definePart(() => ({

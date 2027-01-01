@@ -22,6 +22,7 @@ import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperAnchor } from '../../../overlays/popper/composables/usePopperAnchor';
 import { usePopperContent } from '../../../overlays/popper/composables/usePopperContent';
+import { useConfig } from '../../../utilities/config-provider';
 import {
   applySegmentKeydown,
   createSegmentContents,
@@ -232,11 +233,13 @@ export function useDatePickerContent(options: UseDatePickerContentOptions) {
       onWatcherCleanup(hideOthers(el));
   }, { immediate: true, flush: 'post' });
 
+  const { scrollBody } = useConfig();
+
   watch(
     () => picker.modal.value && picker.open.value && active.value !== null,
     (locked) => {
       if (locked)
-        onWatcherCleanup(useBodyScrollLock());
+        onWatcherCleanup(useBodyScrollLock(scrollBody.value));
     },
     { immediate: true, flush: 'post' },
   );

@@ -10,7 +10,7 @@ import { useFocusScope } from '../../../core/behaviors/useFocusScope';
 import { usePresence } from '../../../core/behaviors/usePresence';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperContent } from '../../../overlays/popper/composables/usePopperContent';
-import { useNonce } from '../../../utilities/config-provider';
+import { useConfig, useNonce } from '../../../utilities/config-provider';
 import { foldAccents, isTruthy } from './filter';
 
 export type ComboboxPosition = 'popper' | 'inline';
@@ -154,11 +154,13 @@ export function useComboboxContent(options: UseComboboxContentOptions) {
     { immediate: true, flush: 'post' },
   );
 
+  const { scrollBody } = useConfig();
+
   watch(
     () => lockScroll.value && combobox.open.value && active.value !== null,
     (locked) => {
       if (locked)
-        onWatcherCleanup(useBodyScrollLock());
+        onWatcherCleanup(useBodyScrollLock(scrollBody.value));
     },
     { immediate: true, flush: 'post' },
   );

@@ -15,6 +15,7 @@ import { useRovingFocus } from '../../../core/behaviors/useRovingFocus';
 import { useTypeahead } from '../../../core/behaviors/useTypeahead';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperContent } from '../../../overlays/popper/composables/usePopperContent';
+import { useConfig } from '../../../utilities/config-provider';
 import { useNonce } from '../../../utilities/config-provider/useNonce';
 
 export type SelectPosition = 'item-aligned' | 'popper';
@@ -478,9 +479,11 @@ export function useSelectContent<V = unknown>(options: UseSelectContentOptions<V
       onWatcherCleanup(acquireFocusGuard());
   }, { immediate: true, flush: 'post' });
 
+  const { scrollBody } = useConfig();
+
   watch(() => lockScroll.value && select.open.value && active.value !== null, (locked) => {
     if (locked)
-      onWatcherCleanup(useBodyScrollLock());
+      onWatcherCleanup(useBodyScrollLock(scrollBody.value));
   }, { immediate: true, flush: 'post' });
 
   function onKeydown(event: KeyboardEvent) {

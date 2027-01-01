@@ -14,6 +14,7 @@ import { useRovingFocus } from '../../../core/behaviors/useRovingFocus';
 import { useTypeahead } from '../../../core/behaviors/useTypeahead';
 import { definePart, mergeParts, useElement } from '../../../core/parts';
 import { usePopperContent } from '../../../overlays/popper/composables/usePopperContent';
+import { useConfig } from '../../../utilities/config-provider';
 import { FIRST_KEYS, LAST_KEYS, SUB_CLOSE_KEYS, isPointerInGraceArea } from './constants';
 
 export interface UseMenuContentOptions extends Omit<UsePopperContentOptions, 'popper' | 'onPlaced'> {
@@ -245,9 +246,11 @@ export function useMenuContent(options: UseMenuContentOptions) {
       onWatcherCleanup(acquireFocusGuard());
   }, { immediate: true, flush: 'post' });
 
+  const { scrollBody } = useConfig();
+
   watch(() => lockScroll.value && menu.open.value && active.value !== null, (locked) => {
     if (locked)
-      onWatcherCleanup(useBodyScrollLock());
+      onWatcherCleanup(useBodyScrollLock(scrollBody.value));
   }, { immediate: true, flush: 'post' });
 
   function onKeydown(event: KeyboardEvent) {

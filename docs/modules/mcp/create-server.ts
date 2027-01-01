@@ -223,7 +223,7 @@ function registerTools(server: McpServer, metadata: DocsMetadata, leaves: Leaf[]
   );
 }
 
-function registerResources(server: McpServer, metadata: DocsMetadata, leaves: Leaf[]): void {
+function registerResources(server: McpServer, metadata: DocsMetadata, leaves: Leaf[], origin?: string): void {
   server.registerResource(
     'docs-index',
     'robonen-docs://index',
@@ -246,7 +246,7 @@ function registerResources(server: McpServer, metadata: DocsMetadata, leaves: Le
       mimeType: 'text/markdown',
     },
     async uri => ({
-      contents: [{ uri: uri.href, mimeType: 'text/markdown', text: renderLlmsTxt(metadata) }],
+      contents: [{ uri: uri.href, mimeType: 'text/markdown', text: renderLlmsTxt(metadata, origin) }],
     }),
   );
 
@@ -366,11 +366,11 @@ function registerPrompts(server: McpServer): void {
 }
 
 /** Build an MCP server for the given documentation metadata, ready to connect to a transport. */
-export function createDocsMcpServer(metadata: DocsMetadata, version = '0.0.0'): McpServer {
+export function createDocsMcpServer(metadata: DocsMetadata, version = '0.0.0', origin?: string): McpServer {
   const leaves = buildLeaves(metadata);
   const server = new McpServer({ name: 'robonen-docs', version }, { instructions: INSTRUCTIONS });
   registerTools(server, metadata, leaves);
-  registerResources(server, metadata, leaves);
+  registerResources(server, metadata, leaves, origin);
   registerPrompts(server);
   return server;
 }

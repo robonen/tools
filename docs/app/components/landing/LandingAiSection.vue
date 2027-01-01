@@ -12,7 +12,9 @@ const activeClient = ref<ClientId>('terminal');
 const copied = ref(false);
 let timer: ReturnType<typeof setTimeout> | undefined;
 
-const clients: Record<ClientId, { label: string; dot?: string; code: string }> = {
+const mcpUrl = useMcpUrl();
+
+const clients = computed<Record<ClientId, { label: string; dot?: string; code: string }>>(() => ({
   terminal: {
     label: '>_ Terminal',
     code: 'pnpm add @robonen/primitives @robonen/vue',
@@ -20,26 +22,26 @@ const clients: Record<ClientId, { label: string; dot?: string; code: string }> =
   antigravity: {
     label: 'Antigravity',
     dot: '#38bdf8',
-    code: `{"mcpServers":{"robonen-docs":{"serverUrl":"https://tools.robonen.ru/mcp"}}}`,
+    code: `{"mcpServers":{"robonen-docs":{"serverUrl":"${mcpUrl.value}"}}}`,
   },
   claude: {
     label: 'Claude Code',
     dot: '#fb923c',
-    code: 'claude mcp add --transport http robonen-docs https://tools.robonen.ru/mcp',
+    code: `claude mcp add --transport http robonen-docs ${mcpUrl.value}`,
   },
   cursor: {
     label: 'Cursor',
     dot: '#34d399',
-    code: `{"mcpServers":{"robonen-docs":{"url":"https://tools.robonen.ru/mcp"}}}`,
+    code: `{"mcpServers":{"robonen-docs":{"url":"${mcpUrl.value}"}}}`,
   },
   codex: {
     label: 'Codex',
     dot: '#a78bfa',
-    code: `[mcp_servers.robonen-docs]\nurl = "https://tools.robonen.ru/mcp"`,
+    code: `[mcp_servers.robonen-docs]\nurl = "${mcpUrl.value}"`,
   },
-};
+}));
 
-const current = computed(() => clients[activeClient.value]);
+const current = computed(() => clients.value[activeClient.value]);
 
 // Right card: Real interactive OKLCH Color Studio powered by @robonen/primitives Slider
 const hue = ref([28]);

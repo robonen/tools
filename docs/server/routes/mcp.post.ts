@@ -10,13 +10,16 @@
  */
 
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';
-import { defineHandler } from 'nuxt/server';
+import { defineHandler, useRuntimeConfig } from 'nuxt/server';
 import metadata from '#docs/server-metadata';
 import pkg from '../../package.json';
 import { createDocsMcpServer } from '../../modules/mcp/create-server';
+import { resolveDocsOrigin } from '../../modules/mcp/site-url';
 
 export default defineHandler(async (event) => {
-  const server = createDocsMcpServer(metadata, pkg.version);
+  const config = useRuntimeConfig();
+  const origin = resolveDocsOrigin(process.env, config.public.siteUrl);
+  const server = createDocsMcpServer(metadata, pkg.version, origin);
   const transport = new WebStandardStreamableHTTPServerTransport({
     sessionIdGenerator: undefined, // stateless: no session tracking for read-only docs
     enableJsonResponse: true, // return a single JSON response rather than an SSE stream

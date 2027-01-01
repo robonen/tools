@@ -1,5 +1,6 @@
 import { tmpdir } from 'node:os';
 import tailwindcss from '@tailwindcss/vite';
+import { resolveDocsOrigin } from './modules/mcp/site-url';
 
 // macOS dev fix: Nuxt's vite-node IPC uses a unix socket under $TMPDIR, and the
 // default macOS temp dir (/var/folders/…) pushes the socket path past the
@@ -23,6 +24,15 @@ export default defineNuxtConfig({
   css: ['~/assets/css/main.css'],
 
   ssr: true,
+
+  runtimeConfig: {
+    public: {
+      // Resolves NUXT_PUBLIC_SITE_URL / SITE_URL, then Vercel system env
+      // (VERCEL_PROJECT_PRODUCTION_URL / VERCEL_BRANCH_URL / VERCEL_URL),
+      // falling back to 'https://tools.robonen.ru'.
+      siteUrl: resolveDocsOrigin(process.env, 'https://tools.robonen.ru'),
+    },
+  },
 
   // Dev-only: the file-based payload cache collides on parent+child routes that
   // share a segment (e.g. `/vue` is written as a file while `/vue/*` needs `vue`

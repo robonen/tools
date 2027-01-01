@@ -11,7 +11,7 @@ import {
   search,
   suggestEntries,
 } from './docs-index';
-import { renderDocEntry, renderLlmsTxt, renderPackageOverview } from './format';
+import { renderDocEntry, renderLlmsTxt, renderPackageOverview, resolveDocsOrigin } from './format';
 
 function item(partial: Partial<ItemMeta> & Pick<ItemMeta, 'name' | 'slug' | 'kind' | 'description'>): ItemMeta {
   return {
@@ -317,6 +317,24 @@ describe('format renderers', () => {
     expect(txt).toContain('# @robonen/tools');
     expect(txt).toContain('https://tools.robonen.ru/mcp');
     expect(txt).toContain('https://tools.robonen.ru/md/primitives/agent-bridge');
+  });
+
+  it('resolves origin from explicit NUXT_PUBLIC_SITE_URL, Vercel env, or fallback', () => {
+    expect(resolveDocsOrigin({})).toBe('https://tools.robonen.ru');
+    expect(resolveDocsOrigin({
+      VERCEL_ENV: 'production',
+      VERCEL_PROJECT_PRODUCTION_URL: 'tools.robonen.ru',
+      VERCEL_URL: 'tools-abc123.vercel.app',
+    })).toBe('https://tools.robonen.ru');
+    expect(resolveDocsOrigin({
+      VERCEL_ENV: 'preview',
+      VERCEL_BRANCH_URL: 'tools-git-feat.vercel.app',
+      VERCEL_PROJECT_PRODUCTION_URL: 'tools.robonen.ru',
+    })).toBe('https://tools-git-feat.vercel.app');
+    expect(resolveDocsOrigin({
+      NUXT_PUBLIC_SITE_URL: 'https://custom.robonen.ru/',
+      VERCEL_PROJECT_PRODUCTION_URL: 'tools.robonen.ru',
+    })).toBe('https://custom.robonen.ru');
   });
 });
 

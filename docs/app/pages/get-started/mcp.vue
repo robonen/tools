@@ -27,7 +27,9 @@ interface ClientCard {
   lang: string;
 }
 
-const clients: ClientCard[] = [
+const mcpUrl = useMcpUrl();
+
+const clients = computed<ClientCard[]>(() => [
   {
     id: 'antigravity',
     name: 'Antigravity',
@@ -37,7 +39,7 @@ const clients: ClientCard[] = [
     code: `{
   "mcpServers": {
     "robonen-docs": {
-      "serverUrl": "https://tools.robonen.ru/mcp"
+      "serverUrl": "${mcpUrl.value}"
     }
   }
 }`,
@@ -48,7 +50,7 @@ const clients: ClientCard[] = [
     dot: '#fb923c',
     path: '.mcp.json',
     lang: 'bash',
-    code: `claude mcp add --transport http robonen-docs https://tools.robonen.ru/mcp`,
+    code: `claude mcp add --transport http robonen-docs ${mcpUrl.value}`,
   },
   {
     id: 'codex',
@@ -57,7 +59,7 @@ const clients: ClientCard[] = [
     path: '~/.codex/config.toml',
     lang: 'bash',
     code: `[mcp_servers.robonen-docs]
-url = "https://tools.robonen.ru/mcp"`,
+url = "${mcpUrl.value}"`,
   },
   {
     id: 'cursor',
@@ -68,7 +70,7 @@ url = "https://tools.robonen.ru/mcp"`,
     code: `{
   "mcpServers": {
     "robonen-docs": {
-      "url": "https://tools.robonen.ru/mcp"
+      "url": "${mcpUrl.value}"
     }
   }
 }`,
@@ -83,15 +85,15 @@ url = "https://tools.robonen.ru/mcp"`,
   "servers": {
     "robonen-docs": {
       "type": "http",
-      "url": "https://tools.robonen.ru/mcp"
+      "url": "${mcpUrl.value}"
     }
   }
 }`,
   },
-];
+]);
 
 const activeClientId = ref<ClientId>('antigravity');
-const activeClient = computed(() => clients.find(c => c.id === activeClientId.value) ?? clients[0]!);
+const activeClient = computed(() => clients.value.find(c => c.id === activeClientId.value) ?? clients.value[0]!);
 
 const { highlight } = useShiki();
 const highlightedClient = ref('');
@@ -101,7 +103,7 @@ async function renderClientCode() {
 }
 
 onMounted(renderClientCode);
-watch(activeClientId, renderClientCode);
+watch([activeClientId, mcpUrl], renderClientCode);
 
 const tools = [
   { name: 'recommend_for_task', args: 'task, packages?, limit?', desc: 'Goal → shortlist with imports.' },
@@ -130,11 +132,11 @@ async function copyText(key: string, text: string) {
 const pageMarkdown = computed(() => [
   '# @robonen/tools MCP Server',
   '',
-  'Streamable HTTP MCP endpoint at `POST https://tools.robonen.ru/mcp`.',
+  `Streamable HTTP MCP endpoint at \`POST ${mcpUrl.value}\`.`,
   '',
   '## Setup',
   '',
-  ...clients.flatMap(c => [
+  ...clients.value.flatMap(c => [
     `### ${c.name} (\`${c.path}\`)`,
     '',
     `\`\`\`${c.lang}`,
@@ -174,7 +176,7 @@ onUnmounted(() => clearTimeout(copyTimer));
           MCP Server
         </h1>
         <p class="mt-2 text-[15px] text-fg-muted">
-          Hosted Streamable HTTP endpoint at <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-bg-inset border border-border text-fg">https://tools.robonen.ru/mcp</code>.
+          Hosted Streamable HTTP endpoint at <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-bg-inset border border-border text-fg">{{ mcpUrl }}</code>.
         </p>
       </header>
 

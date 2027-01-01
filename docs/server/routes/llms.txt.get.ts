@@ -1,11 +1,11 @@
-import { defineHandler, getRequestURL } from 'nuxt/server';
+import { defineHandler, useRuntimeConfig } from 'nuxt/server';
 import metadata from '#docs/server-metadata';
-import { DEFAULT_DOCS_ORIGIN, renderLlmsTxt } from '../../modules/mcp/format';
+import { renderLlmsTxt } from '../../modules/mcp/format';
+import { resolveDocsOrigin } from '../../modules/mcp/site-url';
 
-export default defineHandler((event) => {
-  const url = getRequestURL(event);
-  const isLocal = url.hostname === 'localhost' || url.hostname === '127.0.0.1' || url.hostname === '0.0.0.0';
-  const origin = isLocal ? DEFAULT_DOCS_ORIGIN : url.origin;
+export default defineHandler(() => {
+  const config = useRuntimeConfig();
+  const origin = resolveDocsOrigin(process.env, config.public.siteUrl);
   return new Response(renderLlmsTxt(metadata, origin), {
     headers: { 'content-type': 'text/plain; charset=utf-8' },
   });

@@ -23,6 +23,9 @@ import {
   countEntries,
   groupPackages,
 } from './docs-index';
+import { DEFAULT_DOCS_ORIGIN, normalizeSiteOrigin } from './site-url';
+
+export { DEFAULT_DOCS_ORIGIN, normalizeSiteOrigin, resolveDocsOrigin } from './site-url';
 
 export type DocDetailSection = 'full' | 'overview' | 'parts' | 'composables' | 'demo';
 
@@ -532,10 +535,8 @@ export function renderTaskRecommendations(groups: TaskRecommendationGroup[], tas
 
 // ── llms.txt renderer (llmstxt.org format) ───────────────────────────────────
 
-export const DEFAULT_DOCS_ORIGIN = 'https://tools.robonen.ru';
-
 export function renderLlmsTxt(metadata: DocsMetadata, origin = DEFAULT_DOCS_ORIGIN): string {
-  const prefix = (origin || DEFAULT_DOCS_ORIGIN).replace(/\/$/, '');
+  const prefix = normalizeSiteOrigin(origin);
   const lines: string[] = [
     '# @robonen/tools',
     '',

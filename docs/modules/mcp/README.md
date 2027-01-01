@@ -11,7 +11,7 @@ build-time extractor (`#docs/server-metadata`) that powers the docs site, `/llms
 
 | Route | Purpose |
 | --- | --- |
-| `POST /mcp` | Stateless Streamable HTTP MCP transport (JSON responses) |
+| `POST /mcp` (`https://tools.robonen.ru/mcp`) | Stateless Streamable HTTP MCP transport (JSON responses) |
 | `GET /get-started/mcp` | Setup guide for all AI clients + live interactive MCP Playground |
 | `GET /llms.txt` | Compact `llmstxt.org` manifest with package routing and Markdown URLs |
 | `GET /md/:package` | Full package overview in Markdown |

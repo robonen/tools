@@ -37,7 +37,7 @@ const clients: ClientCard[] = [
     code: `{
   "mcpServers": {
     "robonen-docs": {
-      "serverUrl": "http://localhost:3000/mcp"
+      "serverUrl": "https://tools.robonen.ru/mcp"
     }
   }
 }`,
@@ -48,7 +48,7 @@ const clients: ClientCard[] = [
     dot: '#fb923c',
     path: '.mcp.json',
     lang: 'bash',
-    code: `claude mcp add --transport http robonen-docs http://localhost:3000/mcp`,
+    code: `claude mcp add --transport http robonen-docs https://tools.robonen.ru/mcp`,
   },
   {
     id: 'codex',
@@ -57,7 +57,7 @@ const clients: ClientCard[] = [
     path: '~/.codex/config.toml',
     lang: 'bash',
     code: `[mcp_servers.robonen-docs]
-url = "http://localhost:3000/mcp"`,
+url = "https://tools.robonen.ru/mcp"`,
   },
   {
     id: 'cursor',
@@ -68,7 +68,7 @@ url = "http://localhost:3000/mcp"`,
     code: `{
   "mcpServers": {
     "robonen-docs": {
-      "url": "http://localhost:3000/mcp"
+      "url": "https://tools.robonen.ru/mcp"
     }
   }
 }`,
@@ -83,7 +83,7 @@ url = "http://localhost:3000/mcp"`,
   "servers": {
     "robonen-docs": {
       "type": "http",
-      "url": "http://localhost:3000/mcp"
+      "url": "https://tools.robonen.ru/mcp"
     }
   }
 }`,
@@ -130,13 +130,9 @@ async function copyText(key: string, text: string) {
 const pageMarkdown = computed(() => [
   '# @robonen/tools MCP Server',
   '',
-  'Streamable HTTP MCP endpoint at `POST http://localhost:3000/mcp`.',
+  'Streamable HTTP MCP endpoint at `POST https://tools.robonen.ru/mcp`.',
   '',
   '## Setup',
-  '',
-  '```bash',
-  'pnpm docs:dev',
-  '```',
   '',
   ...clients.flatMap(c => [
     `### ${c.name} (\`${c.path}\`)`,
@@ -178,7 +174,7 @@ onUnmounted(() => clearTimeout(copyTimer));
           MCP Server
         </h1>
         <p class="mt-2 text-[15px] text-fg-muted">
-          Built-in Streamable HTTP endpoint at <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-bg-inset border border-border text-fg">POST /mcp</code>.
+          Hosted Streamable HTTP endpoint at <code class="font-mono text-xs px-1.5 py-0.5 rounded bg-bg-inset border border-border text-fg">https://tools.robonen.ru/mcp</code>.
         </p>
       </header>
 
@@ -187,10 +183,6 @@ onUnmounted(() => clearTimeout(copyTimer));
         <h2 class="text-xl font-bold tracking-tight text-fg mb-3">
           Setup
         </h2>
-
-        <div class="mb-4">
-          <DocsCode code="pnpm docs:dev" lang="bash" />
-        </div>
 
         <div class="rounded-xl border border-border bg-bg-subtle overflow-hidden">
           <div class="flex items-center justify-between gap-2 px-3 py-2 border-b border-border bg-bg-elevated/60 overflow-x-auto">

@@ -313,10 +313,10 @@ describe('format renderers', () => {
   });
 
   it('renders llmstxt.org manifest with MCP endpoint and package links', () => {
-    const txt = renderLlmsTxt(metadata, 'https://tools.robonen.dev');
+    const txt = renderLlmsTxt(metadata);
     expect(txt).toContain('# @robonen/tools');
-    expect(txt).toContain('https://tools.robonen.dev/mcp');
-    expect(txt).toContain('/md/primitives/agent-bridge');
+    expect(txt).toContain('https://tools.robonen.ru/mcp');
+    expect(txt).toContain('https://tools.robonen.ru/md/primitives/agent-bridge');
   });
 });
 

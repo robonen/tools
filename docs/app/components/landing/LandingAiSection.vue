@@ -20,22 +20,22 @@ const clients: Record<ClientId, { label: string; dot?: string; code: string }> =
   antigravity: {
     label: 'Antigravity',
     dot: '#38bdf8',
-    code: `{"mcpServers":{"robonen-docs":{"serverUrl":"http://localhost:3000/mcp"}}}`,
+    code: `{"mcpServers":{"robonen-docs":{"serverUrl":"https://tools.robonen.ru/mcp"}}}`,
   },
   claude: {
     label: 'Claude Code',
     dot: '#fb923c',
-    code: 'claude mcp add --transport http robonen-docs http://localhost:3000/mcp',
+    code: 'claude mcp add --transport http robonen-docs https://tools.robonen.ru/mcp',
   },
   cursor: {
     label: 'Cursor',
     dot: '#34d399',
-    code: `{"mcpServers":{"robonen-docs":{"url":"http://localhost:3000/mcp"}}}`,
+    code: `{"mcpServers":{"robonen-docs":{"url":"https://tools.robonen.ru/mcp"}}}`,
   },
   codex: {
     label: 'Codex',
     dot: '#a78bfa',
-    code: `[mcp_servers.robonen-docs]\nurl = "http://localhost:3000/mcp"`,
+    code: `[mcp_servers.robonen-docs]\nurl = "https://tools.robonen.ru/mcp"`,
   },
 };
 

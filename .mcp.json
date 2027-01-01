@@ -2,7 +2,7 @@
   "mcpServers": {
     "robonen-docs": {
       "type": "http",
-      "url": "http://localhost:3000/mcp"
+      "url": "https://tools.robonen.ru/mcp"
     }
   }
 }

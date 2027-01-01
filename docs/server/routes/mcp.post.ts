@@ -6,8 +6,7 @@
  * Nitro 3's native `Request` / `Response`, reusing `createDocsMcpServer` and
  * the build-time `#docs/server-metadata` virtual module.
  *
- * POST /mcp  →  start the dev server (`pnpm docs:dev`) and point your MCP client
- * at http://localhost:3000/mcp.
+ * POST /mcp  →  point your MCP client at https://tools.robonen.ru/mcp.
  */
 
 import { WebStandardStreamableHTTPServerTransport } from '@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js';

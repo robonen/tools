@@ -532,8 +532,10 @@ export function renderTaskRecommendations(groups: TaskRecommendationGroup[], tas
 
 // ── llms.txt renderer (llmstxt.org format) ───────────────────────────────────
 
-export function renderLlmsTxt(metadata: DocsMetadata, origin = ''): string {
-  const prefix = origin.replace(/\/$/, '');
+export const DEFAULT_DOCS_ORIGIN = 'https://tools.robonen.ru';
+
+export function renderLlmsTxt(metadata: DocsMetadata, origin = DEFAULT_DOCS_ORIGIN): string {
+  const prefix = (origin || DEFAULT_DOCS_ORIGIN).replace(/\/$/, '');
   const lines: string[] = [
     '# @robonen/tools',
     '',
@@ -541,7 +543,7 @@ export function renderLlmsTxt(metadata: DocsMetadata, origin = ''): string {
     '',
     '## AI & MCP Access',
     '',
-    `- MCP Streamable HTTP endpoint: \`${prefix || 'http://localhost:3000'}/mcp\``,
+    `- MCP Streamable HTTP endpoint: \`${prefix}/mcp\``,
     `- MCP Setup & Interactive Playground: ${prefix}/get-started/mcp`,
     '- Recommended MCP workflow: `recommend_for_task(task)` → `get_docs(refs)` (or `search_docs` → `get_doc`).',
     '- Any documentation page is available as raw Markdown at `/md/<package>/<slug>` (and package overviews at `/md/<package>`).',

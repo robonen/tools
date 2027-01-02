@@ -17,7 +17,7 @@ pnpm install @robonen/stdlib
 | **bits**        | `flagsGenerator`, `and`, `or`, `not`, `has`, `is`, `unset`, `toggle`, `BitVector`  |
 | **collections** | `get`, `set`                                                                       |
 | **functions**   | `compose`, `debounce`, `memoize`, `once`, `pipe`, `throttle`                        |
-| **math**        | `clamp`, `decimalPlaces`, `isPointInPolygon`, `lerp`, `remap`, `round`, `roundToStep` + BigInt variants; `Point`, `Polygon` |
+| **math**        | `clamp`, `decimalPlaces`, `isPointInPolygon`, `lerp`, `remap`, `round`, `roundToStep` + BigInt variants; `Point`, `Polygon`; filters (`arithmeticAverage`, `StretchedArithmeticAverageFilter`, `RollingAverageFilter`, `ExponentialRollingAverageFilter`, `AdaptiveExponentialRollingAverageFilter`, `MedianFilter`, `SimpleKalmanFilter`, `AlphaBetaFilter`, `leastSquares`) |
 | **objects**     | `omit`, `pick`                                                                     |
 | **patterns**    | `Command`, `PubSub`, `StateMachine`                                                 |
 | **structs**     | `BinaryHeap`, `CircularBuffer`, `Deque`, `FenwickTree`, `LinkedList`, `LRUCache`, `PriorityQueue`, `Queue`, `Stack` |
